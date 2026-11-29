@@ -70,9 +70,12 @@ function Composition({ structure, explore, overview, t }) {
   </nav>;
 }
 
-function PartLabel({ part, t }) {
+function AddedRelationCard({ part, select, t, lang }) {
+  const text = part.node.record.role || part.node.label;
   return <><span className="part-kind">{t.addedRelations}</span>
-    <strong>{part.node.record.role || part.node.label}</strong><small>{part.node.label}</small></>;
+    <Translation text={text} lang={lang}><strong>{text}</strong></Translation>
+    <button className="added-relation-open" onClick={() => select(part.node.id)}>{part.node.label} ↗</button>
+  </>;
 }
 
 function ComponentCard({ part, index, explore, t, lang }) {
@@ -156,10 +159,9 @@ function Coupling({ structure, index, selectedId, select, explore, t, lang, orde
         if (part.kind === 'component') return <article key={part.node.id} data-part-id={part.node.id}
           className="coupling-part component" style={{ left: p.x, top: p.y, width: p.w }}>
           <ComponentCard part={part} index={index} explore={explore} t={t} lang={lang} /></article>;
-        return <button key={part.node.id} data-part-id={part.node.id} className={`coupling-part ${part.kind}`} style={{ left: p.x, top: p.y, width: p.w, minHeight: 132 }}
-          aria-current={selectedId === part.node.id ? 'true' : undefined}
-          onClick={() => select(part.node.id)}>
-          <PartLabel part={part} t={t} /></button>;
+        return <article key={part.node.id} data-part-id={part.node.id} className="coupling-part relation" style={{ left: p.x, top: p.y, width: p.w, minHeight: 132 }}
+          aria-current={selectedId === part.node.id ? 'true' : undefined}>
+          <AddedRelationCard part={part} select={select} t={t} lang={lang} /></article>;
       })}
       {quantities.map(node => {
         const p = positions.get(node.id);
@@ -170,7 +172,7 @@ function Coupling({ structure, index, selectedId, select, explore, t, lang, orde
     </div></div>
     <div className="coupling-mobile">{overview.parts.map(part => part.kind === 'component'
       ? <article className="mobile-part component" key={part.node.id}><ComponentCard part={part} index={index} explore={explore} t={t} lang={lang} /></article>
-      : <button className="mobile-part relation" key={part.node.id} onClick={() => select(part.node.id)}><PartLabel part={part} t={t} /></button>)}
+      : <article className="mobile-part relation" key={part.node.id}><AddedRelationCard part={part} select={select} t={t} lang={lang} /></article>)}
       {quantities.map(node => <div className="mobile-connection" key={node.id}>
         <button className="coupling-quantity" aria-label={node.label} onClick={() => select(node.id)}><QuantityLabel node={node} index={index} t={t} /></button>
         <div>{overview.owners.get(node.id).map(id => {

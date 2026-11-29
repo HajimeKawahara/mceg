@@ -11,7 +11,7 @@ async function openModel(page) {
 
 async function openTranslation(page) {
   await openModel(page);
-  await page.locator('.coupling-canvas .coupling-part.relation').filter({ hasText: 'Atmospheric mass closure' }).click();
+  await page.locator('.coupling-canvas .coupling-part.relation').filter({ hasText: 'Atmospheric mass closure' }).locator('.added-relation-open').click();
   return page.locator('.detail .translation');
 }
 
@@ -92,6 +92,27 @@ test('component cards show their recorded meaning and translate in place without
   await mobile.getByRole('button', { name: '日本語訳', exact: true }).click();
   await expect(mobile.locator('.translation-result')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('added relations translate in place and retain access to their details on desktop and mobile', async ({ page }) => {
+  await mockTranslator(page);
+  await openModel(page);
+  await page.evaluate(() => { window.translatedExplanation = '大気の質量を一致させる閉包条件。'; });
+  const card = page.locator('.coupling-canvas .coupling-part.relation').filter({ has: page.getByRole('button', { name: 'closure ↗', exact: true }) });
+  await card.getByRole('button', { name: '日本語訳', exact: true }).click();
+  await expect(card.locator('.translation-result')).toHaveText('大気の質量を一致させる閉包条件。');
+  await expect(page.locator('.model-inspector')).toHaveCount(0);
+  expect(await page.evaluate(() => window.translationCalls.find(call => call[0] === 'translate')[1])).toBe('Atmospheric mass closure');
+  await card.getByRole('button', { name: '原文', exact: true }).click();
+  await expect(card.locator('strong')).toHaveText('Atmospheric mass closure');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobile = page.locator('.coupling-mobile .relation').filter({ has: page.getByRole('button', { name: 'closure ↗', exact: true }) });
+  await mobile.getByRole('button', { name: '日本語訳', exact: true }).click();
+  await expect(mobile.locator('.translation-result')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await mobile.locator('.added-relation-open').click();
+  await expect(page.locator('.model-inspector')).toBeVisible();
+  await expect(page.locator('.mathematical-definition .katex')).toBeVisible();
 });
 
 test('unsupported or failing local translation offers an explicit external fallback', async ({ page }) => {

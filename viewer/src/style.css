@@ -252,6 +252,10 @@ footer { display: flex; justify-content: space-between; padding: 20px 32px; font
 .component .translation { font-size: 12px; line-height: 1.5; }
 .component .translation-actions { position: absolute; right: 12px; top: 10px; margin: 0; }
 .component > .part-kind { padding-right: 110px; }
+.coupling-part.relation > .part-kind, .mobile-part.relation > .part-kind { padding-right: 110px; min-height: 24px; }
+.coupling-part.relation .translation-actions, .mobile-part.relation .translation-actions { position: absolute; top: 10px; right: 12px; margin: 0; }
+.coupling-part.relation .translation-result, .mobile-part.relation .translation-result { font-size: 14px; line-height: 1.5; font-weight: 600; }
+.added-relation-open { border: 0; padding: 0; background: transparent; text-align: left; color: #80728a; font-size: 11px; }
 .component .part-description { margin: 4px 0 8px; }
 .component-summary { margin: 0; padding-left: 16px; font-size: 12px; line-height: 1.5; }
 .component-summary li + li { margin-top: 4px; }
@@ -320,6 +324,7 @@ footer { display: flex; justify-content: space-between; padding: 20px 32px; font
   .coupling-scroll { display: none; }
   .coupling-mobile { display: grid; gap: 12px; padding: 0 14px 14px; }
   .mobile-part { display: flex; flex-direction: column; gap: 5px; text-align: left; background: #f3eef8; padding: 14px; }
+  .mobile-part.relation { position: relative; border: 1px solid #d5c9de; border-radius: 13px; }
   .mobile-part.component { position: relative; background: #edf6f0; border: 1px solid #b7d4c7; border-radius: 13px; }
   .mobile-part .part-description { font-size: 12px; }
   .mobile-part small { font-size: 10px; color: #80728a; }

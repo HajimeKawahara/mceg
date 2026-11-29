@@ -63,7 +63,7 @@ test('shared quantities and component drill-down preserve overview and exact def
   await page.locator('.relation-title').filter({ hasText: 'Deep partition' }).click();
   await expect(page.locator('.mathematical-definition')).toContainText('Deep partition');
   await page.locator('.model-breadcrumb').getByRole('button', { name: 'Overview', exact: true }).click();
-  await page.locator('.coupling-canvas .coupling-part.relation').filter({ hasText: 'Atmospheric mass closure' }).click();
+  await page.locator('.coupling-canvas .coupling-part.relation').filter({ hasText: 'Atmospheric mass closure' }).locator('.added-relation-open').click();
   await expect(page.locator('.mathematical-definition .katex')).toBeVisible();
   await expect(page.locator('.model-coupling')).toBeVisible();
   expect(errors).toEqual([]);

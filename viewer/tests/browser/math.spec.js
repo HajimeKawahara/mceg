@@ -11,7 +11,7 @@ async function openEquation(page, equation, displayLatex) {
   graph.nodes.find(node => node.id === 'pressure_definition').record.latex = String.raw`P_{\rm base}`;
   await page.goto('/');
   await page.locator('input[type=file]').setInputFiles({ name: 'math.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(graph)) });
-  await page.locator('.coupling-canvas .coupling-part.relation').filter({ hasText: 'Atmospheric mass closure' }).click();
+  await page.locator('.coupling-canvas .coupling-part.relation').filter({ hasText: 'Atmospheric mass closure' }).locator('.added-relation-open').click();
   return graph;
 }
 
@@ -75,7 +75,7 @@ test('standalone HTML embeds math fonts and renders equations with the network o
   const requests = [];
   saved.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
   await saved.goto(pathToFileURL(path).href);
-  await saved.locator('.coupling-canvas .coupling-part.relation').filter({ hasText: 'Atmospheric mass closure' }).click();
+  await saved.locator('.coupling-canvas .coupling-part.relation').filter({ hasText: 'Atmospheric mass closure' }).locator('.added-relation-open').click();
   await expect(saved.locator('.mathematical-definition .katex-display')).toBeVisible();
   await saved.evaluate(() => document.fonts.ready);
   expect(await saved.evaluate(() => document.fonts.check('12px KaTeX_Main'))).toBe(true);

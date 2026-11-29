@@ -158,11 +158,11 @@ without changing their source records or pinned identities.
 ### Read an explanation in Japanese
 
 With Japanese controls selected, click the small **日本語訳** button on a component
-card or in a record's details. It uses the browser's optional
+or added-relation card, or in a record's details. It uses the browser's optional
 [Translator API](https://developer.chrome.com/docs/ai/translator-api) after a
 click. Supported browsers may download language models on first use; translation
 then runs on the device. Availability depends on the browser and environment.
-Component explanations are translated in place, including their recorded scope;
+Card explanations are translated in place, including a component's recorded scope;
 **原文** restores the original text. Card sizes and connections adjust to the text.
 
 If local translation is unavailable or fails, **Google翻訳で開く** opens the

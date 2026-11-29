@@ -12,6 +12,7 @@ import { InspectionBadge } from './Inspection.jsx';
 import { inspectionState, isLiterature } from './literature.js';
 import PackageOverview from './PackageOverview.jsx';
 import ModelView from './ModelView.jsx';
+import { initialModelId } from './model.js';
 import { scopedNodes } from './navigation.js';
 import { readSnapshot, saveHtml } from './html.js';
 
@@ -143,9 +144,9 @@ function App() {
   const [source, setSource] = useState('');
   const [filter, setFilter] = useState('all');
   const [page, setPage] = useState(0);
-  const [id, setId] = useState(null);
-  const [view, setView] = useState('records');
-  const [modelId, setModelId] = useState(null);
+  const [modelId, setModelId] = useState(() => initialModelId(snapshot.graph));
+  const [id, setId] = useState(modelId);
+  const [view, setView] = useState(modelId ? 'models' : 'records');
   const [materialsState, setMaterialsState] = useState({ filter: 'all', query: '', page: 0 });
   const [history, setHistory] = useState([]);
   const [nearPage, setNearPage] = useState(0);
@@ -178,7 +179,9 @@ function App() {
       const value = validateGraph(JSON.parse(text));
       if (token !== request.current) return;
       setGraph(value); setFilename(file?.name ?? ''); setDemo(!file);
-      setId(null); setView('records'); setModelId(null); setMaterialsState({ filter: 'all', query: '', page: 0 });
+      const builtModel = initialModelId(value);
+      setId(builtModel); setView(builtModel ? 'models' : 'records'); setModelId(builtModel);
+      setMaterialsState({ filter: 'all', query: '', page: 0 });
       setHistory([]); setQuery(''); setSource(''); setFilter('all'); setPage(0); setNearPage(0); setEdgeId(null);
     } catch (e) { if (token === request.current) setError(e.message === 'size' ? 'size' : 'error'); }
     finally { if (token === request.current) setBusy(false); }

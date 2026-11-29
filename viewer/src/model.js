@@ -1,4 +1,11 @@
 // Model structure comes from declared edges, never from labels or package names.
+export function initialModelId(graph) {
+  const built = [...new Set((graph?.selections ?? [])
+    .filter(selection => selection.kind === 'model_build').map(selection => selection.model))];
+  return built.length === 1 && graph.nodes.some(node => node.id === built[0] && node.type === 'mathematical_model')
+    ? built[0] : null;
+}
+
 export function modelStructure(modelId, index) {
   const model = index.nodes.get(modelId);
   if (model?.type !== 'mathematical_model') return null;

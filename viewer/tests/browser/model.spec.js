@@ -1,5 +1,29 @@
 import { test, expect } from '@playwright/test';
 import { modelGraph } from '../fixtures/model-graph.js';
+import { pathToFileURL } from 'node:url';
+
+test('a single built model opens its tree immediately on import and standalone HTML reload', async ({ page, context }, testInfo) => {
+  const graph = modelGraph();
+  graph.selections = [{ kind: 'model_build', model: 'planet', origin: { source: 'build', pointer: '/model' } }];
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles({ name: 'built-model.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(graph)) });
+  await expect(page.locator('.model-tree')).toBeVisible();
+  await expect(page.locator('#mathematical-model')).toHaveValue('planet');
+  await expect(page.locator('.model-connections .react-flow__node')).toHaveCount(14);
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save as HTML', exact: true }).click();
+  const path = testInfo.outputPath('built-model.html');
+  await (await pending).saveAs(path);
+  const saved = await context.newPage();
+  await saved.goto(pathToFileURL(path).href);
+  await expect(saved.locator('.model-tree')).toBeVisible();
+  await expect(saved.locator('#mathematical-model')).toHaveValue('planet');
+  await saved.reload();
+  await expect(saved.locator('.model-tree')).toBeVisible();
+  await expect(saved.locator('.model-connections .react-flow__node')).toHaveCount(14);
+  await saved.getByRole('button', { name: 'Package overview', exact: true }).click();
+  await expect(saved.locator('.package-overview')).toBeVisible();
+});
 
 async function openModel(page) {
   await page.goto('/');

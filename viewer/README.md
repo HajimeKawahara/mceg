@@ -40,8 +40,9 @@ Visitors see the saved graph immediately, without choosing a JSON file or
 installing MCEG. The file also opens directly in a browser without a server.
 
 The HTML includes the viewer, its styles, **all records in the loaded graph**
-and the current interface language. It opens on Package overview; search,
-filters and the selected record are not saved. Graph navigation, materials,
+and the current interface language. A graph with one explicit built-model
+selection opens directly on that model's tree. Other graphs open on Package
+overview; search, filters and the selected record are not saved. Graph navigation, materials,
 language switching and PDF printing remain available. External links and
 optional citation lookup still require an internet connection; linked papers
 and previously fetched citation metadata are not embedded.
@@ -97,7 +98,9 @@ viewer code and styles used by this button; include it when hosting `dist/`.
 
 ### Inspect a mathematical model
 
-Choose **Model view**, then select a model and revision. The tree lists its
+A graph with one explicit built-model selection opens its **Model view**
+automatically, including in standalone HTML. Otherwise choose **Model view**,
+then select a model and revision. The tree lists its
 declared quantities and relations. The connection diagram includes every
 quantity and relation in that selected model, with pan/zoom controls. Its edges
 are undirected incidence: a quantity occurs in an equation, not a calculation
@@ -129,8 +132,9 @@ use English in both interface languages; authored text is preserved.
 
 ### Inspect evidence and investigation records
 
-Every import opens **Package overview**, listing contracts and
-counts of records and open/completed FollowUps. No model is selected implicitly.
+Imports with one explicit built-model selection open that model's tree. Other
+imports open **Package overview**, listing contracts and counts of records and
+open/completed FollowUps. Multiple built models require an explicit selection.
 Choose a contract card or use search and the record filters; **Package overview**
 returns to the collection, and **Back** restores the prior record/source view.
 Contract cards are paged six at a time. Their counts describe the whole source

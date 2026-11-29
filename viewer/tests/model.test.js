@@ -1,8 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateGraph, indexGraph } from '../src/graph.js';
-import { modelStructure, modelFocus, modelConnections, quantityDefinition } from '../src/model.js';
+import { initialModelId, modelStructure, modelFocus, modelConnections, quantityDefinition } from '../src/model.js';
 import { modelGraph } from './fixtures/model-graph.js';
+
+test('initial view selects only a single explicitly built mathematical model', () => {
+  assert.equal(initialModelId(), null);
+  const graph = modelGraph();
+  assert.equal(initialModelId(graph), null);
+  const selection = { kind: 'model_build', model: 'planet' };
+  graph.selections = [selection];
+  assert.equal(initialModelId(graph), 'planet');
+  graph.selections.push(selection);
+  assert.equal(initialModelId(graph), 'planet');
+  graph.selections.push({ kind: 'model_build', model: 'flat' });
+  assert.equal(initialModelId(graph), null);
+  for (const model of ['missing', 'source']) {
+    graph.selections = [{ kind: 'model_build', model }];
+    assert.equal(initialModelId(graph), null);
+  }
+});
 
 test('full model keeps cyclic incidence and separates component adoption from local closure', () => {
   const index = indexGraph(validateGraph(modelGraph()));

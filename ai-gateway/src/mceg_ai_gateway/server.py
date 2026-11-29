@@ -14,7 +14,7 @@ from starlette.routing import Route
 
 from .budget import BudgetError, Ledger
 from .provider import (INPUT_OVERHEAD_TOKENS, TRANSLATION_INPUT_OVERHEAD_TOKENS,
-                       OpenAIProvider, ProviderResponseError, failure_details, request_text)
+                       OpenAIProvider, ProviderResponseError, failure_details, request_text, translation_text)
 
 
 def error(code, status=400):
@@ -113,12 +113,30 @@ def validate_request(value):
 
 
 def validate_translation(value):
-    if set(value) != {"request_id", "text", "language"}:
+    if set(value) not in ({"request_id", "text", "language"}, {"request_id", "text", "language", "context"}):
         raise RequestError()
     validate_request_id(value["request_id"])
     if (value["language"] != "ja" or not isinstance(value["text"], str)
             or not value["text"].strip() or len(value["text"]) > 32768):
         raise RequestError()
+    context = value.get("context")
+    if context is not None:
+        if (not isinstance(context, dict) or set(context) != {"format", "model_id", "target_id", "nodes"}
+                or context["format"] != "mceg_translation_context_v1"
+                or not isinstance(context["nodes"], list) or not 1 <= len(context["nodes"]) <= 128
+                or len(json.dumps(context, ensure_ascii=False, separators=(",", ":")).encode("utf-8")) > 32768):
+            raise RequestError()
+        ids = set()
+        for node in context["nodes"]:
+            if (not isinstance(node, dict) or set(node) != {"id", "type", "label", "record"}
+                    or any(not isinstance(node[key], str) for key in ("id", "type", "label"))
+                    or not node["id"] or node["id"] in ids or not isinstance(node["record"], dict)):
+                raise RequestError()
+            ids.add(node["id"])
+        if (not isinstance(context["target_id"], str) or context["target_id"] not in ids
+                or (context["model_id"] is not None and
+                    (not isinstance(context["model_id"], str) or context["model_id"] not in ids))):
+            raise RequestError()
     return value
 
 
@@ -243,7 +261,7 @@ def create_app(config, provider=None, ledger=None, clock=time.monotonic):
             value = await read_json(request, config.max_input_bytes)
             if translation:
                 data = validate_translation(value)
-                content = data["text"]
+                content = translation_text(data["text"], data.get("context"))
                 overhead = TRANSLATION_INPUT_OVERHEAD_TOKENS
             else:
                 data = validate_request(value)

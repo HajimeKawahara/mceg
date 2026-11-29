@@ -1,8 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { indexGraph, validateGraph } from '../src/graph.js';
-import { buildAIContext, resolveAICitation } from '../src/ai-context.js';
+import { buildAIContext, buildTranslationContext, resolveAICitation } from '../src/ai-context.js';
 import { analysisGraph } from './fixtures/analysis-graph.js';
+
+test('translation carries declared model scope and local definitions without the full graph', () => {
+  const graph = analysisGraph(), before = structuredClone(graph), index = indexGraph(graph);
+  const context = buildTranslationContext(index, 'planet', 'pressure');
+  assert.equal(context.model_id, 'planet');
+  assert.equal(context.target_id, 'pressure');
+  assert.equal(context.nodes.find(node => node.id === 'planet').record.scope, 'Prescribed temperature; retained condensates.');
+  assert.equal(context.nodes.find(node => node.id === 'pressure_definition').record.unit, 'Pa');
+  assert.deepEqual(context.nodes.filter(node => node.type === 'model_component').map(node => node.id), ['source', 'column']);
+  assert.ok(!context.nodes.some(node => ['flat', 'response_report', 'review'].includes(node.id)));
+  assert.ok(!context.nodes.find(node => node.id === 'source').record.quantities);
+  context.nodes[0].record.role = 'changed';
+  assert.deepEqual(graph, before);
+  assert.equal(buildTranslationContext(index, null, 'planet').model_id, 'planet');
+  assert.equal(buildTranslationContext(null, null), null);
+});
 
 function graphWithOrigins() {
   const graph = analysisGraph();

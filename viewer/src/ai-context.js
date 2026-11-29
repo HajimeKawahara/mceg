@@ -101,3 +101,36 @@ export function resolveAICitation(href, context) {
     return context?.nodes.find(node => node.id === id) ?? null;
   } catch { return null; }
 }
+
+// Translation needs terminology and scope, not the full analysis graph. Copy
+// authored fields from the model, its components and the text's own record.
+export function buildTranslationContext(index, modelId, targetId = modelId) {
+  if (!index) return null;
+  const target = index.nodes.get(targetId) ?? index.nodes.get(modelId);
+  const model = target?.type === 'mathematical_model' ? target : index.nodes.get(modelId);
+  if (!target) return null;
+  const nodes = new Map([[target.id, target]]);
+  if (model?.type === 'mathematical_model') {
+    nodes.set(model.id, model);
+    for (const edge of index.adjacent.get(model.id) ?? []) {
+      if (edge.source === model.id && edge.type === 'contains_component') {
+        const component = index.nodes.get(edge.target);
+        if (component) nodes.set(component.id, component);
+      }
+    }
+  }
+  for (const node of [...nodes.values()]) {
+    for (const edge of index.adjacent.get(node.id) ?? []) {
+      if (edge.source === node.id && ['uses_definition', 'defines_quantity'].includes(edge.type)) {
+        const definition = index.nodes.get(edge.target);
+        if (definition) nodes.set(definition.id, definition);
+      }
+    }
+  }
+  const fields = new Set(['description', 'scope', 'role', 'unit', 'domain', 'latex', 'assumptions', 'limitations']);
+  return structuredClone({ format: 'mceg_translation_context_v1',
+    model_id: model?.type === 'mathematical_model' ? model.id : null, target_id: target.id,
+    nodes: [...nodes.values()].map(({ id, type, label, record }) => ({ id, type, label,
+      record: Object.fromEntries(Object.entries(record).filter(([key]) => fields.has(key))) })),
+  });
+}

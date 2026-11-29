@@ -71,6 +71,14 @@ catalog implicitly. A component context includes its parent model record to
 explain mappings but does not expand sibling structures. The context is a
 selection from an untrusted graph snapshot, not a new validation of its contents.
 
+Use the question presets for an overview, assumptions/limits, or component
+comparison. They fill an editable question and select the **whole current model**,
+including sibling components when starting inside one component. They do not
+send a request. Review the context and click **Ask AI** explicitly. The scope
+selector also allows returning to the currently selected model/component.
+The Gateway sends the MCEG reference records and the user's question as separate
+user messages, with the question last and the response language explicit.
+
 Choose **Save graph JSON** in a standalone Viewer to move its graph into the
 Gateway's Viewer. The Gateway serves only its bundled Viewer; it does not serve
 third-party HTML or accept AI requests from `file://` pages. Older HTML without
@@ -242,8 +250,14 @@ To use the LLM instead, choose the adjacent **OpenAIで翻訳** control in the
 Gateway's Viewer. This opens a preview and connects the shared Gateway session;
 it does not yet call OpenAI. Review the original text, the exact protected text
 to be sent, the configured model, estimated cost, and budget usage, then click
-**この文章をOpenAIへ送信**. Only that text is sent through `/api/translate`, without
-the graph or conversation. The header's language control still changes only
+**この文章をOpenAIへ送信**. When a model or record is available, the preview also
+offers a checked option to include its MCEG descriptions, scope, components and
+direct definitions for terminology. Inspect those exact reference records or
+uncheck the option to send only the text. This small projection excludes the full
+graph and conversation. Context is used to disambiguate the translation, not to
+add scientific claims to the original prose. Its bytes count toward the cost
+estimate and Gateway budget; oversized context is rejected without truncation.
+The header's language control still changes only
 interface labels. Browser translation and OpenAI translation remain explicit
 choices; neither automatically falls back to the other.
 

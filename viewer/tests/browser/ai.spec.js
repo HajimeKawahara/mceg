@@ -92,6 +92,29 @@ test('truncated answers retain text, citations and usage with an explicit warnin
   expect(calls.filter(call => call.path === '/api/analyze')).toHaveLength(1);
 });
 
+test('overview preset includes the whole model from a component and waits for explicit submission', async ({ page }) => {
+  const calls = await setup(page);
+  await page.getByRole('button', { name: 'Enable AI', exact: true }).click();
+  await page.locator('.composition-component').filter({ hasText: 'Deep source' }).click();
+  await page.getByRole('button', { name: '日本語', exact: true }).click();
+  await page.getByRole('button', { name: 'モデル全体を説明', exact: true }).click();
+  await expect(page.getByRole('combobox', { name: '送信する範囲', exact: true })).toHaveValue('model');
+  await expect(page.locator('#ai-question')).toHaveValue(/このモデルの全体像/);
+  await page.locator('.ai-context > summary').click();
+  const preview = JSON.parse(await page.locator('.ai-context pre').textContent());
+  expect(preview.target_id).toBe('planet');
+  expect(preview.nodes.some(node => node.id === 'source')).toBe(true);
+  expect(preview.nodes.some(node => node.id === 'column')).toBe(true);
+  expect(preview.nodes.some(node => node.id === 'flat')).toBe(false);
+  expect(calls.filter(call => call.path === '/api/analyze')).toHaveLength(0);
+  await page.getByRole('button', { name: 'AIに質問 · OpenAIへ送信', exact: true }).click();
+  await expect(page.locator('.ai-answer')).toBeVisible();
+  const sent = calls.find(call => call.path === '/api/analyze').body;
+  expect(sent.context).toEqual(preview);
+  expect(sent.question).toContain('このモデルの全体像');
+  expect(sent.language).toBe('ja');
+});
+
 test('failed requests are not retried and keep normal model navigation available', async ({ page }) => {
   const calls = await setup(page, async route => route.fulfill({ status: 504, json: { error: 'provider_timeout' } }));
   await page.getByRole('button', { name: 'Enable AI', exact: true }).click();

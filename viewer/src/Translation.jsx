@@ -1,25 +1,31 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { googleTranslation, translateLocally, restoreAITranslation } from './translation.js';
 import { protectReading } from './analysis.js';
 import { connectGateway, estimateRequestCost, gatewayAvailable, gatewayStatus, requestBytes, subscribeGatewayStatus, translateGateway } from './ai-client.js';
 import { translations } from './i18n.js';
 import AIError from './AIError.jsx';
+import { buildTranslationContext } from './ai-context.js';
 import './translation.css';
 
 const money = value => Number.isFinite(value) ? `$${value.toFixed(5)}` : '—';
 const previewId = '00000000-0000-4000-8000-000000000000';
+export const TranslationContext = createContext(null);
 
-function OpenAITranslation({ text, prepare, busy, setBusy, onResult, onPreview, controls }) {
+function OpenAITranslation({ text, prepare, busy, setBusy, onResult, onPreview, controls, context }) {
   const t = translations.ja;
   const [preview, setPreview] = useState(null);
   const [gateway, setGateway] = useState(null);
   const [receipt, setReceipt] = useState(null);
   const [error, setError] = useState(null);
+  const [includeContext, setIncludeContext] = useState(true);
   const pending = useRef(null);
   useEffect(() => subscribeGatewayStatus(setGateway), []);
   useEffect(() => () => pending.current?.abort(), []);
-  const body = preview && { request_id: previewId, text: preview.text, language: 'ja' };
-  const tooLarge = body && gateway && (requestBytes(body) > gateway.max_input_bytes || Array.from(body.text).length > 32768);
+  const sentContext = includeContext ? context : null;
+  const body = preview && { request_id: previewId, text: preview.text, language: 'ja',
+    ...(sentContext ? { context: sentContext } : {}) };
+  const tooLarge = body && gateway && (requestBytes(body) > gateway.max_input_bytes || Array.from(body.text).length > 32768 ||
+    (sentContext && (requestBytes(sentContext) > 32768 || sentContext.nodes.length > 128)));
 
   async function open() {
     setError(null); setReceipt(null); onPreview();
@@ -59,6 +65,10 @@ function OpenAITranslation({ text, prepare, busy, setBusy, onResult, onPreview, 
       <p>{t.aiTranslationDisclosure}</p><p className="muted">{t.aiRetention}</p>
       <details><summary>{t.aiTranslationOriginal}</summary><pre>{text}</pre></details>
       <details><summary>{t.aiTranslationPayload}</summary><pre>{preview.text}</pre></details>
+      {context && <>
+        <label className="translation-context-choice"><input type="checkbox" checked={includeContext} disabled={busy} onChange={event => setIncludeContext(event.target.checked)} /> {t.aiTranslationContext}</label>
+        {includeContext && <details><summary>{t.aiTranslationContextPreview} · {context.nodes.length} {t.records}</summary><pre>{JSON.stringify(context, null, 2)}</pre></details>}
+      </>}
       {!gatewayAvailable() ? <p>{t.aiGatewayHelp}</p> : gateway && <>
         <p>{gateway.model} · {t.aiEstimate}: {money(estimateRequestCost(body, gateway))} · {t.aiOutputLimit}: {gateway.max_output_tokens}</p>
         <p>{t.aiToday}: {money(gateway.usage.daily_usd)} / {money(gateway.daily_budget_usd)} · {t.aiMonth}: {money(gateway.usage.monthly_usd)} / {money(gateway.monthly_budget_usd)} · {t.aiReserved}: {money(gateway.usage.reserved_usd)}</p>
@@ -74,7 +84,7 @@ function OpenAITranslation({ text, prepare, busy, setBusy, onResult, onPreview, 
   </>;
 }
 
-function TranslationControls({ text, children, renderResult, prepare }) {
+function TranslationControls({ text, children, renderResult, prepare, context }) {
   const [result, setResult] = useState('');
   const [showTranslation, setShowTranslation] = useState(false);
   const [status, setStatus] = useState('');
@@ -103,7 +113,7 @@ function TranslationControls({ text, children, renderResult, prepare }) {
     catch { setCopyFailed(true); setStatus('下の原文を選択してコピーしてください。'); }
   }
   return <section className="translation" aria-label="説明文の日本語訳">
-    <OpenAITranslation text={text} prepare={prepare} busy={busy} setBusy={setBusy}
+    <OpenAITranslation text={text} prepare={prepare} busy={busy} setBusy={setBusy} context={context}
       onPreview={() => { setShowTranslation(false); setFailed(false); setStatus(''); }}
       onResult={value => { setResult(value); setResultProvider('OpenAI · AIによる翻訳'); setShowTranslation(true); }} controls={<>
       <button className="translate-button" onClick={translate} disabled={busy}
@@ -123,6 +133,9 @@ function TranslationControls({ text, children, renderResult, prepare }) {
   </section>;
 }
 
-export default function Translation({ text, lang, children, renderResult, prepare }) {
-  return lang === 'ja' && text ? <TranslationControls key={text} text={text} renderResult={renderResult} prepare={prepare}>{children}</TranslationControls> : children ?? null;
+export default function Translation({ text, lang, children, renderResult, prepare, nodeId }) {
+  const source = useContext(TranslationContext);
+  const context = useMemo(() => buildTranslationContext(source?.index, source?.modelId, nodeId ?? source?.targetId), [source, nodeId]);
+  // Changing the model must discard a previous translation, even if its text is identical.
+  return lang === 'ja' && text ? <TranslationControls key={`${text}\0${JSON.stringify(context)}`} text={text} renderResult={renderResult} prepare={prepare} context={context}>{children}</TranslationControls> : children ?? null;
 }

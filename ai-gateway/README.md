@@ -61,6 +61,11 @@ Load a graph JSON file, choose a mathematical model or component, open
 the submitted question and context. The complete graph remains in the browser
 until the user selects and submits a context that includes it. The model name,
 scope, token usage, estimated cost, and budget totals are visible in the panel.
+Question presets fill an editable question and select the whole current model;
+they never send automatically. The scope selector can return to a selected
+component. The Responses request keeps MCEG records in a reference message and
+the actual question in a separate final user message with an explicit language.
+Only the reference records are treated as untrusted data rather than commands.
 
 For a newly exported standalone HTML, use **Save graph JSON** to transfer its
 data to the trusted local viewer. Older exports can use their original graph
@@ -76,8 +81,13 @@ does not attempt AI calls.
 With Japanese controls selected, each existing translation control also offers
 **OpenAIで翻訳**. This opens a preview and connects to the same local gateway;
 it does not send a billable request. Review the text, model, cost estimate, and
-budget, then explicitly submit that text. The translation request contains only
-the selected prose, not the graph or previous conversation.
+budget, then explicitly submit that text. A checked option can attach a small,
+previewable MCEG context: the model, its components, and the text's own record
+and direct definitions, projected to authored descriptions, scope and related
+terminology fields. Uncheck it to send only the prose. The complete graph and
+previous conversation are not sent. The prompt uses these records only to
+disambiguate terminology and explicitly forbids adding their claims to the
+translation. Context contributes to the same input estimate and reservation.
 
 Translations share the analysis session, model, concurrency limit, and usage
 ledger. Existing protected placeholders preserve code, mathematics, and link
@@ -97,6 +107,7 @@ The defaults are:
 | Maximum request body | 512 KiB |
 | Maximum question length | 4,000 characters |
 | Maximum translation length | 32,768 characters |
+| Optional translation context | 32 KiB, at most 128 projected records |
 | Maximum output | 2,048 tokens, including reasoning tokens |
 | Provider deadline | 60 seconds |
 | Concurrent provider calls | 1 per ledger |
@@ -237,6 +248,8 @@ requests, budget boundaries, pricing, timeout/cancellation recovery, persistent
 unknown reservations, partial responses, and absence of content in the usage
 ledger. Transport tests also exercise the real OpenAI SDK through an in-memory
 HTTP mock, including authentication, quota, malformed responses, and translation.
+Wire tests verify that reference records and the final user task remain separate
+and that the selected translation context is included in accounting.
 Compression regression tests reproduce an incompatible optional Brotli decoder
 and verify that both endpoints request uncompressed responses without retries.
 No API key or billable API calls are required. Viewer tests separately

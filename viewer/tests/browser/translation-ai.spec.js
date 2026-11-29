@@ -62,8 +62,11 @@ test('OpenAI translation previews the selected protected text and shares session
   await paragraph.getByRole('button', { name: 'この文章をOpenAIへ送信', exact: true }).click();
   await expect(paragraph.locator('.translation-result')).toContainText('報告された応答は');
   const sent = calls.find(call => call.path === '/api/translate');
-  expect(Object.keys(sent.body).sort()).toEqual(['language', 'request_id', 'text']);
+  expect(Object.keys(sent.body).sort()).toEqual(['context', 'language', 'request_id', 'text']);
   expect(sent.body.text).toBe(prepared);
+  expect(sent.body.context.model_id).toBe('planet');
+  expect(sent.body.context.nodes.find(node => node.id === 'planet').record.scope).toBe('Prescribed temperature; retained condensates.');
+  expect(sent.body.context.nodes.some(node => node.id === 'flat')).toBe(false);
   expect(sent.headers.authorization).toBe('Bearer translation-session-secret');
   await expect(paragraph.locator('.translation-result code')).toHaveText('Y');
   await expect(paragraph.locator('.translation-result').getByRole('button', { name: 'pressure ↗', exact: true })).toBeVisible();
@@ -74,6 +77,21 @@ test('OpenAI translation previews the selected protected text and shares session
   await expect(paragraph.locator('.translation-result')).toHaveCount(0);
   await expect(paragraph).toContainText('A reported response uses');
   expect(calls.filter(call => call.path === '/api/translate')).toHaveLength(1);
+});
+
+test('translation context can be previewed and explicitly omitted', async ({ page }) => {
+  const { calls, paragraph } = await setup(page);
+  await paragraph.getByRole('button', { name: 'OpenAIで翻訳', exact: true }).click();
+  const reference = paragraph.locator('.translation-ai-preview details').last();
+  await reference.locator('summary').click();
+  const preview = JSON.parse(await reference.locator('pre').textContent());
+  expect(preview.nodes.some(node => node.id === 'source')).toBe(true);
+  expect(preview.nodes.some(node => node.id === 'column')).toBe(true);
+  expect(calls.filter(call => call.path === '/api/translate')).toHaveLength(0);
+  await paragraph.getByRole('checkbox', { name: '用語の理解にMCEGのモデル説明・適用範囲を添える' }).uncheck();
+  await paragraph.getByRole('button', { name: 'この文章をOpenAIへ送信', exact: true }).click();
+  await expect(paragraph.locator('.translation-result')).toBeVisible();
+  expect(calls.find(call => call.path === '/api/translate').body).not.toHaveProperty('context');
 });
 
 test('incomplete, changed-placeholder and active-markup translations retain the original with usage', async ({ page }) => {

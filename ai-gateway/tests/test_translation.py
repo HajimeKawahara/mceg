@@ -1,6 +1,7 @@
 """Optional translation shares authentication and spending limits with analysis."""
 
 import asyncio
+import json
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from decimal import Decimal
@@ -13,6 +14,7 @@ from starlette.testclient import TestClient
 
 from mceg_ai_gateway.config import Config, Pricing
 from mceg_ai_gateway.server import create_app
+from mceg_ai_gateway.provider import translation_text
 
 
 @pytest.fixture
@@ -157,7 +159,7 @@ def test_translation_forwards_only_exact_prepared_text_and_reports_usage(config,
         assert result["estimated_cost_usd"] == 0.000287
         assert result["budget"]["daily_usd"] == 0.000287
         assert result["budget"]["reserved_usd"] == 0
-        assert provider.calls == [("translate", data["text"])]
+        assert provider.calls == [("translate", translation_text(data["text"]))]
         assert "context" not in result
         assert config.api_key not in response.text
     stored = config.ledger_path.read_bytes()
@@ -177,7 +179,47 @@ def test_maximum_translation_text_is_preserved(config):
     with TestClient(app, base_url=config.origin) as client:
         response = client.post("/api/translate", json=data, headers=pair(client, app, config))
         assert response.status_code == 200
-    assert provider.calls == [("translate", data["text"])]
+    assert provider.calls == [("translate", translation_text(data["text"]))]
+
+
+def reference_context():
+    return {"format": "mceg_translation_context_v1", "model_id": "model-1", "target_id": "model-1",
+            "nodes": [{"id": "model-1", "type": "mathematical_model", "label": "Retained column",
+                       "record": {"scope": "Private scope: full condensate retention."}}]}
+
+
+def test_translation_context_is_forwarded_and_included_in_reservation(config, caplog):
+    provider = Provider(failure=TimeoutError())
+    app = create_app(config, provider=provider)
+    with TestClient(app, base_url=config.origin) as client:
+        headers = pair(client, app, config)
+        data = payload()
+        client.post("/api/translate", json=data, headers=headers)
+        initial = client.get("/api/status", headers=headers).json()["usage"]["reserved_usd"]
+        data = {**payload(), "context": reference_context()}
+        result = client.post("/api/translate", json=data, headers=headers)
+        assert result.status_code == 504
+        assert json.loads(provider.calls[-1][1]) == {"text": data["text"], "context": data["context"]}
+        total = client.get("/api/status", headers=headers).json()["usage"]["reserved_usd"]
+        assert total > initial * 2
+    assert b"Private scope" not in config.ledger_path.read_bytes()
+    assert "Private scope" not in caplog.text
+
+
+@pytest.mark.parametrize("change", [
+    {"format": "wrong"}, {"nodes": []}, {"nodes": [None]}, {"target_id": "absent"},
+    {"model_id": []}, {"extra": "not accepted"},
+    {"nodes": [{"id": "model-1", "type": "mathematical_model", "label": "model",
+                "record": {"scope": "x" * 32768}}]},
+])
+def test_invalid_translation_context_never_calls_provider(config, change):
+    provider = Provider()
+    app = create_app(config, provider=provider)
+    with TestClient(app, base_url=config.origin) as client:
+        data = {**payload(), "context": {**reference_context(), **change}}
+        result = client.post("/api/translate", json=data, headers=pair(client, app, config))
+        assert result.status_code == 400
+    assert provider.calls == []
 
 
 def test_partial_translation_is_marked_and_charged_from_reported_usage(config):
@@ -265,7 +307,7 @@ def test_translation_timeout_keeps_reservation_without_retry_or_cross_endpoint_r
         response = client.post("/api/analyze", json=payload("analyze", data["request_id"]), headers=headers)
         assert response.status_code == 409
         assert response.json() == {"error": "duplicate_request"}
-    assert provider.calls == [("translate", data["text"])]
+    assert provider.calls == [("translate", translation_text(data["text"]))]
     assert "private translation" not in caplog.text
     with sqlite3.connect(config.ledger_path) as db:
         assert db.execute("SELECT status FROM requests").fetchone()[0] == "unknown"

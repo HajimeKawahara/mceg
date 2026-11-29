@@ -362,6 +362,7 @@ footer { display: flex; justify-content: space-between; padding: 20px 32px; font
 .ai-analysis > summary { font-size: 16px; font-weight: 650; }
 .ai-analysis p { line-height: 1.55; }
 .ai-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ai-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0; }
 .ai-analysis textarea { display: block; box-sizing: border-box; width: 100%; margin-top: 6px; border: 1px solid #d5c9de; border-radius: 8px; padding: 12px; font: inherit; resize: vertical; }
 .ai-context { margin: 16px 0; }
 .ai-context pre { max-height: 300px; overflow: auto; background: #f7f3fb; padding: 12px; }

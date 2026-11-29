@@ -16,7 +16,7 @@ from starlette.testclient import TestClient
 
 from mceg_ai_gateway.budget import BudgetError, Ledger, cost
 from mceg_ai_gateway.config import Config, Pricing
-from mceg_ai_gateway.provider import INPUT_OVERHEAD_TOKENS, OpenAIProvider
+from mceg_ai_gateway.provider import INPUT_OVERHEAD_TOKENS, OpenAIProvider, request_text
 from mceg_ai_gateway.server import create_app
 
 
@@ -353,7 +353,7 @@ def test_provider_contract_no_storage_tools_history_or_retries(config, monkeypat
     monkeypatch.setattr("mceg_ai_gateway.provider.AsyncOpenAI", Client)
     monkeypatch.setenv("OPENAI_BASE_URL", "https://attacker.invalid")
     provider = OpenAIProvider(config)
-    result = asyncio.run(provider.analyze("context"))
+    result = asyncio.run(provider.analyze(request_text("Explain the model.", {"nodes": []}, "en")))
     assert result["usage"]["cached_input_tokens"] == 20
     assert init["base_url"] == "https://api.openai.com/v1"
     assert init["max_retries"] == 0

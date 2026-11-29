@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { modelStructure, modelOverview, quantityDefinition } from './model.js';
+import { modelStructure, modelOverview, quantityDefinition, quantityRoles, orderQuantities } from './model.js';
+import { contractOverview } from './graph.js';
 import { MathText } from './MathText.jsx';
 import Translation from './Translation.jsx';
+import Narrative from './Narrative.jsx';
 
 const words = (t, key, fallback) => t[key] ?? fallback;
 const roleName = (node, t) => t.quantityRoles?.[node.record.role] ?? node.record.role;
@@ -14,11 +16,45 @@ function QuantityLabel({ node, index, t }) {
     <small>{roleName(node, t)}{definition?.record.unit ? ` · ${definition.record.unit}` : ''}</small></>;
 }
 
+function QuantityOrder({ quantities, order, setOrder, t, defaultLabel = t.defaultQuantityOrder }) {
+  return <label className="quantity-order">{t.quantityOrder}
+    <select value={order} onChange={event => setOrder(event.target.value)}>
+      <option value="default">{defaultLabel}</option>
+      <optgroup label={t.quantityRoleOrder}>{quantityRoles.map(role =>
+        <option key={role} value={role}>{t.quantityRoles[role]}{t.roleFirstSuffix} · {quantities.filter(node => node.record.role === role).length}</option>)}</optgroup>
+    </select>
+  </label>;
+}
+
 function QuantityList({ quantities, index, selectedId, select, t }) {
+  const [order, setOrder] = useState('default');
+  const groups = new Map();
+  for (const node of orderQuantities(quantities, order)) {
+    const role = order === 'default' ? '' : node.record.role;
+    if (!groups.has(role)) groups.set(role, []);
+    groups.get(role).push(node);
+  }
   return <details className="model-quantity-list"><summary>{words(t, 'allQuantities', 'All quantities')} · {quantities.length}</summary>
-    <div>{quantities.map(node => <button key={node.id} aria-current={selectedId === node.id ? 'true' : undefined}
-      onClick={() => select(node.id)}><QuantityLabel node={node} index={index} t={t} /></button>)}</div>
+    <div className="quantity-list-body"><QuantityOrder quantities={quantities} order={order} setOrder={setOrder} t={t} />
+      {[...groups].map(([role, nodes]) => <section className="quantity-group" key={role ?? 'unrecorded'}>
+        {order !== 'default' && <h3>{t.quantityRoles[role] ?? role ?? '—'} · {nodes.length}</h3>}
+        <div>{nodes.map(node => <button key={node.id} aria-label={node.label} aria-current={selectedId === node.id ? 'true' : undefined}
+          onClick={() => select(node.id)}><QuantityLabel node={node} index={index} t={t} /></button>)}</div>
+      </section>)}
+    </div>
   </details>;
+}
+
+function ModelSummary({ overview, select, t, lang }) {
+  const text = overview?.model.record.model?.description;
+  if (typeof text !== 'string' || !text.trim()) return null;
+  return <section className="model-summary" aria-label={t.modelSummary}>
+    <h2>{t.modelSummary}</h2>
+    <Translation text={text} lang={lang}>
+      <Narrative text={text} overview={overview} select={select} t={t} />
+    </Translation>
+    <button className="summary-source" onClick={() => select(overview.model.id)}>{overview.model.label} · {t.readRecord} →</button>
+  </section>;
 }
 
 function Composition({ structure, explore, overview, t }) {
@@ -59,8 +95,9 @@ function ComponentCard({ part, index, explore, t, lang }) {
 }
 
 // Grouped incidence uses readable cards. The mobile list retains the same edges.
-function Coupling({ structure, index, selectedId, select, explore, t, lang }) {
+function Coupling({ structure, index, selectedId, select, explore, t, lang, order, setOrder }) {
   const overview = useMemo(() => modelOverview(structure), [structure]);
+  const quantities = orderQuantities(overview.quantities, order);
   const canvas = useRef(null);
   const [layout, setLayout] = useState({ width: 940, heights: {} });
   useEffect(() => {
@@ -91,14 +128,15 @@ function Coupling({ structure, index, selectedId, select, explore, t, lang }) {
       y += h + gap;
     });
   }
-  overview.quantities.forEach((node, i) => positions.set(node.id, {
+  quantities.forEach((node, i) => positions.set(node.id, {
     x: (width - 174) / 2, y: 24 + (i + 0.5) * (height - 24) / overview.quantities.length - 29, w: 174, h: 58,
   }));
   const active = new Set(overview.edges.filter(edge => edge.source === selectedId || edge.target === selectedId).map(edge => edge.id));
   return <section className="model-coupling" aria-label={words(t, 'structureOverview', 'Structure overview')}>
     <div className="coupling-heading"><div><h2>{words(t, 'structureOverview', 'Structure overview')}</h2>
       <p>{words(t, 'overviewHint', 'Explore a component, or select a shared quantity or relation.')}</p></div>
-      <span>{overview.quantities.length} / {structure.quantities.length} {words(t, 'interfaceQuantities', 'Shared quantities')}</span></div>
+      <div className="coupling-controls"><span>{quantities.length} / {structure.quantities.length} {words(t, 'interfaceQuantities', 'Shared quantities')}</span>
+        <QuantityOrder quantities={quantities} order={order} setOrder={setOrder} t={t} defaultLabel={t.connectionOrder} /></div></div>
     <div className="coupling-scroll"><div className="coupling-canvas" ref={canvas} style={{ height }}>
       <div className="coupling-column-label left">{words(t, 'modelParts', 'Components')}</div>
       <div className="coupling-column-label center">{words(t, 'interfaceQuantities', 'Shared quantities')}</div>
@@ -123,7 +161,7 @@ function Coupling({ structure, index, selectedId, select, explore, t, lang }) {
           onClick={() => select(part.node.id)}>
           <PartLabel part={part} t={t} /></button>;
       })}
-      {overview.quantities.map(node => {
+      {quantities.map(node => {
         const p = positions.get(node.id);
         return <button key={node.id} className="coupling-quantity" style={{ left: p.x, top: p.y, width: p.w, minHeight: p.h }}
           aria-label={node.label} aria-current={selectedId === node.id ? 'true' : undefined} onClick={() => select(node.id)}>
@@ -133,7 +171,7 @@ function Coupling({ structure, index, selectedId, select, explore, t, lang }) {
     <div className="coupling-mobile">{overview.parts.map(part => part.kind === 'component'
       ? <article className="mobile-part component" key={part.node.id}><ComponentCard part={part} index={index} explore={explore} t={t} lang={lang} /></article>
       : <button className="mobile-part relation" key={part.node.id} onClick={() => select(part.node.id)}><PartLabel part={part} t={t} /></button>)}
-      {overview.quantities.map(node => <div className="mobile-connection" key={node.id}>
+      {quantities.map(node => <div className="mobile-connection" key={node.id}>
         <button className="coupling-quantity" aria-label={node.label} onClick={() => select(node.id)}><QuantityLabel node={node} index={index} t={t} /></button>
         <div>{overview.owners.get(node.id).map(id => {
           const part = overview.parts.find(item => item.node.id === id);
@@ -164,15 +202,17 @@ function Relations({ relations, structure, index, selectedId, select, t }) {
   })}</div>;
 }
 
-function FullIncidence({ structure, index, select, selectedId, t }) {
+function FullIncidence({ structure, index, select, selectedId, t, order, setOrder }) {
+  const quantities = orderQuantities(structure.quantities, order);
   const height = Math.max(structure.relations.length, structure.quantities.length) * 78 + 30;
   const positions = new Map([
     ...structure.relations.map((node, i) => [node.id, { x: 20, y: 15 + i * 78 }]),
-    ...structure.quantities.map((node, i) => [node.id, { x: 580, y: 15 + i * 78 }]),
+    ...quantities.map((node, i) => [node.id, { x: 580, y: 15 + i * 78 }]),
   ]);
   return <section className="full-incidence" aria-label={t.modelConnections}>
     <div className="coupling-heading"><div><h2>{t.modelConnections}</h2><p>{t.incidenceHint}</p></div>
-      <span>{structure.relations.length} {t.modelRelations} · {structure.quantities.length} {t.modelQuantities}</span></div>
+      <div className="coupling-controls"><span>{structure.relations.length} {t.modelRelations} · {quantities.length} {t.modelQuantities}</span>
+        <QuantityOrder quantities={quantities} order={order} setOrder={setOrder} t={t} /></div></div>
     <div className="incidence-scroll"><div className="incidence-canvas" style={{ height }}>
       <svg width="860" height={height} aria-hidden="true">{structure.incidence.map(edge => {
         const a = positions.get(edge.source), b = positions.get(edge.target);
@@ -182,7 +222,7 @@ function FullIncidence({ structure, index, select, selectedId, t }) {
       {structure.relations.map(node => <button className="incidence-relation" key={node.id}
         style={{ left: positions.get(node.id).x, top: positions.get(node.id).y }} onClick={() => select(node.id)}
         aria-current={node.id === selectedId ? 'true' : undefined}>{node.record.role || node.label}</button>)}
-      {structure.quantities.map(node => <button className="incidence-quantity" key={node.id}
+      {quantities.map(node => <button className="incidence-quantity" key={node.id}
         style={{ left: positions.get(node.id).x, top: positions.get(node.id).y }} onClick={() => select(node.id)}
         aria-label={node.label} aria-current={node.id === selectedId ? 'true' : undefined}><QuantityLabel node={node} index={index} t={t} /></button>)}
     </div></div>
@@ -194,10 +234,12 @@ export default function ModelView({ graph, index, modelId, chooseModel, selected
   const models = graph.nodes.filter(node => node.type === 'mathematical_model')
     .sort((a, b) => Number(built.has(b.id)) - Number(built.has(a.id)));
   const structure = useMemo(() => modelStructure(modelId, index), [modelId, index]);
+  const overview = useMemo(() => contractOverview(structure?.model, index), [structure, index]);
   const full = screen === 'full';
   const scopeId = full ? null : screen;
   const [dismissed, setDismissed] = useState(null);
-  useEffect(() => { setDismissed(null); }, [modelId]);
+  const [graphOrder, setGraphOrder] = useState('default');
+  useEffect(() => { setDismissed(null); setGraphOrder('default'); }, [modelId]);
   const selectRecord = (id, nextScreen = screen) => { setDismissed(null); select(id, nextScreen); };
   const goOverview = () => selectRecord(modelId, '');
   const explore = id => selectRecord(id === 'added' ? modelId : id, id);
@@ -216,6 +258,7 @@ export default function ModelView({ graph, index, modelId, chooseModel, selected
       </details>
     </div>
     {!structure ? <p>{models.length ? t.modelViewIntro : t.noMathematicalModels}</p> : <>
+      <ModelSummary overview={overview} select={selectRecord} t={t} lang={lang} />
       <div className="model-toolbar"><nav className="model-breadcrumb" aria-label={t.modelTree}>
         <button onClick={goOverview} aria-current={!scopeId && !full ? 'page' : undefined}>{words(t, 'modelOverview', 'Overview')}</button>
         {scopeId && <><span aria-hidden="true">/</span><strong>{component?.node.label ?? t.addedRelations}</strong></>}
@@ -224,17 +267,17 @@ export default function ModelView({ graph, index, modelId, chooseModel, selected
         {full ? words(t, 'showStructure', 'Structure') : words(t, 'showIncidence', 'Full quantity–relation graph')}</button></div>
       <div className={`model-workspace${inspector ? ' with-inspector' : ''}`}>
         <div className="model-structure panel">
-          {full ? <FullIncidence structure={structure} index={index} select={selectRecord} selectedId={selectedId} t={t} /> : scopeId ? <>
+          {full ? <FullIncidence structure={structure} index={index} select={selectRecord} selectedId={selectedId} t={t} order={graphOrder} setOrder={setGraphOrder} /> : scopeId ? <>
             <div className="component-heading"><span className="eyebrow">{component ? words(t, 'modelParts', 'Components') : t.addedRelations}</span>
               <h2>{component?.node.record.description || t.addedRelations}</h2>
               {component && <details><summary>{t.scope}</summary><p>{component.node.record.scope}</p></details>}
             </div><Relations relations={relations} structure={structure} index={index} selectedId={selectedId} select={selectRecord} t={t} />
           </> : structure.components.length ? <>
             <Composition structure={structure} explore={explore} overview={goOverview} t={t} />
-            <Coupling structure={structure} index={index} selectedId={selectedId} select={selectRecord} explore={explore} t={t} lang={lang} />
+            <Coupling structure={structure} index={index} selectedId={selectedId} select={selectRecord} explore={explore} t={t} lang={lang} order={graphOrder} setOrder={setGraphOrder} />
           </> : <><p className="flat-model-note">{t.noComposition}</p>
             <Relations relations={structure.relations} structure={structure} index={index} selectedId={selectedId} select={selectRecord} t={t} /></>}
-          <QuantityList quantities={component ? structure.quantities.filter(node => component.mappings.some(edge => edge.target === node.id)) : structure.quantities}
+          <QuantityList key={modelId} quantities={component ? structure.quantities.filter(node => component.mappings.some(edge => edge.target === node.id)) : structure.quantities}
             index={index} selectedId={selectedId} select={selectRecord} t={t} />
         </div>
         {inspector && <aside className="model-inspector panel" aria-label={t.details}>

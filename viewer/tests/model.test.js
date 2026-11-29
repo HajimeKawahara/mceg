@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateGraph, indexGraph } from '../src/graph.js';
-import { initialModelId, modelStructure, modelOverview, quantityDefinition } from '../src/model.js';
+import { initialModelId, modelStructure, modelOverview, quantityDefinition, orderQuantities, quantityRoles } from '../src/model.js';
 import { modelGraph } from './fixtures/model-graph.js';
 
 test('initial view selects only a single explicitly built mathematical model', () => {
@@ -76,4 +76,28 @@ test('private component quantities remain available in the model but do not clut
   assert.equal(structure.quantities.length, 5);
   assert.ok(!modelOverview(structure).quantities.some(node => node.id === 'private'));
   assert.ok(structure.quantities.some(node => node.id === 'private'));
+});
+
+test('role ordering retains every quantity and stable within-role order without changing the graph', () => {
+  const graph = modelGraph();
+  const overview = modelOverview(modelStructure('planet', indexGraph(graph)));
+  const before = JSON.stringify(graph);
+  const quantities = [...overview.quantities,
+    { id: 'parameter', record: { role: 'parameter' } },
+    { id: 'coordinate', record: { role: 'coordinate' } },
+    { id: 'unrecorded', record: {} },
+  ];
+  const original = quantities.map(node => node.id);
+  assert.deepEqual(orderQuantities(quantities).map(node => node.id), original);
+  for (const role of quantityRoles) {
+    const ordered = orderQuantities(quantities, role);
+    assert.equal(ordered[0].record.role, role);
+    assert.equal(ordered.at(-1).id, 'unrecorded');
+    assert.deepEqual(new Set(ordered.map(node => node.id)), new Set(original));
+    for (const group of quantityRoles) assert.deepEqual(
+      ordered.filter(node => node.record.role === group), quantities.filter(node => node.record.role === group));
+  }
+  assert.deepEqual(quantities.map(node => node.id), original);
+  assert.equal(JSON.stringify(graph), before);
+  assert.deepEqual(orderQuantities(quantities, 'default').map(node => node.id), original);
 });

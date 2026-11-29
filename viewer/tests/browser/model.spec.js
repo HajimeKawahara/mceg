@@ -2,8 +2,7 @@ import { test, expect } from '@playwright/test';
 import { modelGraph } from '../fixtures/model-graph.js';
 import { pathToFileURL } from 'node:url';
 
-async function openModel(page, built = true) {
-  const graph = modelGraph();
+async function openModel(page, built = true, graph = modelGraph()) {
   if (built) graph.selections = [{ kind: 'model_build', model: 'planet', origin: { source: 'build', pointer: '/model' } }];
   await page.goto('/');
   await page.locator('input[type=file]').setInputFiles({ name: 'planet.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(graph)) });
@@ -20,6 +19,7 @@ test('a built model opens a readable structural overview without exposing all re
   await expect(page.locator('.coupling-canvas .coupling-part.component')).toHaveCount(2);
   await expect(page.locator('.coupling-canvas .coupling-part.relation')).toHaveCount(8);
   await expect(page.locator('.model-inspector')).toHaveCount(0);
+  await expect(page.locator('.model-summary')).toHaveCount(0);
   await expect(page.locator('.model-quantity-list > div')).toBeHidden();
   await expect(page.locator('.model-metadata select')).toBeHidden();
   await expect(page.locator('.coupling-canvas')).toHaveCSS('transform', 'none');
@@ -93,4 +93,90 @@ test('complete incidence is secondary, untruncated and readable; flat models and
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole('button', { name: '日本語', exact: true }).click();
   await expect(page.locator('.model-toolbar')).toContainText('全体');
+});
+
+test('role ordering is available in both diagrams and the complete list without changing connections', async ({ page }) => {
+  const graph = modelGraph();
+  const quantity = { ...graph.nodes.find(node => node.id === 'inventory'), id: 'private', label: 'Private parameter', record: { role: 'parameter' } };
+  graph.nodes.push(quantity);
+  graph.edges.push({ ...graph.edges[0], id: 'private-use', source: 'planet', target: 'private', type: 'uses_quantity' });
+  graph.edges.push({ ...graph.edges[0], id: 'private-incidence', source: 'partition', target: 'private', type: 'involves_quantity' });
+  await openModel(page, true, graph);
+  const diagram = page.locator('.model-coupling');
+  const nodes = diagram.locator('.coupling-canvas .coupling-quantity');
+  const labels = locator => locator.evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')));
+  const original = await labels(nodes);
+  const edgeCount = await diagram.locator('svg path').count();
+  const order = diagram.getByRole('combobox', { name: 'Quantity order' });
+  await expect(order).toHaveValue('default');
+  await order.selectOption('unknown');
+  expect((await labels(nodes))[0]).toBe('Base pressure');
+  expect(new Set(await labels(nodes))).toEqual(new Set(original));
+  await expect(diagram.locator('svg path')).toHaveCount(edgeCount);
+  await expect(nodes.filter({ hasText: 'Private parameter' })).toHaveCount(0);
+  await nodes.first().click();
+  await expect(page.locator('.detail h2')).toHaveText('Base pressure');
+  await expect(page.locator('.mathematical-definition')).toContainText('Pa');
+
+  const list = page.locator('.model-quantity-list');
+  await list.locator('summary').click();
+  await list.getByRole('combobox', { name: 'Quantity order' }).selectOption('parameter');
+  await expect(list.locator('.quantity-group h3').first()).toHaveText('Parameter · 1');
+  await expect(list.locator('.quantity-group button').first()).toHaveAttribute('aria-label', 'Private parameter');
+  await expect(list.locator('.quantity-group button')).toHaveCount(5);
+  // Changing the list's ordering leaves the diagram's ordering alone.
+  await expect(order).toHaveValue('unknown');
+  await order.selectOption('default');
+  expect(await labels(nodes)).toEqual(original);
+
+  await page.getByRole('button', { name: 'Full quantity–relation graph', exact: true }).click();
+  const full = page.locator('.full-incidence');
+  await full.getByRole('combobox', { name: 'Quantity order' }).selectOption('parameter');
+  await expect(full.locator('.incidence-quantity').first()).toHaveAttribute('aria-label', 'Private parameter');
+  await expect(full.locator('.incidence-quantity')).toHaveCount(5);
+  await expect(full.locator('svg path')).toHaveCount(22);
+  await page.getByRole('button', { name: 'Structure', exact: true }).click();
+  await order.selectOption('input');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: '日本語', exact: true }).click();
+  await expect(diagram.locator('.mobile-connection .coupling-quantity').first()).toHaveAttribute('aria-label', 'Element inventory');
+  await expect(diagram.getByRole('combobox', { name: '量の並び' })).toHaveValue('input');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('whole-model summary uses authored text from the selected source and supports translation and evidence navigation', async ({ page }) => {
+  const graph = modelGraph();
+  const text = 'Follow finite elemental inventories through the deep source and column. See [Saved analysis](#evidence/analysis).';
+  const owner = { ...graph.nodes[0], id: 'contract-model', type: 'model', label: 'Planet research',
+    record: { model: { id: 'research', description: text } }, ref: { id: 'research' } };
+  graph.nodes.push(owner, { ...owner, id: 'analysis', type: 'evidence', label: 'Saved analysis',
+    record: { summary: 'Existing scoped analysis.' }, ref: { id: 'analysis' } });
+  graph.sources.push({ ...graph.sources[0], id: 'other', path: 'other.yaml' });
+  graph.nodes.unshift({ ...owner, id: 'other-model', origin: { source: 'other', pointer: '' },
+    record: { model: { description: 'Unrelated study must not be shown.' } } });
+  await page.addInitScript(() => {
+    window.translationTexts = [];
+    window.Translator = { availability: async () => 'available', create: async () => ({
+      translate: async text => { window.translationTexts.push(text); return '有限の元素在庫の分配を調べます。'; }, destroy() {},
+    }) };
+  });
+  await openModel(page, true, graph);
+  const summary = page.locator('.model-summary');
+  await expect(summary).toContainText('Follow finite elemental inventories');
+  await expect(summary).not.toContainText('Unrelated');
+  expect(await page.evaluate(() => window.translationTexts)).toEqual([]);
+  await page.getByRole('button', { name: '日本語', exact: true }).click();
+  await summary.getByRole('button', { name: '日本語訳', exact: true }).click();
+  await expect(summary.locator('.translation-result')).toHaveText('有限の元素在庫の分配を調べます。');
+  expect(await page.evaluate(() => window.translationTexts)).toEqual([text]);
+  await summary.getByRole('button', { name: '原文', exact: true }).click();
+  await summary.getByRole('button', { name: /Saved analysis/ }).click();
+  await expect(page.locator('.detail h2')).toHaveText('Saved analysis');
+  await expect(page.locator('.model-coupling')).toBeVisible();
+  await expect(page.locator('#mathematical-model')).toHaveValue('planet');
+  await summary.locator('.summary-source').click();
+  await expect(page.locator('.detail h2')).toHaveText('Planet research');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(summary).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

@@ -106,6 +106,11 @@ containment tree and the shared-quantity diagram are separate: membership in a
 model is different from mathematical coupling. Connections are undirected
 incidence, not a calculation order or a predicted direction of response.
 
+When the owning contract has a Model description, **About the whole model** shows
+that authored text above the diagram, with translation and a link to its record.
+Evidence links resolve within that source snapshot; the viewer does not infer a
+research summary from the connections.
+
 Select a component to inspect its relations, or a quantity to read its role and
 definition. Component cards show their recorded description and adopted equation
 descriptions directly, with scope available in the same card. The card title
@@ -114,6 +119,15 @@ model metadata and the full quantity–relation graph are available on demand;
 private quantities are omitted only from the initial overview. The full graph
 preserves every incidence, highlights the selected record's connections and
 scrolls without shrinking labels or imposing an eight-neighbor limit.
+
+Use **Quantity order** in the diagram or **All quantities** to group by the
+assembled model's declared roles, starting with inputs, unknowns, parameters,
+coordinates or derived quantities. Each option shows its quantity count. The
+list adds role headings and has its own ordering control. The diagram defaults
+to the existing connection layout; sorting leaves the displayed quantities and
+connections intact. The full incidence view also supports role ordering.
+**Default order** restores the original sequence, and saved HTML starts with
+the default ordering. No role or scientific record is changed by sorting.
 
 For a composed model, include the checked build map when exporting:
 

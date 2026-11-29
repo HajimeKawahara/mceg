@@ -1,4 +1,18 @@
 // Model structure comes from declared edges, never from labels or package names.
+export const quantityRoles = ['input', 'parameter', 'coordinate', 'unknown', 'derived'];
+
+// Roles belong to the selected mathematical model. Retain the existing order
+// within each role, and never alter graph records or incidence for presentation.
+export function orderQuantities(quantities, firstRole = 'default') {
+  if (!quantityRoles.includes(firstRole)) return quantities;
+  const roles = [firstRole, ...quantityRoles.filter(role => role !== firstRole)];
+  const rank = node => {
+    const i = roles.indexOf(node.record.role);
+    return i < 0 ? roles.length : i;
+  };
+  return [...quantities].sort((a, b) => rank(a) - rank(b));
+}
+
 export function initialModelId(graph) {
   const built = [...new Set((graph?.selections ?? [])
     .filter(selection => selection.kind === 'model_build').map(selection => selection.model))];

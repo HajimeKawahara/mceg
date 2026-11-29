@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Narrative from './Narrative.jsx';
+import AIError from './AIError.jsx';
 import { buildAIContext, resolveAICitation } from './ai-context.js';
-import { askGateway, connectGateway, estimateRequestCost, gatewayAvailable, gatewayStatus, requestBytes } from './ai-client.js';
+import { askGateway, connectGateway, estimateRequestCost, gatewayAvailable, gatewayStatus, requestBytes, subscribeGatewayStatus } from './ai-client.js';
 
 const money = value => Number.isFinite(value) ? `$${value.toFixed(5)}` : '—';
 const previewId = '00000000-0000-4000-8000-000000000000';
@@ -13,6 +14,7 @@ export default function AIAnalysis({ graph, index, modelId, selectedId, select, 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [answer, setAnswer] = useState(null);
+  useEffect(() => subscribeGatewayStatus(setStatus), []);
   const currentGraph = useRef(graph);
   currentGraph.current = graph;
   const pending = useRef(null);
@@ -35,7 +37,7 @@ export default function AIAnalysis({ graph, index, modelId, selectedId, select, 
   async function enable() {
     setBusy(true); setError('');
     try { setStatus(await connectGateway()); setEnabled(true); }
-    catch (e) { setError(e.message); }
+    catch (e) { setError(e); }
     finally { setBusy(false); }
   }
   async function submit(event) {
@@ -53,14 +55,13 @@ export default function AIAnalysis({ graph, index, modelId, selectedId, select, 
       setAnswer({ ...result, context: sent.context, question: sent.question, graph: originalGraph });
       setStatus(previous => ({ ...previous, usage: result.budget ?? previous.usage }));
     } catch (e) {
-      if (currentGraph.current === originalGraph && e.name !== 'AbortError') setError(e.message);
+      if (currentGraph.current === originalGraph && e.name !== 'AbortError') setError(e);
     } finally {
       // A failed response can still consume tokens; refresh the durable reservation.
       try { setStatus(await gatewayStatus()); } catch { /* Keep the last known usage. */ }
       pending.current = null; setBusy(false);
     }
   }
-  const errorText = t.aiErrors[error] ?? t.aiErrors.default;
   return <details className="ai-analysis panel">
     <summary>{t.aiTitle}</summary>
     <p className="muted">{t.aiOptional}</p>
@@ -96,6 +97,6 @@ export default function AIAnalysis({ graph, index, modelId, selectedId, select, 
         <p className="ai-usage">{t.aiInput}: {answer.usage.input_tokens} ({t.aiCached}: {answer.usage.cached_input_tokens}) · {t.aiOutput}: {answer.usage.output_tokens} · {t.aiCost}: {money(answer.estimated_cost_usd)}</p>
       </article>}
     </>}
-    {error && <p role="alert">{errorText}</p>}
+    <AIError error={error} t={t} />
   </details>;
 }

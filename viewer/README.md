@@ -91,6 +91,17 @@ See the Gateway documentation for prices, limits, and data retention. The API ke
 stays in the Gateway process; session tokens and questions/answers are kept in
 browser memory and are excluded from saved HTML and Graph JSON.
 
+Failed requests show a fixed diagnostic code and, when available, the provider's
+HTTP status. `provider_authentication` points to the Gateway API key, its
+project/organization, or missing Responses API write permission;
+`provider_permission` points to restricted-key permissions, project/model access,
+or Responses API access; `provider_quota` points to API billing, credits, or
+project/organization usage caps. `provider_rate_limit` can require a smaller
+component or paragraph and a check of project token/request limits; waiting
+alone may not help a large input.
+The Viewer never displays the raw provider exception or request content. Check
+the recorded usage and reservations before making another request.
+
 ## Static hosting
 
 Build on your computer, starting from the MCEG repository root:
@@ -226,6 +237,24 @@ click. Supported browsers may download language models on first use; translation
 then runs on the device. Availability depends on the browser and environment.
 Card explanations are translated in place, including a component's recorded scope;
 **原文** restores the original text. Card sizes and connections adjust to the text.
+
+To use the LLM instead, choose the adjacent **OpenAIで翻訳** control in the
+Gateway's Viewer. This opens a preview and connects the shared Gateway session;
+it does not yet call OpenAI. Review the original text, the exact protected text
+to be sent, the configured model, estimated cost, and budget usage, then click
+**この文章をOpenAIへ送信**. Only that text is sent through `/api/translate`, without
+the graph or conversation. The header's language control still changes only
+interface labels. Browser translation and OpenAI translation remain explicit
+choices; neither automatically falls back to the other.
+
+LLM translation shares the analysis panel's authentication, limits and usage
+ledger. Fenced mathematics/code, inline code, and link destinations use the
+existing checked placeholders. A truncated response, changed placeholder, or
+active HTML markup leaves the original text displayed and reports the failure
+and available usage. Valid translations use the existing safe renderer and can
+be toggled back to the original. There is no automatic continuation or retry.
+The translation and session exist only in browser memory, not in saved HTML.
+As with analysis, `store=False` does not eliminate all provider data retention.
 
 If local translation is unavailable or fails, **Google翻訳で開く** opens the
 selected explanation in Google Translate. Clicking

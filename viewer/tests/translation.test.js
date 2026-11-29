@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { translationText, googleTranslation, translateLocally } from '../src/translation.js';
+import { translationText, googleTranslation, translateLocally, restoreAITranslation } from '../src/translation.js';
+import { protectReading } from '../src/analysis.js';
 
 test('translation selects prose and referenced meaning without changing the source', () => {
   const node = { id: 'node', label: 'Pressure closure', ref: { id: 'closure' }, record: {
@@ -68,4 +69,16 @@ test('native failures propagate for retry and still release a created session', 
   await assert.rejects(translateLocally('Selected explanation', {
     availability: async () => 'downloadable', create: async () => { throw new Error('Download failed'); },
   }), /Download failed/);
+});
+
+test('LLM translations restore protected text only after a complete safe response', () => {
+  const original = 'See `P` and [pressure](#quantity/pressure@1).\n\n```math\nP = 1\n```';
+  const prepared = protectReading(original);
+  const answer = prepared.text.replace('See', '確認');
+  assert.equal(restoreAITranslation({ answer, complete: true }, prepared), original.replace('See', '確認'));
+  assert.throws(() => restoreAITranslation({ answer, complete: false }, prepared), /translation_incomplete/);
+  assert.throws(() => restoreAITranslation({ answer: 'Missing protected text', complete: true }, prepared), /translation_changed_protected_content/);
+  assert.throws(() => restoreAITranslation({ answer: '<img src=x onerror=alert(1)>', complete: true }, prepared), /translation_unsafe/);
+  assert.throws(() => restoreAITranslation({ answer: '', complete: true }, prepared), /provider_invalid_response/);
+  assert.equal(prepared.restore(prepared.text), original);
 });

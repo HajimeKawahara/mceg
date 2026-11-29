@@ -253,10 +253,8 @@ footer { display: flex; justify-content: space-between; padding: 20px 32px; font
 .component-open { display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: transparent; padding: 0; color: inherit; }
 .component-open > span { font-size: 14px; color: #80728a; }
 .component .translation { font-size: 12px; line-height: 1.5; }
-.component .translation-actions { position: absolute; right: 12px; top: 10px; margin: 0; }
-.component > .part-kind { padding-right: 110px; }
-.coupling-part.relation > .part-kind, .mobile-part.relation > .part-kind { padding-right: 110px; min-height: 24px; }
-.coupling-part.relation .translation-actions, .mobile-part.relation .translation-actions { position: absolute; top: 10px; right: 12px; margin: 0; }
+.component .translation-actions { justify-content: flex-end; margin: 0 0 6px; }
+.coupling-part.relation .translation-actions, .mobile-part.relation .translation-actions { justify-content: flex-end; margin: 0 0 6px; }
 .coupling-part.relation .translation-result, .mobile-part.relation .translation-result { font-size: 14px; line-height: 1.5; font-weight: 600; }
 .added-relation-open { border: 0; padding: 0; background: transparent; text-align: left; color: #80728a; font-size: 11px; }
 .component .part-description { margin: 4px 0 8px; }

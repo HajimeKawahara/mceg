@@ -1,7 +1,7 @@
 # Optional AI gateway
 
 This independent package serves the trusted MCEG Viewer and forwards an
-explicitly submitted question and selected graph context to OpenAI. It does not
+explicitly submitted model question or selected text for translation to OpenAI. It does not
 depend on, import, or install MCEG Core. A normal exported HTML snapshot remains
 usable without this package, an API key, or AI charges.
 
@@ -71,6 +71,21 @@ Without `OPENAI_API_KEY`, the gateway still serves the viewer and reports that
 AI is disabled. Normal standalone HTML has no connection to the gateway and
 does not attempt AI calls.
 
+## Translate an explanation
+
+With Japanese controls selected, each existing translation control also offers
+**OpenAIで翻訳**. This opens a preview and connects to the same local gateway;
+it does not send a billable request. Review the text, model, cost estimate, and
+budget, then explicitly submit that text. The translation request contains only
+the selected prose, not the graph or previous conversation.
+
+Translations share the analysis session, model, concurrency limit, and usage
+ledger. Existing protected placeholders preserve code, mathematics, and link
+destinations. An incomplete translation or a changed placeholder leaves the
+original available and reports the usage rather than silently replacing text.
+There is no automatic retry or fallback to another translation service.
+Translated text and credentials are not included in saved HTML or Graph JSON.
+
 ## Limits and accounting
 
 The defaults are:
@@ -81,6 +96,7 @@ The defaults are:
 | Model | `gpt-5.4-mini` |
 | Maximum request body | 512 KiB |
 | Maximum question length | 4,000 characters |
+| Maximum translation length | 32,768 characters |
 | Maximum output | 2,048 tokens, including reasoning tokens |
 | Provider deadline | 60 seconds |
 | Concurrent provider calls | 1 per ledger |
@@ -146,6 +162,32 @@ These are local estimated limits, not an OpenAI billing cap. Other applications
 or ledgers using the same key, pricing changes, and differences between the
 estimate and provider accounting are outside this gateway's control.
 
+## Diagnose a failed request
+
+The Viewer displays a fixed diagnostic code and, when OpenAI returned one, the
+numeric HTTP status. It never displays raw provider messages, response bodies,
+headers, or API keys. A fast failure alone does not identify its cause.
+
+| Diagnostic | What to check before another request |
+| --- | --- |
+| `provider_authentication` (401) | API key validity, project/organization, and the restricted key's Responses write permission |
+| `provider_permission` (403) | Permission to use Responses and the configured model, including project restrictions |
+| `provider_quota` (429) | API credits and project/organization spending or usage limits |
+| `provider_rate_limit` (429) | Request/token limits; a large graph can exceed a token limit even for one short question |
+| `provider_context_length` (400) | The selected model's context limit; choose a smaller component |
+| `provider_model` | Availability of the configured model to this API project |
+| `provider_rejected` | Compatibility of the selected model and request settings |
+| `provider_connection` / `provider_timeout` | Network, proxy, certificates, and provider availability |
+| `provider_unavailable` | A provider-side service failure |
+| `provider_invalid_response` | An incomplete or incompatible API response or missing token usage |
+
+See the [official error guide](https://developers.openai.com/api/docs/guides/error-codes).
+Share only the displayed code and HTTP number when reporting a problem. The
+original generic error from version 0.1.0 cannot reveal which upstream error
+occurred; its body was deliberately not stored. Upgrading does not resubmit the
+question or remove existing unknown reservations. The improved diagnostics also
+retain reservations when usage is unknown, and do not automatically retry.
+
 ## Security boundary
 
 The service binds only to IPv4 loopback. It validates the exact `Host` and POST
@@ -171,6 +213,8 @@ to the browser. Session tokens and the OpenAI key are never included in status
 responses or exported snapshots. The boundary protects against unrelated web
 pages and untrusted graph content; it does not protect against a compromised
 local user account or a modified gateway/viewer installation.
+The configured API key takes precedence over an ambient `Authorization` entry
+in `OPENAI_CUSTOM_HEADERS`; header case variants cannot replace it.
 
 ## Development checks
 
@@ -183,5 +227,7 @@ Tests inject a fake provider. They cover Host/Origin/authentication, session
 expiry, static-path restrictions, request bounds, duplicate and concurrent
 requests, budget boundaries, pricing, timeout/cancellation recovery, persistent
 unknown reservations, partial responses, and absence of content in the usage
-ledger. No API key or billable API calls are required. Viewer tests separately
+ledger. Transport tests also exercise the real OpenAI SDK through an in-memory
+HTTP mock, including authentication, quota, malformed responses, and translation.
+No API key or billable API calls are required. Viewer tests separately
 cover context selection, safe answer rendering, and offline HTML exports.

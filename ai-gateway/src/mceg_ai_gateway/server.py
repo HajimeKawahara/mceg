@@ -7,14 +7,14 @@ import secrets
 import time
 from uuid import UUID
 
-from openai import APITimeoutError
 from starlette.applications import Starlette
 from starlette.responses import FileResponse, JSONResponse
 from starlette.requests import ClientDisconnect
 from starlette.routing import Route
 
 from .budget import BudgetError, Ledger
-from .provider import INPUT_OVERHEAD_TOKENS, OpenAIProvider, request_text
+from .provider import (INPUT_OVERHEAD_TOKENS, TRANSLATION_INPUT_OVERHEAD_TOKENS,
+                       OpenAIProvider, ProviderResponseError, failure_details, request_text)
 
 
 def error(code, status=400):
@@ -68,15 +68,18 @@ async def read_json(request, limit):
     return value
 
 
-def validate_request(value):
-    if set(value) != {"request_id", "question", "context", "language"}:
-        raise RequestError()
-    request_id = value["request_id"]
+def validate_request_id(request_id):
     try:
         if str(UUID(request_id)) != request_id:
             raise ValueError()
     except (ValueError, TypeError, AttributeError):
         raise RequestError() from None
+
+
+def validate_request(value):
+    if set(value) != {"request_id", "question", "context", "language"}:
+        raise RequestError()
+    validate_request_id(value["request_id"])
     question = value["question"]
     if not isinstance(question, str) or not question.strip() or len(question) > 4000:
         raise RequestError()
@@ -105,6 +108,16 @@ def validate_request(value):
     if any(not isinstance(edge.get("source"), str) or edge["source"] not in ids
            or not isinstance(edge.get("target"), str) or edge["target"] not in ids
            for edge in context["edges"]):
+        raise RequestError()
+    return value
+
+
+def validate_translation(value):
+    if set(value) != {"request_id", "text", "language"}:
+        raise RequestError()
+    validate_request_id(value["request_id"])
+    if (value["language"] != "ja" or not isinstance(value["text"], str)
+            or not value["text"].strip() or len(value["text"]) > 32768):
         raise RequestError()
     return value
 
@@ -214,20 +227,29 @@ def create_app(config, provider=None, ledger=None, clock=time.monotonic):
             "model": config.model, "max_output_tokens": config.max_output_tokens,
             "max_input_bytes": config.max_input_bytes,
             "input_overhead_tokens": INPUT_OVERHEAD_TOKENS,
+            "translation_input_overhead_tokens": TRANSLATION_INPUT_OVERHEAD_TOKENS,
             "daily_budget_usd": float(config.daily_budget_usd),
             "monthly_budget_usd": float(config.monthly_budget_usd),
             "usage": ledger.usage(), "pricing": config.pricing.public(),
         })
 
-    async def analyze(request):
+    async def generate(request):
         if not authorized(request):
             return error("unauthorized", 401)
         if provider is None:
             return error("api_key_missing", 503)
+        translation = request.url.path == "/api/translate"
         try:
-            data = validate_request(await read_json(request, config.max_input_bytes))
-            content = request_text(data["question"], data["context"], data["language"])
-            ledger.reserve(data["request_id"], len(content.encode("utf-8")) + INPUT_OVERHEAD_TOKENS)
+            value = await read_json(request, config.max_input_bytes)
+            if translation:
+                data = validate_translation(value)
+                content = data["text"]
+                overhead = TRANSLATION_INPUT_OVERHEAD_TOKENS
+            else:
+                data = validate_request(value)
+                content = request_text(data["question"], data["context"], data["language"])
+                overhead = INPUT_OVERHEAD_TOKENS
+            ledger.reserve(data["request_id"], len(content.encode("utf-8")) + overhead)
         except RequestError as exc:
             return error(exc.code, exc.status)
         except BudgetError as exc:
@@ -238,8 +260,12 @@ def create_app(config, provider=None, ledger=None, clock=time.monotonic):
         try:
             # The SDK timeout limits individual transport operations; wait_for
             # also places a deadline on the complete provider call.
-            result = await asyncio.wait_for(provider.analyze(content), timeout=60)
-            validate_result(result)
+            call = provider.translate if translation else provider.analyze
+            result = await asyncio.wait_for(call(content), timeout=60)
+            try:
+                validate_result(result)
+            except (KeyError, AttributeError, TypeError, ValueError):
+                raise ProviderResponseError() from None
             amount = ledger.settle(request_id, result["usage"])
             if not result["answer"].strip():
                 return error("incomplete_response", 502)
@@ -247,17 +273,15 @@ def create_app(config, provider=None, ledger=None, clock=time.monotonic):
                                  "model": result["model"], "usage": result["usage"],
                                  "complete": result.get("complete") is True,
                                  "estimated_cost_usd": amount, "budget": ledger.usage()})
-        except (APITimeoutError, TimeoutError, asyncio.TimeoutError):
-            ledger.unknown(request_id)
-            return error("provider_timeout", 504)
         except asyncio.CancelledError:
             ledger.unknown(request_id)
             raise
-        except Exception:
+        except Exception as exc:
             # Never return exception strings: providers may include request
             # text, credentials, or other private content in diagnostic errors.
             ledger.unknown(request_id)
-            return error("provider_error", 502)
+            details = failure_details(exc)
+            return JSONResponse(details, status_code=504 if details["error"] == "provider_timeout" else 502)
 
     async def static(request):
         path = assets.get(request.path_params.get("path", ""))
@@ -265,7 +289,8 @@ def create_app(config, provider=None, ledger=None, clock=time.monotonic):
 
     app = Starlette(routes=[Route("/api/session", session, methods=["POST"]),
                            Route("/api/status", status, methods=["GET"]),
-                           Route("/api/analyze", analyze, methods=["POST"]),
+                           Route("/api/analyze", generate, methods=["POST"]),
+                           Route("/api/translate", generate, methods=["POST"]),
                            Route("/{path:path}", static, methods=["GET"])], lifespan=lifespan)
     app.add_middleware(SecurityHeaders, config=config)
     app.state.bootstrap_code = bootstrap

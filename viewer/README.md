@@ -191,8 +191,12 @@ it sends that text to Google; longer explanations use a 4,500-character excerpt.
 **原文をコピー** provides the whole explanation for another translation tool.
 Neither option sends the complete graph, equations, bindings or provenance.
 Record translation extracts authored titles, descriptions and scope text. Embedded
-readings translate their Markdown prose, preserving fenced code or mathematics,
-inline code and link destinations through checked placeholders. If a translator
+readings provide a separate button for each heading, paragraph, table, list or
+quotation, rather than submitting a complete report at once. Conditions and
+assessment reasons can also be translated individually. Each item retains its
+own original/translation toggle and failure state. Fenced code and mathematics
+stay in their original form; inline code and link destinations are preserved
+through checked placeholders. If a translator
 changes a protected placeholder, the original reading remains available and the
 translation reports failure. Translated readings use the same safe renderer.
 Machine translations are labelled as reading aids and do not replace records,

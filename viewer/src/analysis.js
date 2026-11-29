@@ -34,6 +34,20 @@ export function narrativeRecord(href, records = []) {
   } catch { return null; }
 }
 
+// Keep the Markdown tree intact, including tables, lists and reference links.
+// Each authored prose block gets an independent translation control.
+export function readingItems() {
+  return (tree, file) => {
+    const text = String(file.value);
+    tree.children = tree.children.map(node => {
+      if (!['heading', 'paragraph', 'table', 'list', 'blockquote'].includes(node.type)) return node;
+      const source = text.slice(node.position.start.offset, node.position.end.offset);
+      return { type: 'readingItem', children: [node],
+        data: { hName: 'reading-item', hProperties: { source } } };
+    });
+  };
+}
+
 // Preserve mathematical/code fragments and link destinations during translation.
 // If a translator changes an opaque token, keep the original reading instead.
 export function protectReading(text) {

@@ -351,5 +351,8 @@ footer { display: flex; justify-content: space-between; padding: 20px 32px; font
 .analysis-context .fields { font-size: 12px; }
 .analysis-evidence { margin: 12px 0; }
 .embedded-reading { min-width: 0; font-size: 14px; line-height: 1.6; }
+.reading-item { margin: 12px 0; padding-top: 8px; border-top: 1px solid #eee7f2; }
+.reading-item > .translation > .translation-actions { justify-content: flex-end; margin-bottom: 3px; }
+.reading-item > .translation > :is(p, h3) { margin-top: 0; }
 .embedded-reading .narrative pre { overflow-x: auto; max-width: 100%; }
 .embedded-reading .reading-location { padding-top: 12px; border-top: 1px solid #e2dbe8; font-size: 12px; }

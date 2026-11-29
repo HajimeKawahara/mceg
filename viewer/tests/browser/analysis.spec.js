@@ -13,13 +13,20 @@ test('model inputs lead to scoped analysis, protected translation and offline em
   await page.addInitScript(() => {
     window.translationInputs = [];
     window.Translator = { availability: async () => 'available', create: async () => ({
-      translate: async text => { window.translationInputs.push(text); return text.replace('A reported response uses', '報告された応答は'); }, destroy() {},
+      translate: async text => {
+        window.translationInputs.push(text);
+        if (text.length > 1000 || (window.failHeading && text.startsWith('##'))) throw new Error('translation failed');
+        return text.replace('A reported response uses', '報告された応答は').replace('| Fixed |', '| 固定 |');
+      }, destroy() {},
     }) };
   });
   const foreignRequests = [];
   page.on('request', request => { if (request.url().startsWith('https://example.org/')) foreignRequests.push(request.url()); });
   await page.goto('/');
-  await page.locator('input[type=file]').setInputFiles({ name: 'analysis.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(analysisGraph())) });
+  const graph = analysisGraph();
+  graph.nodes.find(node => node.id === 'response_report').record.content += '\n\n' +
+    Array.from({ length: 20 }, (_, i) => `Paragraph ${i}: The reference state retains its own recorded conditions and source identity.`).join('\n\n');
+  await page.locator('input[type=file]').setInputFiles({ name: 'analysis.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(graph)) });
   await page.getByRole('button', { name: '日本語', exact: true }).click();
   const reading = await openAnalysis(page);
   await expect(reading.locator('table')).toContainText('-12.3');
@@ -31,12 +38,27 @@ test('model inputs lead to scoped analysis, protected translation and offline em
   await page.locator('.analysis-context > summary').click();
   await expect(page.locator('.analysis-context')).toContainText('Hold the other inventories fixed and solve pressure.');
   await expect(page.locator('.analysis-context')).toContainText('64');
-  await reading.getByRole('button', { name: '日本語訳', exact: true }).click();
-  await expect(reading.locator('.translation-result')).toContainText('報告された応答は');
-  await expect(reading.locator('.translation-result .katex')).toBeVisible();
-  await expect(reading.locator('.translation-result code')).toContainText('Y');
+  const paragraph = reading.locator('.reading-item').nth(1);
+  await paragraph.getByRole('button', { name: '日本語訳', exact: true }).click();
+  await expect(paragraph.locator('.translation-result')).toContainText('報告された応答は');
+  await expect(paragraph.locator('.translation-result code')).toContainText('Y');
+  await expect(reading.locator('.katex')).toBeVisible();
   expect((await page.evaluate(() => window.translationInputs))[0]).not.toContain('Y = a + b');
   expect((await page.evaluate(() => window.translationInputs))[0]).not.toContain('#quantity');
+  expect((await page.evaluate(() => window.translationInputs))[0]).not.toContain('Paragraph 19');
+  const table = reading.locator('.reading-item').filter({ has: page.locator('table') });
+  await table.getByRole('button', { name: '日本語訳', exact: true }).click();
+  await expect(table.locator('table')).toContainText('固定');
+  await expect(table.locator('table')).toContainText('-12.3');
+  await page.evaluate(() => { window.failHeading = true; });
+  const heading = reading.locator('.reading-item').first();
+  await heading.getByRole('button', { name: '日本語訳', exact: true }).click();
+  await expect(heading.getByRole('status')).toContainText('端末内翻訳に失敗');
+  await expect(paragraph.locator('.translation-result')).toContainText('報告された応答は');
+  await expect(table.locator('.translation-result')).toContainText('-12.3');
+  await paragraph.getByRole('button', { name: '原文', exact: true }).click();
+  await expect(paragraph).toContainText('A reported response uses');
+  await expect(table.locator('.translation-result')).toBeVisible();
   await reading.getByRole('button', { name: 'pressure ↗', exact: true }).click();
   await expect(page.locator('.detail h2')).toHaveText('Base pressure');
   await page.getByRole('navigation', { name: '分析につながる入力' }).getByRole('button').click();

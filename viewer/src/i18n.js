@@ -36,7 +36,7 @@ const modelViewTextJa = {
   modelQuantities: '物理量',
   incidenceHint: '線は、その量が関係式に現れることを表します。計算順序や応答の向きは表しません。',
   noComposition: '組み立ての記録がないため、登録された量と関係式を表示します。',
-  quantityMappings: '量の対応', addedRelations: '全体で加える関係式',
+  quantityMappings: '量の対応', addedRelations: '追加の関係式',
   mathematicalDefinition: '数学的な定義',
   role: 'このモデルでの役割', unit: '単位', domain: '量の定義域', latex: '数式', coordinates: '座標',
   quantityRoles: { input: '与える量', parameter: 'パラメータ', coordinate: '座標', unknown: '求める量', derived: '導かれる量' },

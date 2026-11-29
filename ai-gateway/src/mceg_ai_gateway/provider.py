@@ -97,7 +97,10 @@ class OpenAIProvider:
             base_url="https://api.openai.com/v1",
             # An ambient OPENAI_CUSTOM_HEADERS value must not replace the key
             # explicitly supplied to this gateway (including header case variants).
-            default_headers={"Authorization": f"Bearer {config.api_key}"},
+            default_headers={"Authorization": f"Bearer {config.api_key}",
+                             # Avoid optional compression decoders inherited
+                             # from the user's Python environment.
+                             "Accept-Encoding": "identity"},
             max_retries=0,
             timeout=60.0,
         )

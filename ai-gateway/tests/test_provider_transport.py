@@ -50,9 +50,13 @@ def wire_gateway(tmp_path, monkeypatch, request):
 
     async def transport(request):
         sent.append({"url": str(request.url), "method": request.method,
-                     "body": json.loads(request.content), "authorization": request.headers.get("authorization")})
+                     "body": json.loads(request.content), "authorization": request.headers.get("authorization"),
+                     "accept_encoding": request.headers.get("accept-encoding")})
         if settings["failure"]:
             raise settings["failure"](PRIVATE, request=request)
+        if settings.get("negotiate_brotli") and "br" in request.headers["accept-encoding"]:
+            return httpx2.Response(200, stream=httpx2.ByteStream(b"opaque-compressed-fixture"),
+                                   headers={"content-type": "application/json", "content-encoding": "br"})
         return httpx2.Response(settings["status"], json=settings["body"],
                                headers={"x-request-id": f"req_{PRIVATE}"})
 
@@ -61,7 +65,8 @@ def wire_gateway(tmp_path, monkeypatch, request):
                             "timeout": kwargs["timeout"]})
         assert kwargs["api_key"] == DUMMY_KEY
         return AsyncOpenAI(**kwargs, http_client=httpx2.AsyncClient(
-            transport=httpx2.MockTransport(transport), trust_env=False))
+            transport=httpx2.MockTransport(transport), trust_env=False,
+            headers={"Accept-Encoding": "gzip, deflate, br"}))
 
     monkeypatch.setattr("mceg_ai_gateway.provider.AsyncOpenAI", sdk_client)
     viewer = tmp_path / "viewer"
@@ -109,6 +114,41 @@ def test_sdk_custom_header_environment_cannot_replace_configured_key(wire_gatewa
     result = gateway.client.post("/api/analyze", json=analysis_request(), headers=gateway.headers)
     assert result.status_code == 200
     assert gateway.sent[0]["authorization"] == f"Bearer {DUMMY_KEY}"
+
+
+@pytest.mark.parametrize("endpoint", ["analyze", "translate"])
+def test_identity_encoding_avoids_an_incompatible_optional_decoder(wire_gateway, monkeypatch, endpoint):
+    from httpx2 import _decoders
+
+    class LegacyBrotliDecoder:
+        # Older optional Brotli packages lack the output_buffer_limit keyword
+        # used by httpx2. The call fails before any compressed bytes are decoded.
+        def process(self, data):
+            return b""
+
+    monkeypatch.setattr(_decoders, "brotli", SimpleNamespace(Decompressor=LegacyBrotliDecoder, error=ValueError))
+    monkeypatch.setitem(_decoders.SUPPORTED_DECODERS, "br", _decoders.BrotliDecoder)
+    gateway = wire_gateway
+    gateway.settings["negotiate_brotli"] = True
+    data = (analysis_request() if endpoint == "analyze" else
+            {"request_id": str(uuid4()), "text": "Hydrostatic equilibrium.", "language": "ja"})
+    result = gateway.client.post(f"/api/{endpoint}", json=data, headers=gateway.headers)
+    assert result.status_code == 200, result.text
+    assert result.json()["answer"] == "An offline explanation."
+    assert len(gateway.sent) == 1
+    assert gateway.sent[0]["accept_encoding"] == "identity"
+    assert result.json()["budget"]["reserved_usd"] == 0
+
+
+@pytest.mark.parametrize("wire_gateway", [
+    {"OPENAI_CUSTOM_HEADERS": "Accept-Encoding: gzip, br"},
+    {"OPENAI_CUSTOM_HEADERS": "accept-encoding: gzip, br"},
+], indirect=True)
+def test_environment_cannot_reenable_compressed_responses(wire_gateway):
+    gateway = wire_gateway
+    result = gateway.client.post("/api/analyze", json=analysis_request(), headers=gateway.headers)
+    assert result.status_code == 200
+    assert gateway.sent[0]["accept_encoding"] == "identity"
 
 
 @pytest.mark.parametrize("status,code,kind,expected", [

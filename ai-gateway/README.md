@@ -168,6 +168,14 @@ The Viewer displays a fixed diagnostic code and, when OpenAI returned one, the
 numeric HTTP status. It never displays raw provider messages, response bodies,
 headers, or API keys. A fast failure alone does not identify its cause.
 
+Version 0.1.2 requests uncompressed responses with `Accept-Encoding: identity`
+for both questions and translations. This avoids response-decoding failures
+caused by incompatible optional compression libraries in an existing Python
+environment. For example, an older Brotli decoder can raise a local `TypeError`
+instead of an OpenAI HTTP error; version 0.1.1 reports that as `provider_error`.
+The fixed header also overrides case variants in `OPENAI_CUSTOM_HEADERS`.
+An offline check with an uncompressed mock response does not test this path.
+
 | Diagnostic | What to check before another request |
 | --- | --- |
 | `provider_authentication` (401) | API key validity, project/organization, and the restricted key's Responses write permission |
@@ -229,5 +237,7 @@ requests, budget boundaries, pricing, timeout/cancellation recovery, persistent
 unknown reservations, partial responses, and absence of content in the usage
 ledger. Transport tests also exercise the real OpenAI SDK through an in-memory
 HTTP mock, including authentication, quota, malformed responses, and translation.
+Compression regression tests reproduce an incompatible optional Brotli decoder
+and verify that both endpoints request uncompressed responses without retries.
 No API key or billable API calls are required. Viewer tests separately
 cover context selection, safe answer rendering, and offline HTML exports.

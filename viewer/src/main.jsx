@@ -106,8 +106,7 @@ function Detail({ node, index, graph, t, lang, select }) {
   return <article className="detail">
     <span className="eyebrow">{typeLabel(node.type, lang)}</span><h2>{node.label}</h2>
     <Badges node={node} index={index} t={t} />
-    {explanation && <details className="translation-panel"><summary>日本語で読む</summary>
-      <Translation text={explanation} lang={lang} /></details>}
+    {explanation && <Translation text={explanation} lang={lang} />}
     {['follow_up', 'resolution', 'evidence'].includes(node.type) && <button className="materials-jump" onClick={() => materialSection.current?.scrollIntoView({ block: 'start' })}>{t.materials} ↓</button>}
     {primary.filter(key => node.record[key] != null).map(key => <section key={key}><h3>{t[key] ?? key}</h3>
       {key === 'role' && node.type === 'model_quantity'

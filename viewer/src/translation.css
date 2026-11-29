@@ -1,8 +1,11 @@
-.translation { border-top: 1px solid #ddd5e8; margin-top: 1rem; padding-top: .75rem; }
-.translation-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.translation-actions a { font-size: .85rem; }
-.translation .muted, .translation [role="status"] { font-size: .8rem; }
+.translation { min-width: 0; }
+.translation-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+.translation-actions .translate-button { padding: 3px 8px; font-size: 11px; background: #fff; border-color: #d5c9de; color: #674b7a; }
+.translation-actions small { font-size: 10px; color: #80728a; }
+.translation [role="status"], .translation-fallback { font-size: 12px; }
 .translation [role="status"]:empty { display: none; }
-.translation-result { border-left: 3px solid #79558f; padding-left: .75rem; }
-.translation-result p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.translation-fallback { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.translation-fallback button { padding: 3px 8px; font-size: 11px; }
+.translation-fallback p { margin: 0 0 8px; color: #80728a; }
+.translation-result p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 .translation textarea { width: 100%; min-height: 8rem; }

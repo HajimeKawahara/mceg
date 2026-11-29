@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { modelStructure, modelOverview, quantityDefinition } from './model.js';
 import { MathText } from './MathText.jsx';
+import Translation from './Translation.jsx';
 
 const words = (t, key, fallback) => t[key] ?? fallback;
 const roleName = (node, t) => t.quantityRoles?.[node.record.role] ?? node.record.role;
@@ -34,34 +35,60 @@ function Composition({ structure, explore, overview, t }) {
 }
 
 function PartLabel({ part, t }) {
-  if (part.kind === 'component') return <>
-    <span className="part-kind">{words(t, 'modelParts', 'Components')}</span>
-    <strong>{part.node.label}</strong><span className="part-description">{part.node.record.description}</span>
-    <small>{part.relations.length} {t.modelRelations} <span aria-hidden="true">↗</span></small>
-  </>;
   return <><span className="part-kind">{t.addedRelations}</span>
     <strong>{part.node.record.role || part.node.label}</strong><small>{part.node.label}</small></>;
 }
 
+function ComponentCard({ part, index, explore, t, lang }) {
+  const descriptions = part.relations.map(relation => {
+    const edge = (index.adjacent.get(relation.id) ?? []).find(item => item.source === relation.id && item.type === 'uses_definition');
+    return index.nodes.get(edge?.target)?.record.description || relation.record.role;
+  }).filter(Boolean);
+  const { description, scope } = part.node.record;
+  const text = [...new Set([description, ...descriptions, scope].filter(Boolean))].join('\n\n');
+  return <>
+    <span className="part-kind">{t.modelParts}</span>
+    <button className="component-open" onClick={() => explore(part.node.id)}><strong>{part.node.label}</strong><span aria-hidden="true">↗</span></button>
+    <Translation text={text} lang={lang}>
+      <p className="part-description">{description}</p>
+      {!!descriptions.length && <ul className="component-summary">{descriptions.map((description, i) => <li key={i}>{description}</li>)}</ul>}
+      {scope && <details className="part-scope"><summary>{t.scope}</summary><p>{scope}</p></details>}
+    </Translation>
+    <button className="component-relations-link" onClick={() => explore(part.node.id)}>{part.relations.length} {t.modelRelations} →</button>
+  </>;
+}
+
 // Grouped incidence uses readable cards. The mobile list retains the same edges.
-function Coupling({ structure, index, selectedId, select, explore, t }) {
+function Coupling({ structure, index, selectedId, select, explore, t, lang }) {
   const overview = useMemo(() => modelOverview(structure), [structure]);
   const canvas = useRef(null);
-  const [width, setWidth] = useState(940);
+  const [layout, setLayout] = useState({ width: 940, heights: {} });
   useEffect(() => {
     if (!canvas.current) return;
-    const observer = new ResizeObserver(entries => setWidth(entries[0].contentRect.width));
-    observer.observe(canvas.current);
+    const element = canvas.current;
+    const cards = [...element.querySelectorAll('[data-part-id]')];
+    const observer = new ResizeObserver(() => {
+      const next = { width: element.getBoundingClientRect().width, heights: Object.fromEntries(cards
+        .map(card => [card.dataset.partId, card.getBoundingClientRect().height])) };
+      setLayout(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
+    });
+    [element, ...cards].forEach(element => observer.observe(element));
     return () => observer.disconnect();
-  }, []);
+  }, [overview]);
+  const { width, heights } = layout;
   const left = overview.parts.filter(part => part.kind === 'component');
   const right = overview.parts.filter(part => part.kind === 'relation');
-  const height = Math.max(390, overview.quantities.length * 68 + 34, left.length * 180 + 24, right.length * 140 + 24);
+  const cardHeight = part => heights[part.node.id] || (part.kind === 'component' ? 230 : 132);
+  const columnHeight = items => items.reduce((sum, part) => sum + cardHeight(part) + 20, 44);
+  const height = Math.max(390, overview.quantities.length * 68 + 34, columnHeight(left), columnHeight(right));
   const positions = new Map();
   for (const [items, x, side] of [[left, 24, 'left'], [right, width - 269, 'right']]) {
-    items.forEach((part, i) => {
-      const h = part.kind === 'component' ? 152 : 132;
-      positions.set(part.node.id, { x, y: (i + 0.5) * height / items.length - h / 2, w: 245, h, side });
+    const gap = (height - 24 - items.reduce((sum, part) => sum + cardHeight(part), 0)) / (items.length + 1);
+    let y = 24 + gap;
+    items.forEach(part => {
+      const h = cardHeight(part);
+      positions.set(part.node.id, { x, y, w: side === 'left' ? Math.min(330, Math.max(260, width * .24)) : 245, h, side });
+      y += h + gap;
     });
   }
   overview.quantities.forEach((node, i) => positions.set(node.id, {
@@ -88,9 +115,12 @@ function Coupling({ structure, index, selectedId, select, explore, t }) {
       </svg>
       {overview.parts.map(part => {
         const p = positions.get(part.node.id);
-        return <button key={part.node.id} className={`coupling-part ${part.kind}`} style={{ left: p.x, top: p.y, width: p.w, minHeight: p.h }}
+        if (part.kind === 'component') return <article key={part.node.id} data-part-id={part.node.id}
+          className="coupling-part component" style={{ left: p.x, top: p.y, width: p.w }}>
+          <ComponentCard part={part} index={index} explore={explore} t={t} lang={lang} /></article>;
+        return <button key={part.node.id} data-part-id={part.node.id} className={`coupling-part ${part.kind}`} style={{ left: p.x, top: p.y, width: p.w, minHeight: 132 }}
           aria-current={selectedId === part.node.id ? 'true' : undefined}
-          onClick={() => part.kind === 'component' ? explore(part.node.id) : select(part.node.id)}>
+          onClick={() => select(part.node.id)}>
           <PartLabel part={part} t={t} /></button>;
       })}
       {overview.quantities.map(node => {
@@ -100,8 +130,9 @@ function Coupling({ structure, index, selectedId, select, explore, t }) {
           <QuantityLabel node={node} index={index} t={t} /></button>;
       })}
     </div></div>
-    <div className="coupling-mobile">{overview.parts.map(part => <button className={`mobile-part ${part.kind}`} key={part.node.id}
-      onClick={() => part.kind === 'component' ? explore(part.node.id) : select(part.node.id)}><PartLabel part={part} t={t} /></button>)}
+    <div className="coupling-mobile">{overview.parts.map(part => part.kind === 'component'
+      ? <article className="mobile-part component" key={part.node.id}><ComponentCard part={part} index={index} explore={explore} t={t} lang={lang} /></article>
+      : <button className="mobile-part relation" key={part.node.id} onClick={() => select(part.node.id)}><PartLabel part={part} t={t} /></button>)}
       {overview.quantities.map(node => <div className="mobile-connection" key={node.id}>
         <button className="coupling-quantity" aria-label={node.label} onClick={() => select(node.id)}><QuantityLabel node={node} index={index} t={t} /></button>
         <div>{overview.owners.get(node.id).map(id => {
@@ -158,7 +189,7 @@ function FullIncidence({ structure, index, select, selectedId, t }) {
   </section>;
 }
 
-export default function ModelView({ graph, index, modelId, chooseModel, selectedId, select, detail, t, screen = '' }) {
+export default function ModelView({ graph, index, modelId, chooseModel, selectedId, select, detail, t, lang, screen = '' }) {
   const built = new Set(graph.selections.filter(selection => selection.kind === 'model_build').map(selection => selection.model));
   const models = graph.nodes.filter(node => node.type === 'mathematical_model')
     .sort((a, b) => Number(built.has(b.id)) - Number(built.has(a.id)));
@@ -200,7 +231,7 @@ export default function ModelView({ graph, index, modelId, chooseModel, selected
             </div><Relations relations={relations} structure={structure} index={index} selectedId={selectedId} select={selectRecord} t={t} />
           </> : structure.components.length ? <>
             <Composition structure={structure} explore={explore} overview={goOverview} t={t} />
-            <Coupling structure={structure} index={index} selectedId={selectedId} select={selectRecord} explore={explore} t={t} />
+            <Coupling structure={structure} index={index} selectedId={selectedId} select={selectRecord} explore={explore} t={t} lang={lang} />
           </> : <><p className="flat-model-note">{t.noComposition}</p>
             <Relations relations={structure.relations} structure={structure} index={index} selectedId={selectedId} select={selectRecord} t={t} /></>}
           <QuantityList quantities={component ? structure.quantities.filter(node => component.mappings.some(edge => edge.target === node.id)) : structure.quantities}

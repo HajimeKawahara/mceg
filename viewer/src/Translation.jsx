@@ -2,22 +2,26 @@ import React, { useState } from 'react';
 import { googleTranslation, translateLocally } from './translation.js';
 import './translation.css';
 
-function TranslationControls({ text }) {
+function TranslationControls({ text, children }) {
   const [result, setResult] = useState('');
+  const [showTranslation, setShowTranslation] = useState(false);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const external = googleTranslation(text);
   async function translate() {
-    setBusy(true); setResult(''); setStatus('翻訳を準備中…');
+    if (result) { setShowTranslation(!showTranslation); return; }
+    setBusy(true); setFailed(false); setStatus('翻訳を準備中…');
     try {
       const translated = await translateLocally(text, globalThis.Translator, progress => setStatus(
-        typeof progress === 'number' ? `翻訳モデルを取得中… ${Math.round(progress * 100)}%`
-          : progress === 'download' ? '翻訳モデルを取得中…' : '翻訳中…'));
-      setResult(translated); setStatus('');
+        typeof progress === 'number' ? `翻訳用データを取得中… ${Math.round(progress * 100)}%`
+          : progress === 'download' ? '初回の翻訳用データを取得中…' : '翻訳中…'));
+      setResult(translated); setShowTranslation(true); setStatus('');
     } catch (error) {
-      setStatus(error.message === 'unavailable' ? 'このブラウザでは端末内翻訳を利用できません。Google翻訳でも読めます。'
-        : '端末内翻訳に失敗しました。再試行するか、Google翻訳で開いてください。');
+      setFailed(true);
+      setStatus(error.message === 'unavailable' ? 'このブラウザでは端末内翻訳を利用できません。'
+        : '端末内翻訳に失敗しました。再試行できます。');
     } finally { setBusy(false); }
   }
   async function copy() {
@@ -26,19 +30,23 @@ function TranslationControls({ text }) {
   }
   return <section className="translation" aria-label="説明文の日本語訳">
     <div className="translation-actions">
-      <button onClick={translate} disabled={busy}>端末内で日本語訳</button>
+      <button className="translate-button" onClick={translate} disabled={busy}
+        title={showTranslation ? '英語の原文を表示' : 'この説明を端末内で日本語に翻訳'}>
+        {busy ? '翻訳中…' : showTranslation ? '原文' : '日本語訳'}</button>
+      {showTranslation && <small>機械翻訳</small>}
+    </div>
+    <p role="status">{status}</p>
+    {failed && <div className="translation-fallback">
       <a href={external.href} target="_blank" rel="noopener noreferrer">Google翻訳で開く</a>
       <button onClick={copy}>原文をコピー</button>
-    </div>
-    <p className="muted">端末内翻訳は対応ブラウザで利用できます。初回はモデル取得が必要です。</p>
-    <p className="muted">Google翻訳はクリック時にこの説明文を外部へ送信します。
-      {external.shortened && ' 外部リンクには先頭4,500文字の抜粋を使います。原文全体はコピーできます。'}</p>
-    <p role="status">{status}</p>
+      <p>Google翻訳にはクリック時にこの説明文を送信します。
+        {external.shortened && ' リンクは先頭4,500文字の抜粋です。全体はコピーできます。'}</p>
+    </div>}
     {copyFailed && <textarea aria-label="コピー用の原文" readOnly value={text} onFocus={event => event.target.select()} />}
-    {result && <div className="translation-result"><h3>日本語訳（機械翻訳・参考）</h3><p>{result}</p></div>}
+    {showTranslation ? <div className="translation-result" lang="ja" translate="no"><p>{result}</p></div> : children}
   </section>;
 }
 
-export default function Translation({ text, lang }) {
-  return lang === 'ja' && text ? <TranslationControls key={text} text={text} /> : null;
+export default function Translation({ text, lang, children }) {
+  return lang === 'ja' && text ? <TranslationControls key={text} text={text}>{children}</TranslationControls> : children ?? null;
 }

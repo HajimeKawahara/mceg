@@ -240,6 +240,17 @@ footer { display: flex; justify-content: space-between; padding: 20px 32px; font
 .coupling-part, .coupling-quantity { position: absolute; border-radius: 13px; text-align: left; border: 1px solid #d5c9de; box-shadow: 0 4px 14px #42314e08; }
 .coupling-part { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; background: #f4eff9; }
 .coupling-part.component { border-color: #b7d4c7; background: #edf6f0; }
+.component-open { display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: transparent; padding: 0; color: inherit; }
+.component-open > span { font-size: 14px; color: #80728a; }
+.component .translation { font-size: 12px; line-height: 1.5; }
+.component .translation-actions { position: absolute; right: 12px; top: 10px; margin: 0; }
+.component > .part-kind { padding-right: 110px; }
+.component .part-description { margin: 4px 0 8px; }
+.component-summary { margin: 0; padding-left: 16px; font-size: 12px; line-height: 1.5; }
+.component-summary li + li { margin-top: 4px; }
+.part-scope { font-size: 11px; margin: 10px 0 0; padding: 6px 0 0; border-color: #cddfd5; }
+.part-scope p { white-space: pre-wrap; margin-bottom: 0; }
+.component-relations-link { text-align: left; font-size: 11px; padding: 4px 0 0; border: 0; background: transparent; color: #674b7a; }
 .coupling-part strong { font-size: 14px; line-height: 1.45; font-weight: 600; }
 .coupling-part.component strong { font-size: 22px; line-height: 1.1; }
 .part-kind { font-size: 9px; color: #867492; text-transform: uppercase; letter-spacing: .05em; }
@@ -298,7 +309,7 @@ footer { display: flex; justify-content: space-between; padding: 20px 32px; font
   .coupling-scroll { display: none; }
   .coupling-mobile { display: grid; gap: 12px; padding: 0 14px 14px; }
   .mobile-part { display: flex; flex-direction: column; gap: 5px; text-align: left; background: #f3eef8; padding: 14px; }
-  .mobile-part.component { background: #edf6f0; }
+  .mobile-part.component { position: relative; background: #edf6f0; border: 1px solid #b7d4c7; border-radius: 13px; }
   .mobile-part .part-description { font-size: 12px; }
   .mobile-part small { font-size: 10px; color: #80728a; }
   .mobile-connection { border-top: 1px solid #e7deec; padding-top: 12px; }

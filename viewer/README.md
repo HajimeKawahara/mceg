@@ -107,7 +107,9 @@ model is different from mathematical coupling. Connections are undirected
 incidence, not a calculation order or a predicted direction of response.
 
 Select a component to inspect its relations, or a quantity to read its role and
-definition. The breadcrumb returns to the overview. Lists of all quantities,
+definition. Component cards show their recorded description and adopted equation
+descriptions directly, with scope available in the same card. The card title
+opens its relations. The breadcrumb returns to the overview. Lists of all quantities,
 model metadata and the full quantity–relation graph are available on demand;
 private quantities are omitted only from the initial overview. The full graph
 preserves every incidence, highlights the selected record's connections and
@@ -141,13 +143,16 @@ without changing their source records or pinned identities.
 
 ### Read an explanation in Japanese
 
-With Japanese controls selected, open **日本語で読む** in a record's details.
-**端末内で日本語訳** uses the browser's optional
+With Japanese controls selected, click the small **日本語訳** button on a component
+card or in a record's details. It uses the browser's optional
 [Translator API](https://developer.chrome.com/docs/ai/translator-api) after a
 click. Supported browsers may download language models on first use; translation
 then runs on the device. Availability depends on the browser and environment.
+Component explanations are translated in place, including their recorded scope;
+**原文** restores the original text. Card sizes and connections adjust to the text.
 
-**Google翻訳で開く** opens the selected explanation in Google Translate. Clicking
+If local translation is unavailable or fails, **Google翻訳で開く** opens the
+selected explanation in Google Translate. Clicking
 it sends that text to Google; longer explanations use a 4,500-character excerpt.
 **原文をコピー** provides the whole explanation for another translation tool.
 Neither option sends the complete graph, equations, bindings or provenance.

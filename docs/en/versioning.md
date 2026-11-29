@@ -9,6 +9,14 @@ The current package release is `0.1.1`, with explicit readers for schemas
 semantics; older readers reject unsupported versions explicitly.
 Package versions and contract schema versions are separate.
 
+The development reader adds optional [analysis reading fields](analysis_records.md):
+`Evidence.content` in schemas 0.2–0.6 and `Claim.quantities` in schemas 0.5–0.6.
+Embedded content requires explicit source provenance; quantity references must
+resolve to exact local revisions. Absent fields are omitted from canonical
+serialization, preserving existing identities. Older readers reject documents
+using these fields. Frozen schema 0.1 is unchanged; prose and navigation never
+promote scientific support.
+
 Schema `"0.6"` lets an Equation supply a serialized SymPy expression. When
 present, it is authoritative and any supplied `latex` is ignored in canonical
 serialization, rendering and definition pins. Without a symbolic definition,

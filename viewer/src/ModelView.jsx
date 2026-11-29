@@ -4,6 +4,7 @@ import { contractOverview } from './graph.js';
 import { MathText } from './MathText.jsx';
 import Translation from './Translation.jsx';
 import Narrative from './Narrative.jsx';
+import { relatedAnalysis } from './analysis.js';
 
 const words = (t, key, fallback) => t[key] ?? fallback;
 const roleName = (node, t) => t.quantityRoles?.[node.record.role] ?? node.record.role;
@@ -261,6 +262,11 @@ export default function ModelView({ graph, index, modelId, chooseModel, selected
     </div>
     {!structure ? <p>{models.length ? t.modelViewIntro : t.noMathematicalModels}</p> : <>
       <ModelSummary overview={overview} select={selectRecord} t={t} lang={lang} />
+      {structure.quantities.some(node => node.record.role === 'input' && relatedAnalysis(node, index).length > 0) &&
+        <nav className="analysis-inputs" aria-label={t.analysisInputs}><strong>{t.analysisInputs}</strong>
+          {structure.quantities.filter(node => node.record.role === 'input' && relatedAnalysis(node, index).length > 0).map(node =>
+            <button key={node.id} onClick={() => selectRecord(node.id)}>{node.label} →</button>)}
+        </nav>}
       <div className="model-toolbar"><nav className="model-breadcrumb" aria-label={t.modelTree}>
         <button onClick={goOverview} aria-current={!scopeId && !full ? 'page' : undefined}>{words(t, 'modelOverview', 'Overview')}</button>
         {scopeId && <><span aria-hidden="true">/</span><strong>{component?.node.label ?? t.addedRelations}</strong></>}

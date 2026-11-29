@@ -338,3 +338,18 @@ footer { display: flex; justify-content: space-between; padding: 20px 32px; font
   .coupling-legend { align-items: flex-start; padding: 4px 14px 12px; }
   .legend-line { margin-top: 8px; }
 }
+
+.analysis-inputs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 18px; margin: 12px 0; border: 1px solid #d5c9de; border-radius: 12px; background: #fff; }
+.analysis-inputs strong { margin-right: 8px; font-size: 12px; color: #674b7a; }
+.analysis-inputs button { padding: 5px 12px; font-size: 12px; }
+.related-analysis { border-top: 2px solid #d5c9de; padding-top: 12px; }
+.analysis-claim { padding: 10px; border: 1px solid #e2dbe8; border-radius: 8px; margin: 10px 0; background: #fcfafc; }
+.analysis-claim > summary { font-size: 14px; line-height: 1.5; }
+.analysis-definitions .record-link, .analysis-assessment .record-link, .reading-location .record-link { display: block; margin: 7px 0; }
+.analysis-assessment { border-left: 2px solid #ded3e9; padding-left: 12px; margin: 12px 0; }
+.analysis-context { margin: 8px 0; }
+.analysis-context .fields { font-size: 12px; }
+.analysis-evidence { margin: 12px 0; }
+.embedded-reading { min-width: 0; font-size: 14px; line-height: 1.6; }
+.embedded-reading .narrative pre { overflow-x: auto; max-width: 100%; }
+.embedded-reading .reading-location { padding-top: 12px; border-top: 1px solid #e2dbe8; font-size: 12px; }

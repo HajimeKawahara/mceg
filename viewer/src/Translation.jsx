@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { googleTranslation, translateLocally } from './translation.js';
 import './translation.css';
 
-function TranslationControls({ text, children }) {
+function TranslationControls({ text, children, renderResult, prepare }) {
   const [result, setResult] = useState('');
   const [showTranslation, setShowTranslation] = useState(false);
   const [status, setStatus] = useState('');
@@ -14,10 +14,11 @@ function TranslationControls({ text, children }) {
     if (result) { setShowTranslation(!showTranslation); return; }
     setBusy(true); setFailed(false); setStatus('翻訳を準備中…');
     try {
-      const translated = await translateLocally(text, globalThis.Translator, progress => setStatus(
+      const prepared = prepare ? prepare(text) : { text, restore: value => value };
+      const translated = await translateLocally(prepared.text, globalThis.Translator, progress => setStatus(
         typeof progress === 'number' ? `翻訳用データを取得中… ${Math.round(progress * 100)}%`
           : progress === 'download' ? '初回の翻訳用データを取得中…' : '翻訳中…'));
-      setResult(translated); setShowTranslation(true); setStatus('');
+      setResult(prepared.restore(translated)); setShowTranslation(true); setStatus('');
     } catch (error) {
       setFailed(true);
       setStatus(error.message === 'unavailable' ? 'このブラウザでは端末内翻訳を利用できません。'
@@ -43,10 +44,10 @@ function TranslationControls({ text, children }) {
         {external.shortened && ' リンクは先頭4,500文字の抜粋です。全体はコピーできます。'}</p>
     </div>}
     {copyFailed && <textarea aria-label="コピー用の原文" readOnly value={text} onFocus={event => event.target.select()} />}
-    {showTranslation ? <div className="translation-result" lang="ja" translate="no"><p>{result}</p></div> : children}
+    {showTranslation ? <div className="translation-result" lang="ja" translate="no">{renderResult ? renderResult(result) : <p>{result}</p>}</div> : children}
   </section>;
 }
 
-export default function Translation({ text, lang, children }) {
-  return lang === 'ja' && text ? <TranslationControls key={text} text={text}>{children}</TranslationControls> : children ?? null;
+export default function Translation({ text, lang, children, renderResult, prepare }) {
+  return lang === 'ja' && text ? <TranslationControls key={text} text={text} renderResult={renderResult} prepare={prepare}>{children}</TranslationControls> : children ?? null;
 }

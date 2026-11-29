@@ -163,6 +163,9 @@ class _Graph:
                     if record.get(target_kind) is not None:
                         link(start, target_kind, record[target_kind], "has_" + target_kind, field(target_kind))
                 if kind == "claim":
+                    for j, quantity in enumerate(record.get("quantities", [])):
+                        link(start, "quantity", quantity["id"], "discusses_quantity",
+                             field("quantities", j), quantity["revision"])
                     for j, equation in enumerate(record.get("equations", [])):
                         link(start, "equation", equation["id"], "refers_to_equation",
                              field("equations", j), equation["revision"])

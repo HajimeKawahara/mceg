@@ -129,7 +129,8 @@ test('authored Markdown is local, supports evidence navigation, and cannot load 
   const narrative = page.locator('.narrative');
   await expect(narrative.locator('img, script')).toHaveCount(0);
   await expect(narrative.locator('.missing-reference')).toHaveCount(2);
-  await expect(narrative.getByRole('link')).toHaveCount(1);
+  await expect(narrative.getByRole('link')).toHaveCount(2);
+  await expect(narrative.getByRole('link', { name: 'Remote image' })).toHaveAttribute('href', 'https://example.org/tracker.png');
   await expect(narrative.getByRole('link', { name: 'External' })).toHaveAttribute('rel', 'noopener noreferrer');
   await narrative.getByRole('button', { name: 'Read evidence' }).click();
   await expect(page.locator('.detail h2')).toHaveText(evidence.label);

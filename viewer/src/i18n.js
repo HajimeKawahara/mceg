@@ -1,4 +1,8 @@
 const modelViewText = {
+  analysisInputs: 'Inputs with analysis', relatedAnalysis: 'Related analysis', analysisReading: 'Recorded explanation',
+  readingSnapshot: 'Embedded source text. Claims and their recorded assessments remain separate.',
+  analysisDefinitions: 'Related model and equations', analysisConditions: 'Conditions and input path',
+  analysisSubject: 'Evaluated implementation', readExplanation: 'Read explanation',
   modelView: 'Model view', modelTree: 'Model tree', chooseModel: 'Choose a mathematical model', builtModel: 'Built model',
   modelViewIntro: 'Choose a declared model to inspect its components, quantities and relations.',
   noMathematicalModels: 'This graph contains no mathematical model records.',
@@ -21,6 +25,10 @@ const modelViewText = {
 };
 
 const modelViewTextJa = {
+  analysisInputs: '分析につながる入力', relatedAnalysis: '関連する分析', analysisReading: '記録された説明',
+  readingSnapshot: '出典の本文を収録しています。主張とその評価は個別の記録で確認できます。',
+  analysisDefinitions: '関係するモデルと式', analysisConditions: '条件と入力経路',
+  analysisSubject: '評価した実装', readExplanation: '説明を読む',
   modelView: 'モデルを見る', modelTree: '構成ツリー', chooseModel: '表示するモデル', builtModel: '組み立てたモデル',
   modelViewIntro: 'モデルを選ぶと、部分モデル・物理量・関係式をたどれます。',
   noMathematicalModels: 'このグラフには数学モデルの記録がありません。',
@@ -79,7 +87,7 @@ export const translations = {
     contractScope: 'Assumptions, scope & limitations', catalogSummary: 'Catalog summary',
     completedOverview: 'Follow-ups with completion records', readRecord: 'Read record',
     noDescription: 'No model description is recorded in this snapshot.',
-    progressRecords: 'Judgments & next steps', missingReference: 'evidence not found in this snapshot',
+    progressRecords: 'Judgments & next steps', missingReference: 'record not found uniquely in this snapshot',
     packageOverview: 'Package overview', packageIntro: 'Choose a contract to explore its evidence and investigation records.',
     navigation: 'View navigation', sourceCount: 'contracts / sources', catalogIndex: 'Catalog index',
     catalogMeaning: 'This index groups contracts through explicit catalog selections. Its records live in the linked contract snapshots.',
@@ -152,7 +160,7 @@ export const translations = {
     contractScope: '前提・対象範囲・制限', catalogSummary: 'カタログの概要',
     completedOverview: '完了記録のある作業', readRecord: '記録を読む',
     noDescription: 'このスナップショットにはモデルの説明が記録されていません。',
-    progressRecords: '評価と次の作業を見る', missingReference: 'このスナップショットに証拠がありません',
+    progressRecords: '評価と次の作業を見る', missingReference: 'このスナップショットで記録を特定できません',
     packageOverview: '全体を見る', packageIntro: '契約を選んで、証拠や調査の記録をたどれます。',
     navigation: '表示の移動', sourceCount: '契約・ソース', catalogIndex: 'カタログの入口',
     catalogMeaning: 'このindexは、明示的に登録された契約を束ねる入口です。記録本体はリンク先の契約スナップショットにあります。',
@@ -191,6 +199,6 @@ export const translations = {
   },
 };
 const typesJa = { model: 'モデル', mathematical_model: '数学モデル', model_component: '部分モデル', model_quantity: 'モデル内の量', quantity: '量の定義', relation_instance: '採用した関係式', equation: '式の定義', binding: '実装との対応', claim: '主張', evidence: '証拠', subject: '対象', context: '条件・状況', condition: '条件', assessment: '評価', follow_up: '追加調査', resolution: '完了記録', case: '計算ケース', component: '構成要素', manual_case: '手動ケース', manual_assessment: '手動評価' };
-const edgesJa = { contains: '含む', contains_component: '部分モデルを含む', uses_quantity: '量を使用', adopts_relation: '関係式を採用', involves_quantity: '量が現れる', maps_quantity: '量を対応づける', defines_quantity: '量を定義', uses_definition: '定義を参照', uses_evidence: '証拠を参照', derived_from: '出典に基づく', assesses: '評価する', has_subject: '対象', has_context: '状況', targets: '調査対象', resolves: '完了を記録', selects: '選択', requires: '必要とする', uses_record: '記録を使用' };
+const edgesJa = { discusses_quantity: 'この量を扱う', refers_to_equation: '関係する式', refers_to_mathematical_model: '関係するモデル', contains: '含む', contains_component: '部分モデルを含む', uses_quantity: '量を使用', adopts_relation: '関係式を採用', involves_quantity: '量が現れる', maps_quantity: '量を対応づける', defines_quantity: '量を定義', uses_definition: '定義を参照', uses_evidence: '証拠を参照', derived_from: '出典に基づく', assesses: '評価する', has_subject: '対象', has_context: '状況', targets: '調査対象', resolves: '完了を記録', selects: '選択', requires: '必要とする', uses_record: '記録を使用' };
 export const typeLabel = (value, lang) => lang === 'ja' ? (typesJa[value] ?? value) : value.replaceAll('_', ' ');
 export const edgeLabel = (value, lang) => lang === 'ja' ? (edgesJa[value] ?? value) : value.replaceAll('_', ' ');

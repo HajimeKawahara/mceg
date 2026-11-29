@@ -6,6 +6,7 @@ import './style.css';
 import { validateGraph, indexGraph, matchesCategory, excerpt, neighborhood, safeUrl, contractOverview } from './graph.js';
 import { translations, typeLabel, edgeLabel } from './i18n.js';
 import Narrative from './Narrative.jsx';
+import Analysis, { Reading } from './Analysis.jsx';
 import Materials from './Materials.jsx';
 import MaterialInventory from './MaterialInventory.jsx';
 import { InspectionBadge } from './Inspection.jsx';
@@ -123,6 +124,8 @@ function Detail({ node, index, graph, t, lang, select }) {
         <div key={key}><h4>{t[key] ?? key}</h4><Value value={definition.record[key]} field={key} displayMath={definition.type === 'equation'} /></div>)}
       {definition.record.sympy != null && <details><summary>SymPy source</summary><Value value={definition.record.sympy} /></details>}
     </section>)}
+    <Analysis node={node} index={index} select={select} t={t} lang={lang} />
+    {node.type === 'evidence' && <Reading node={node} index={index} select={select} t={t} lang={lang} />}
     {node.type === 'model_component' && <section><h3>{t.quantityMappings}</h3><Value value={node.record.quantities} /></section>}
     <div ref={materialSection}><Materials node={node} index={index} select={select} t={t} /></div>
     {['method', 'provenance', 'model', 'assumptions', 'domains', 'limitations'].filter(key => node.record[key] != null).map(key =>

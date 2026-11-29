@@ -155,6 +155,26 @@ saved HTML, so mathematical displays also work offline. Invalid TeX remains
 readable as source. The Python exporter derives displays for SymPy equations
 without changing their source records or pinned identities.
 
+### Read analysis from a model input
+
+**Inputs with analysis** lists inputs whose quantity definitions have explicit
+`Claim.quantities` references. Selecting one opens its related claims and their
+own assessments, conditions, evaluated implementations, equations and evidence.
+The links are resolved within the source snapshot; shared upstream citations do
+not pull unrelated claims into the panel. No support status is inferred from a
+quantity connection or an explanation.
+
+Optional `Evidence.content` carries an authored Markdown reading snapshot.
+The Viewer displays tables, links and fenced `math` or `latex` expressions;
+other code blocks retain their source text. Raw HTML is disabled and image
+references become explicit links rather than automatic network requests.
+Links such as `#evidence/report`, `#quantity/temperature@1` and
+`#equation/equilibrium@1` navigate to uniquely identified records in the same
+contract snapshot. Missing or ambiguous references stay visibly unresolved.
+Saved HTML includes these readings with their graph records, so their text and
+internal navigation remain available offline. External source files and figures
+are still links.
+
 ### Read an explanation in Japanese
 
 With Japanese controls selected, click the small **日本語訳** button on a component
@@ -170,7 +190,11 @@ selected explanation in Google Translate. Clicking
 it sends that text to Google; longer explanations use a 4,500-character excerpt.
 **原文をコピー** provides the whole explanation for another translation tool.
 Neither option sends the complete graph, equations, bindings or provenance.
-The translation panel extracts authored titles, descriptions and scope text only.
+Record translation extracts authored titles, descriptions and scope text. Embedded
+readings translate their Markdown prose, preserving fenced code or mathematics,
+inline code and link destinations through checked placeholders. If a translator
+changes a protected placeholder, the original reading remains available and the
+translation reports failure. Translated readings use the same safe renderer.
 Machine translations are labelled as reading aids and do not replace records,
 change graph labels or enter saved HTML. No translation request runs automatically.
 

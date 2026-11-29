@@ -359,3 +359,18 @@ footer { display: flex; justify-content: space-between; padding: 20px 32px; font
 .reading-item > .translation > :is(p, h3) { margin-top: 0; }
 .embedded-reading .narrative pre { overflow-x: auto; max-width: 100%; }
 .embedded-reading .reading-location { padding-top: 12px; border-top: 1px solid #e2dbe8; font-size: 12px; }
+
+.ai-analysis { max-width: 1200px; margin: 18px auto; padding: 20px; width: calc(100% - 40px); box-sizing: border-box; overflow-wrap: anywhere; }
+.ai-analysis > summary { font-size: 16px; font-weight: 650; }
+.ai-analysis p { line-height: 1.55; }
+.ai-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ai-analysis textarea { display: block; box-sizing: border-box; width: 100%; margin-top: 6px; border: 1px solid #d5c9de; border-radius: 8px; padding: 12px; font: inherit; resize: vertical; }
+.ai-context { margin: 16px 0; }
+.ai-context pre { max-height: 300px; overflow: auto; background: #f7f3fb; padding: 12px; }
+.ai-context code { overflow-wrap: anywhere; font-size: 11px; }
+.ai-budget, .ai-usage { font-size: 12px; color: #674b7a; }
+.ai-answer { margin-top: 20px; padding-top: 16px; border-top: 2px solid #d5c9de; }
+.ai-answer .narrative { overflow-wrap: anywhere; }
+.ai-answer .narrative pre { max-width: 100%; overflow-x: auto; }
+.ai-incomplete { padding: 10px 12px; background: #fff0d7; border-left: 3px solid #c99841; border-radius: 4px; }
+@media (max-width: 700px) { .ai-analysis { width: calc(100% - 24px); padding: 14px; } }

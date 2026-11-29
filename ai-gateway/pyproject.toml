@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mceg-ai-gateway"
+version = "0.1.0"
+description = "Optional local AI gateway and trusted viewer for MCEG graph snapshots"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["starlette>=1.7,<2", "uvicorn>=0.54,<1", "openai>=3.60,<4"]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "httpx>=0.29,<1"]
+
+[project.scripts]
+mceg-ai-gateway = "mceg_ai_gateway.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+mceg_ai_gateway = ["_viewer/*", "_viewer/assets/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

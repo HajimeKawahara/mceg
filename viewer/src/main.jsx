@@ -13,12 +13,13 @@ import { InspectionBadge } from './Inspection.jsx';
 import { inspectionState, isLiterature } from './literature.js';
 import PackageOverview from './PackageOverview.jsx';
 import ModelView from './ModelView.jsx';
+import AIAnalysis from './AIAnalysis.jsx';
 import { MathText } from './MathText.jsx';
 import Translation from './Translation.jsx';
 import { translationText } from './translation.js';
 import { initialModelId } from './model.js';
 import { scopedNodes } from './navigation.js';
-import { readSnapshot, saveHtml } from './html.js';
+import { readSnapshot, saveHtml, saveGraph } from './html.js';
 
 const PAGE = 8;
 const MAX_FILE = 20 * 1024 * 1024;
@@ -235,6 +236,7 @@ function App() {
     <header><a className="brand" href={snapshot.graph ? '' : './'}><span className="brand-icon">✿</span><span>MCEG <b>viewer</b><small>{t.tagline}</small></span></a>
       <div className="header-actions"><div className="language" aria-label="Language / 言語"><button aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button><button aria-pressed={lang === 'ja'} onClick={() => setLang('ja')}>日本語</button></div>
         {graph && <button disabled={busy || exporting} title={t.exportHint} onClick={exportHtml}>{exporting ? t.exportingHtml : t.saveHtml}</button>}
+        {graph && <button disabled={busy} onClick={() => saveGraph(graph, filename)}>{t.saveGraph}</button>}
         <button className="primary" disabled={busy} onClick={() => input.current.click()}>{t.openFile}</button></div>
       <input ref={input} type="file" accept=".json,application/json" hidden onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) load(file); }} />
     </header>
@@ -293,6 +295,7 @@ function App() {
       </section>
       <section ref={detailPanel} tabIndex={-1} className="detail-panel panel" aria-label={t.details}><Detail key={node.id} node={node} index={index} graph={graph} t={t} lang={lang} select={select} /></section></>}</div></>}
     </main>}
+    <AIAnalysis graph={graph} index={index} modelId={modelId} selectedId={id} select={next => navigate(next, source, view)} lang={lang} t={t} />
     <footer><span>MCEG viewer · 0.1</span><span>{t.untranslated}</span></footer>
   </>;
 }

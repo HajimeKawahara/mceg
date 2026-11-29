@@ -1,0 +1,187 @@
+# Optional AI gateway
+
+This independent package serves the trusted MCEG Viewer and forwards an
+explicitly submitted question and selected graph context to OpenAI. It does not
+depend on, import, or install MCEG Core. A normal exported HTML snapshot remains
+usable without this package, an API key, or AI charges.
+
+The gateway never modifies the graph or executes model code. AI explanations
+are interpretations of supplied records, not mathematical or numerical
+verification. It does not retrieve source files, browse papers, run tools, or
+maintain provider-side conversation history.
+
+## Build and install
+
+Build from a trusted checkout of the repository. Node is needed to build the
+viewer, not to use an already built gateway wheel.
+
+```sh
+cd viewer
+npm ci
+npm run build
+cd ..
+python ai-gateway/tools/package_viewer.py
+python -m pip install ./ai-gateway
+```
+
+The copy step places the existing viewer build in the gateway's ignored
+`src/mceg_ai_gateway/_viewer/` directory. The source of the viewer remains
+`viewer/`; there is no second implementation. Generated bundles, wheels, usage
+databases, and execution snapshots do not belong in version control.
+
+To distribute the independent wheel after the copy step:
+
+```sh
+python -m pip install build
+python -m build ai-gateway
+```
+
+Install the resulting wheel in a separate Python environment. The wheel carries
+its trusted viewer assets, so recipients do not need Node or MCEG Core.
+
+## Use
+
+Set `OPENAI_API_KEY` in the gateway process environment using your usual secret
+management method. Do not put the key in the HTML, a URL, a configuration file,
+or a repository. The gateway does not accept keys from the browser.
+
+```sh
+mceg-ai-gateway
+```
+
+Open the one-use local pairing URL printed in the terminal. It contains a
+temporary gateway pairing code, not the OpenAI key; keep that URL private. The
+viewer consumes and removes its fragment, and **Enable AI** exchanges the code
+for a token held only in browser memory. The code expires after ten minutes;
+the authenticated session lasts one hour. Restart the gateway for a new pairing
+URL after refreshing or closing the authenticated page.
+
+Load a graph JSON file, choose a mathematical model or component, open
+**AI Analysis**, review the context and cost estimate, and submit a question. The gateway receives only
+the submitted question and context. The complete graph remains in the browser
+until the user selects and submits a context that includes it. The model name,
+scope, token usage, estimated cost, and budget totals are visible in the panel.
+
+For a newly exported standalone HTML, use **Save graph JSON** to transfer its
+data to the trusted local viewer. Older exports can use their original graph
+JSON. The gateway does not serve or execute imported HTML. A third-party HTML
+file is not made trustworthy by serving it from localhost.
+
+Without `OPENAI_API_KEY`, the gateway still serves the viewer and reports that
+AI is disabled. Normal standalone HTML has no connection to the gateway and
+does not attempt AI calls.
+
+## Limits and accounting
+
+The defaults are:
+
+| Setting | Default |
+| --- | --- |
+| Listener | `127.0.0.1:8765` |
+| Model | `gpt-5.4-mini` |
+| Maximum request body | 512 KiB |
+| Maximum question length | 4,000 characters |
+| Maximum output | 2,048 tokens, including reasoning tokens |
+| Provider deadline | 60 seconds |
+| Concurrent provider calls | 1 per ledger |
+| Automatic retries | 0, including SDK retries |
+| Daily budget | USD 1 |
+| Monthly budget | USD 5 |
+| Calendar boundaries | UTC |
+
+The 512 KiB request limit accommodates the existing S2 assembled-model context
+with its authored explanations and bindings. It is a byte limit for request
+size, not a tokenizer or a guarantee that every configured model accepts the
+input. Oversized contexts are rejected; they are not silently truncated.
+
+The configured prices for `gpt-5.4-mini`, checked on 2026-11-29, are USD 0.75
+per million input tokens, USD 0.075 per million cached input tokens, and USD
+4.50 per million output tokens. Check the current
+[official model pricing](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
+before changing the model or relying on an estimate. Override all three prices
+when using a different model:
+
+```sh
+mceg-ai-gateway --model YOUR_MODEL \
+  --input-price INPUT_USD_PER_MILLION \
+  --cached-input-price CACHED_USD_PER_MILLION \
+  --output-price OUTPUT_USD_PER_MILLION
+```
+
+`--daily-budget`, `--monthly-budget`, `--max-input-bytes`,
+`--max-output-tokens`, `--port`, and `--ledger` are also configurable. The
+provider endpoint is fixed to OpenAI; arbitrary API base URLs from environment
+variables are not used.
+
+Before sending a request, the gateway reserves an intentionally conservative
+estimate: UTF-8 bytes of the serialized user message and fixed instructions,
+plus 2,048 tokens of framing headroom, charged at the uncached input rate, plus
+the maximum output cost. This estimate is often much higher than actual input
+tokens. The panel's estimate uses the complete browser request body and is
+slightly more conservative. A request is rejected when either budget cannot
+cover completed usage, outstanding reservations, and the new reservation.
+
+Completed calls are settled using reported token usage. Cached input is priced
+separately; reasoning tokens are already included in output usage and are not
+counted twice. A nonempty partial answer is shown as incomplete, with its
+reported usage, and is never retried automatically.
+
+If a request times out, is cancelled, loses its provider response, or survives a
+process crash before usage is recorded, its charge may be unknown. The reservation
+stays in the ledger, including across UTC calendar boundaries. Reusing its request
+ID never sends it again.
+This deliberately favors avoiding unexpected spending over reclaiming unused
+budget. There is no automatic reconciliation or reset command in this MVP;
+retain the ledger and check provider usage before any manual reconciliation.
+
+The default ledger is
+`$XDG_STATE_HOME/mceg-ai-gateway/usage.sqlite3`, or
+`~/.local/state/mceg-ai-gateway/usage.sqlite3` when the variable is absent. One
+gateway owns a ledger at a time. A second instance using it fails at startup.
+The ledger stores request IDs, UTC timestamps, models, states, token counts,
+reservations, and estimated costs. It does not store questions, answers, graph
+content, or API keys. The AI panel is transient and excluded from HTML exports.
+
+These are local estimated limits, not an OpenAI billing cap. Other applications
+or ledgers using the same key, pricing changes, and differences between the
+estimate and provider accounting are outside this gateway's control.
+
+## Security boundary
+
+The service binds only to IPv4 loopback. It validates the exact `Host` and POST
+`Origin`, rejects `Origin: null`, requires a session token for AI/status calls,
+and enables no CORS access. Only a fixed trusted asset bundle is served; local
+paths, directories, source URLs, and arbitrary HTML cannot be requested through
+the gateway. The browser cannot choose the provider, endpoint, system prompt,
+prices, or token limits.
+
+The hosted viewer disallows foreign scripts and framing. Crossref remains an
+explicitly allowed destination for the existing user-initiated literature
+lookup. AI output cannot initiate that lookup. Markdown raw HTML is skipped,
+remote images are not loaded, and KaTeX uses `trust: false` with bounded macro
+expansion. Citation links resolve only against IDs in the submitted context.
+
+OpenAI requests use `store=False`, no tools, no conversation ID, and no previous
+response ID. `store=False` does not itself provide zero data retention; consult
+[OpenAI data controls](https://platform.openai.com/docs/guides/your-data) for
+provider retention behavior. Sending is always an explicit user action.
+
+Gateway access logs are disabled and provider exception bodies are not returned
+to the browser. Session tokens and the OpenAI key are never included in status
+responses or exported snapshots. The boundary protects against unrelated web
+pages and untrusted graph content; it does not protect against a compromised
+local user account or a modified gateway/viewer installation.
+
+## Development checks
+
+```sh
+python -m pip install './ai-gateway[test]'
+python -m pytest ai-gateway/tests
+```
+
+Tests inject a fake provider. They cover Host/Origin/authentication, session
+expiry, static-path restrictions, request bounds, duplicate and concurrent
+requests, budget boundaries, pricing, timeout/cancellation recovery, persistent
+unknown reservations, partial responses, and absence of content in the usage
+ledger. No API key or billable API calls are required. Viewer tests separately
+cover context selection, safe answer rendering, and offline HTML exports.

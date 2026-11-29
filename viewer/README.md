@@ -52,6 +52,45 @@ makes its complete graph available to everyone who can access the file.
 Load a fresh graph and export again to publish updates. An exported page can
 also open another graph JSON and save a new HTML file.
 
+## Optional AI analysis
+
+The optional [local AI Gateway](../ai-gateway/README.md) serves this same Viewer
+with an AI question panel. Install the separate Gateway distribution and open
+the local URL it prints. MCEG Core and Node.js are not required when using a
+Gateway wheel with the Viewer bundled. An OpenAI API key and API billing are
+needed only for AI requests; ordinary graph inspection and standalone HTML
+remain available without them.
+
+Open a Graph JSON file, select a mathematical model or one of its components,
+and enable AI explicitly. The panel previews the exact context and identifies
+its nodes and sources before sending a question. It includes the selected
+structure's quantities, roles, units, equations and mappings, contract-wide
+assumptions/domains/limitations, and explicitly linked analysis records. It does
+not crawl source URLs, read local files named by records, or send an entire
+catalog implicitly. A component context includes its parent model record to
+explain mappings but does not expand sibling structures. The context is a
+selection from an untrusted graph snapshot, not a new validation of its contents.
+
+Choose **Save graph JSON** in a standalone Viewer to move its graph into the
+Gateway's Viewer. The Gateway serves only its bundled Viewer; it does not serve
+third-party HTML or accept AI requests from `file://` pages. Older HTML without
+this button needs the original Graph JSON. Existing HTML still works offline.
+
+Each question is independent: previous questions and answers are not silently
+included. Answers are reading aids, labelled as AI interpretations rather than
+verification. Node citations navigate to records in the submitted snapshot;
+unknown citations stay unresolved. Markdown uses the existing safe renderer,
+with LaTeX in fenced `math` or `latex` blocks. Raw HTML and remote images are not
+executed or loaded. The original graph and its scientific judgments are unchanged.
+
+The panel reports tokens, estimated cost, and Gateway budget usage. The Gateway
+reserves an estimated upper cost before calling OpenAI, disables automatic retries,
+and preserves reservations when a request's outcome is unknown. Its limits cover
+this Gateway's ledger, not other API use or a provider-enforced billing cap.
+See the Gateway documentation for prices, limits, and data retention. The API key
+stays in the Gateway process; session tokens and questions/answers are kept in
+browser memory and are excluded from saved HTML and Graph JSON.
+
 ## Static hosting
 
 Build on your computer, starting from the MCEG repository root:

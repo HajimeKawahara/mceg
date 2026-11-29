@@ -6,9 +6,9 @@ import { narrativeRecord, readingItems, protectReading } from './analysis.js';
 import { MathText } from './MathText.jsx';
 import Translation from './Translation.jsx';
 
-// Author-written prose only. No HTML, remote images, file fetching or inferred
-// scientific content. Evidence links resolve within this exact source snapshot.
-export default function Narrative({ text, overview, records = overview?.records ?? overview?.evidence ?? [], select, t, lang, translateItems = false }) {
+// Render untrusted prose without HTML, remote images or file fetching. Authored
+// links resolve within the source snapshot; AI links use the sent context only.
+export default function Narrative({ text, overview, records = overview?.records ?? overview?.evidence ?? [], select, t, lang, translateItems = false, resolveRecord }) {
   const heading = ({ children }) => <h3>{children}</h3>;
   return <div className="narrative"><Markdown remarkPlugins={translateItems && lang === 'ja' ? [remarkGfm, readingItems] : [remarkGfm]} skipHtml
     components={{
@@ -24,9 +24,9 @@ export default function Narrative({ text, overview, records = overview?.records 
         ? <MathText tex={String(children).trim()} display /> : <code className={className}>{children}</code>,
       table: ({ children }) => <div className="narrative-table"><table>{children}</table></div>,
       a: ({ href, children }) => {
-        const target = narrativeRecord(href, records);
+        const target = resolveRecord ? resolveRecord(href) : narrativeRecord(href, records);
         if (target) return <button className="narrative-link" onClick={() => select(target.id)}>{children} ↗</button>;
-        if (/^#(evidence|claim|context|subject|assessment|quantity|equation|mathematical_model)\//.test(href ?? '')) return <span className="missing-reference">{children} ({t.missingReference})</span>;
+        if (/^#(node|evidence|claim|context|subject|assessment|quantity|equation|mathematical_model)\//.test(href ?? '')) return <span className="missing-reference">{children} ({t.missingReference})</span>;
         const url = safeUrl(href);
         return url ? <a href={url} target="_blank" rel="noopener noreferrer">{children} ↗</a> : <span>{children}</span>;
       },

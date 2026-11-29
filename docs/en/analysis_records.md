@@ -28,6 +28,25 @@ the numerical agreement with independent re-solves. Each can have different
 evidence and limits. A local derivative does not describe a finite input range;
 an algebraic decomposition does not by itself establish a kinetic sequence.
 
+## Lead with the question and its scoped answer
+
+A list of related records is not a reading order. Use the owning contract's
+existing `Model.description` to state the question, give a concise answer under
+named conditions, and explain the reason before directing readers to evidence.
+For example, distinguish the signs of a fixed-O response and a coupled-O response
+in a small table, with the reference state and pressure treatment beside it.
+Link the answer and explanation to explicit Claims, Contexts, Equations and
+Evidence using source-local links such as `#claim/response@1`.
+
+The model author chooses and writes this synthesis. The Viewer displays it above
+the structure, preserving links and per-item translation; it does not infer an
+answer from graph connectivity, sort conclusions by support, or treat a new
+composition's unknown assessment as a retraction of a historical result. The
+reader can then move from answer to reason, equations, and verification limits.
+This uses existing narrative and reference fields, without an Answer record or
+new model-build input. Changing this prose does not change mathematical identity
+or create new scientific support.
+
 ## Embed a reading copy
 
 The development reader accepts optional `Evidence.content` in schemas 0.2–0.6.

@@ -211,8 +211,11 @@ footer { display: flex; justify-content: space-between; padding: 20px 32px; font
 .model-identity { color: #80728a; font-size: 11px; overflow-wrap: anywhere; }
 .model-summary { position: relative; padding: 12px 16px; margin: 12px 0; border-left: 3px solid #d5c9de; background: #fcfafd; border-radius: 0 10px 10px 0; font-size: 13px; }
 .model-summary h2 { font-size: 13px; margin: 0 0 7px; padding-right: 120px; color: #786087; }
-.model-summary .translation-actions { position: absolute; top: 10px; right: 12px; }
 .model-summary .narrative > p { margin: 0; }
+.model-summary .reading-item { margin: 6px 0; padding: 0; border: 0; }
+.model-summary .reading-item > .translation > .translation-actions { float: right; margin: 0 0 4px 12px; }
+.model-summary .reading-item::after { content: ''; display: block; clear: both; }
+.model-summary .narrative p { margin: 6px 0; }
 .summary-source { border: 0; padding: 0; margin-top: 6px; background: transparent; color: #80728a; font-size: 10px; text-align: left; }
 .quantity-order { display: flex; gap: 8px; align-items: center; font-size: 11px; color: #786087; }
 .quantity-order select { width: auto; max-width: 100%; padding: 5px 8px; font-size: 11px; }

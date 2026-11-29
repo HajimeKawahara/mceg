@@ -144,32 +144,43 @@ test('role ordering is available in both diagrams and the complete list without 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('whole-model summary uses authored text from the selected source and supports translation and evidence navigation', async ({ page }) => {
+test('whole-model question and scoped answer precede the diagram with translated record navigation', async ({ page }) => {
   const graph = modelGraph();
-  const text = 'Follow finite elemental inventories through the deep source and column. See [Saved analysis](#evidence/analysis).';
+  const text = '### How does the input change the output?\n\nAt the saved state, other inventories are fixed and pressure is solved.\n\n| Input path | Response |\n| --- | --- |\n| Fixed O | Decreases |\n| Coupled O | Increases slightly |\n\n**Why?** Read the [Response claim](#claim/response@1) and [Saved analysis](#evidence/analysis).';
   const owner = { ...graph.nodes[0], id: 'contract-model', type: 'model', label: 'Planet research',
     record: { model: { id: 'research', description: text } }, ref: { id: 'research' } };
   graph.nodes.push(owner, { ...owner, id: 'analysis', type: 'evidence', label: 'Saved analysis',
-    record: { summary: 'Existing scoped analysis.' }, ref: { id: 'analysis' } });
+    record: { summary: 'Existing scoped analysis.' }, ref: { id: 'analysis' } },
+    { ...owner, id: 'response', type: 'claim', label: 'Response claim',
+      record: { statement: 'The saved response depends on the declared path.' }, ref: { id: 'response', revision: '1' } });
   graph.sources.push({ ...graph.sources[0], id: 'other', path: 'other.yaml' });
   graph.nodes.unshift({ ...owner, id: 'other-model', origin: { source: 'other', pointer: '' },
     record: { model: { description: 'Unrelated study must not be shown.' } } });
   await page.addInitScript(() => {
     window.translationTexts = [];
     window.Translator = { availability: async () => 'available', create: async () => ({
-      translate: async text => { window.translationTexts.push(text); return '有限の元素在庫の分配を調べます。'; }, destroy() {},
+      translate: async text => { window.translationTexts.push(text); return text.replace('Response |', '応答 |').replace('**Why?**', '**理由**'); }, destroy() {},
     }) };
   });
   await openModel(page, true, graph);
   const summary = page.locator('.model-summary');
-  await expect(summary).toContainText('Follow finite elemental inventories');
+  await expect(summary).toContainText('How does the input change the output?');
+  await expect(summary.locator('table')).toContainText('Decreases');
+  await expect(summary.locator('table')).toContainText('Increases slightly');
+  await expect(page.locator('.model-inspector')).toHaveCount(0);
+  expect((await summary.boundingBox()).y).toBeLessThan((await page.locator('.model-coupling').boundingBox()).y);
   await expect(summary).not.toContainText('Unrelated');
   expect(await page.evaluate(() => window.translationTexts)).toEqual([]);
   await page.getByRole('button', { name: '日本語', exact: true }).click();
-  await summary.getByRole('button', { name: '日本語訳', exact: true }).click();
-  await expect(summary.locator('.translation-result')).toHaveText('有限の元素在庫の分配を調べます。');
-  expect(await page.evaluate(() => window.translationTexts)).toEqual([text]);
-  await summary.getByRole('button', { name: '原文', exact: true }).click();
+  const table = summary.locator('.reading-item').filter({ has: page.locator('table') });
+  await table.getByRole('button', { name: '日本語訳', exact: true }).click();
+  await expect(table.locator('.translation-result table')).toContainText('応答');
+  expect((await page.evaluate(() => window.translationTexts))[0]).not.toContain('How does');
+  const explanation = summary.locator('.reading-item').filter({ has: page.getByRole('button', { name: 'Response claim ↗', exact: true }) });
+  await explanation.getByRole('button', { name: '日本語訳', exact: true }).click();
+  await expect(explanation.locator('.translation-result')).toContainText('理由');
+  await explanation.getByRole('button', { name: 'Response claim ↗', exact: true }).click();
+  await expect(page.locator('.detail h2')).toHaveText('Response claim');
   await summary.getByRole('button', { name: /Saved analysis/ }).click();
   await expect(page.locator('.detail h2')).toHaveText('Saved analysis');
   await expect(page.locator('.model-coupling')).toBeVisible();

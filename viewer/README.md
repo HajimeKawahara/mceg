@@ -107,9 +107,12 @@ model is different from mathematical coupling. Connections are undirected
 incidence, not a calculation order or a predicted direction of response.
 
 When the owning contract has a Model description, **About the whole model** shows
-that authored text above the diagram, with translation and a link to its record.
-Evidence links resolve within that source snapshot; the viewer does not infer a
-research summary from the connections.
+that authored text above the diagram. Authors can lead with a question, scoped
+answer and short explanation, then link directly to Claims, conditions, equations
+and evidence. Each heading, paragraph and table can be translated independently,
+with navigation retained in the translation. Links resolve within that source
+snapshot; the viewer does not infer an answer from the connections or change
+scientific support. See the [analysis specification](../docs/en/analysis_records.md).
 
 Select a component to inspect its relations, or a quantity to read its role and
 definition. Component cards show their recorded description and adopted equation

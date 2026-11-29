@@ -51,9 +51,7 @@ function ModelSummary({ overview, select, t, lang }) {
   if (typeof text !== 'string' || !text.trim()) return null;
   return <section className="model-summary" aria-label={t.modelSummary}>
     <h2>{t.modelSummary}</h2>
-    <Translation text={text} lang={lang}>
-      <Narrative text={text} overview={overview} select={select} t={t} />
-    </Translation>
+    <Narrative text={text} overview={overview} select={select} t={t} lang={lang} translateItems />
     <button className="summary-source" onClick={() => select(overview.model.id)}>{overview.model.label} · {t.readRecord} →</button>
   </section>;
 }

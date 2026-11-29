@@ -111,6 +111,7 @@ is the parent revision. This keeps reused option names distinct across choices.
 | `assesses` | Assessment to the exact Claim or Condition revision |
 | `has_subject`, `has_context` | Evidence, Assessment, Binding, Decision or selected Component to its Subject/Context |
 | `refers_to_equation` | Claim to the exact Equation revision it concerns |
+| `discusses_quantity` | Claim to an explicitly discussed QuantityDefinition revision; a reading link, not a causal or support assertion |
 | `binds_equation` | Declared implementation Binding to its Equation revision |
 | `pins_equation`, `pins_binding` | Assessment to the reviewed definition; `data.sha256` retains the recorded identity |
 | `targets` | FollowUp to its target, retaining the target revision |

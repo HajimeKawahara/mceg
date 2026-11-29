@@ -55,6 +55,78 @@ The same Equation can occur in several instances with different connections.
 Instances are the initial reusable building blocks; no separate component
 library, numerical solver or automatic closure inference is required.
 
+## Build from pinned model uses
+
+`mceg build` expands one level of explicitly mapped component models into an
+ordinary schema 0.6 contract. It adds one flat `MathematicalModel` and preserves
+all input records. The separate composition input has only:
+
+- `id`, `revision`, `description`, and `scope` for the resulting model;
+- `quantities`, using the existing `ModelQuantity` representation and authored
+  roles in the resulting model;
+- `components`, keyed by use name, each with a pinned `model`
+  (`id`, `revision`, `sha256`) and a complete local-alias-to-root-alias
+  `quantities` map;
+- optional additional `relations`, using existing `RelationInstance` records.
+
+Quantity and Equation definitions already belong to the input contract. The
+build does not download definitions, create private quantities, infer sharing,
+convert units, generate solver code, or infer missing closure conditions.
+Planetlib can supply pinned definitions before composition; it need not own the
+consumer's scientific choices.
+
+```bash
+mceg build examples/mathematical_models/isothermal.yaml \
+  --composition examples/model_build/composition.yaml \
+  --output /tmp/mceg-build/contract.yaml \
+  --build-map /tmp/mceg-build/build-map.json
+mceg graph contract.yaml --root /tmp/mceg-build \
+  --build-map build-map.json > /tmp/mceg-build/graph.json
+```
+
+The [complete example](https://github.com/HajimeKawahara/mceg/blob/main/examples/model_build/README.md) supplies every
+quantity mapping. In Python the equivalent API is
+`mceg.build.build_model(contract, Composition.model_validate(data))`, returning
+`(ContractV06, build_map_dict)`. Schema 0.5 inputs are normalized to 0.6 without
+renewing their assessments. The output ID and revision must be new.
+
+Each component must map every local quantity exactly once. Within one component
+distinct quantities must map to distinct root aliases; use a separately authored
+relation to impose an equality between distinct quantities. Across components,
+sharing one root alias deliberately shares that quantity. Unit strings must
+match exactly, and each quantity's coordinate references must follow the same
+mapping. Domain prose is retained but is not automatically interpreted as a
+compatibility predicate.
+
+To use one definition for two independent atmospheric regions, author distinct
+root `QuantityDefinition` records, including their coordinates, and map the two
+uses explicitly. Equal definitions or spellings never cause automatic sharing.
+Root roles are independent of component roles: a pressure supplied to a local
+component may be an `unknown` in the overall model. Each generated relation ID
+is `component_name.relation_id`; ambiguous or colliding generated/local IDs are
+rejected. Equation definitions and their assumptions remain unchanged. Component
+scopes are also included verbatim, labelled by use, in the generated root scope
+so adopted restrictions remain part of the model digest.
+
+The build map uses `mceg_model_build_v1`. It contains the composition, the input
+and output contract content hashes, the generated model pin, and each component's
+source model pin, description, scope, quantity map and relation map. Contract
+hashes use canonical validated schema 0.6 JSON, not YAML file bytes. Before
+exporting component origins, `mceg graph --build-map` reconstructs the input by
+removing the generated root, rebuilds the composition, and compares the entire
+result and origin map. A stale output or altered origin is rejected. Hashes
+identify content; they do not authenticate an external author or establish
+scientific support. The original file-byte hashes remain in graph source records.
+
+This optional graph argument accepts one local contract and one map. It adds
+`model_component` nodes and `contains_component`, `maps_quantity`, and
+`adopts_relation` edges to the existing `mceg_graph_v1`; `uses_definition` links
+each use to its source model. The map supplies origins, not a computational DAG.
+The Viewer can show the component tree and all quantity–relation incidences of
+the selected mathematical model while retaining existing evidence inspection.
+Without the map, the flat model remains fully usable. Display state never enters
+the composition or model digest.
+
 ## Inspect a model
 
 ```bash

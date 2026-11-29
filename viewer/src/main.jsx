@@ -6,25 +6,32 @@ import './style.css';
 import { validateGraph, indexGraph, matchesCategory, excerpt, neighborhood, safeUrl, contractOverview } from './graph.js';
 import { translations, typeLabel, edgeLabel } from './i18n.js';
 import Narrative from './Narrative.jsx';
+import Analysis, { Reading } from './Analysis.jsx';
 import Materials from './Materials.jsx';
 import MaterialInventory from './MaterialInventory.jsx';
 import { InspectionBadge } from './Inspection.jsx';
 import { inspectionState, isLiterature } from './literature.js';
 import PackageOverview from './PackageOverview.jsx';
+import ModelView from './ModelView.jsx';
+import { MathText } from './MathText.jsx';
+import Translation from './Translation.jsx';
+import { translationText } from './translation.js';
+import { initialModelId } from './model.js';
 import { scopedNodes } from './navigation.js';
 import { readSnapshot, saveHtml } from './html.js';
 
 const PAGE = 8;
 const MAX_FILE = 20 * 1024 * 1024;
 const colors = { evidence: '#e3f3ec', assessment: '#eee6fb', follow_up: '#fff0d7', resolution: '#e3f3ec', claim: '#fce5ed', model: '#e8eafb' };
-function Value({ value }) {
+function Value({ value, field, displayMath = false }) {
   if (value === null || value === undefined) return <span className="muted">—</span>;
   if (typeof value === 'string') {
+    if (field === 'latex' || field === 'display_latex') return <MathText tex={value} display={displayMath} />;
     const url = safeUrl(value);
     return url ? <a href={url} target="_blank" rel="noopener noreferrer">{value} ↗</a> : <span className="prose">{value}</span>;
   }
   if (Array.isArray(value)) return value.length ? <ul className="values">{value.map((v, i) => <li key={i}><Value value={v} /></li>)}</ul> : <span>—</span>;
-  if (typeof value === 'object') return <dl className="fields">{Object.entries(value).map(([k, v]) => <div key={k}><dt>{k}</dt><dd><Value value={v} /></dd></div>)}</dl>;
+  if (typeof value === 'object') return <dl className="fields">{Object.entries(value).map(([k, v]) => <div key={k}><dt>{k}</dt><dd><Value value={v} field={k} /></dd></div>)}</dl>;
   return <span>{String(value)}</span>;
 }
 function Pager({ page, total, setPage, t, size = PAGE }) {
@@ -91,14 +98,35 @@ function Overview({ overview, select, t, lang }) {
 function Detail({ node, index, graph, t, lang, select }) {
   const [relationPage, setRelationPage] = useState(0);
   const materialSection = useRef(null);
-  const primary = ['summary', 'statement', 'action', 'note', 'description', 'scope', 'reasons', 'requires', 'completion'];
+  const primary = ['summary', 'statement', 'action', 'note', 'description', 'scope', 'role', 'unit', 'domain', 'coordinates', 'reasons', 'requires', 'completion'];
   const relations = index.adjacent.get(node.id);
+  const definitions = relations.filter(edge => edge.source === node.id && ['defines_quantity', 'uses_definition'].includes(edge.type))
+    .map(edge => index.nodes.get(edge.target));
+  const explanation = lang === 'ja' ? translationText(node, definitions) : '';
   const chosen = graph.selections.filter(s => [s.component, s.model, s.subject, s.context, ...(Array.isArray(s.assessments) ? s.assessments : [])].includes(node.id));
   return <article className="detail">
     <span className="eyebrow">{typeLabel(node.type, lang)}</span><h2>{node.label}</h2>
     <Badges node={node} index={index} t={t} />
+    {explanation && <Translation text={explanation} lang={lang} />}
     {['follow_up', 'resolution', 'evidence'].includes(node.type) && <button className="materials-jump" onClick={() => materialSection.current?.scrollIntoView({ block: 'start' })}>{t.materials} ↓</button>}
-    {primary.filter(key => node.record[key] != null).map(key => <section key={key}><h3>{t[key]}</h3><Value value={node.record[key]} /></section>)}
+    {primary.filter(key => node.record[key] != null).map(key => <section key={key}><h3>{t[key] ?? key}</h3>
+      {key === 'role' && node.type === 'model_quantity'
+        ? <span>{t.quantityRoles?.[node.record.role] ?? node.record.role}</span>
+        : <Value value={node.record[key]} field={key} displayMath={node.type === 'equation'} />}</section>)}
+    {(node.display_latex ?? node.record.latex) != null && <section><h3>{t.latex ?? 'Formula'}</h3>
+      <MathText tex={node.display_latex ?? node.record.latex} display={node.type === 'equation'} /></section>}
+    {node.record.sympy != null && <details><summary>SymPy source</summary><Value value={node.record.sympy} /></details>}
+    {definitions.map(definition => <section className="mathematical-definition" key={definition.id}>
+      <h3>{t.mathematicalDefinition}</h3><button className="record-link" onClick={() => select(definition.id)}>{definition.label} @ {definition.ref.revision} →</button>
+      {(definition.display_latex ?? definition.record.latex) != null && <MathText
+        tex={definition.display_latex ?? definition.record.latex} display={definition.type === 'equation'} />}
+      {['description', 'unit', 'domain', 'scope', 'assumptions', 'coordinates'].filter(key => definition.record[key] != null).map(key =>
+        <div key={key}><h4>{t[key] ?? key}</h4><Value value={definition.record[key]} field={key} displayMath={definition.type === 'equation'} /></div>)}
+      {definition.record.sympy != null && <details><summary>SymPy source</summary><Value value={definition.record.sympy} /></details>}
+    </section>)}
+    <Analysis node={node} index={index} select={select} t={t} lang={lang} />
+    {node.type === 'evidence' && <Reading node={node} index={index} select={select} t={t} lang={lang} />}
+    {node.type === 'model_component' && <section><h3>{t.quantityMappings}</h3><Value value={node.record.quantities} /></section>}
     <div ref={materialSection}><Materials node={node} index={index} select={select} t={t} /></div>
     {['method', 'provenance', 'model', 'assumptions', 'domains', 'limitations'].filter(key => node.record[key] != null).map(key =>
       <details key={key}><summary>{t[key] ?? typeLabel(key, lang)}</summary><Value value={node.record[key]} /></details>)}
@@ -134,8 +162,10 @@ function App() {
   const [source, setSource] = useState('');
   const [filter, setFilter] = useState('all');
   const [page, setPage] = useState(0);
-  const [id, setId] = useState(null);
-  const [view, setView] = useState('records');
+  const [modelId, setModelId] = useState(() => initialModelId(snapshot.graph));
+  const [modelScreen, setModelScreen] = useState('');
+  const [id, setId] = useState(modelId);
+  const [view, setView] = useState(modelId ? 'models' : 'records');
   const [materialsState, setMaterialsState] = useState({ filter: 'all', query: '', page: 0 });
   const [history, setHistory] = useState([]);
   const [nearPage, setNearPage] = useState(0);
@@ -145,9 +175,10 @@ function App() {
   const request = useRef(0);
   const index = useMemo(() => graph ? indexGraph(graph) : null, [graph]);
   useEffect(() => { document.documentElement.lang = lang; try { localStorage.setItem('mceg-viewer-language', lang); } catch { /* optional preference */ } }, [lang]);
-  const navigate = (next, nextSource = source, nextView = 'records') => {
-    if (next !== id || nextSource !== source || nextView !== view) {
-      setHistory(h => [...h.slice(-49), { id, source, view }]); setId(next); setSource(nextSource); setView(nextView); setNearPage(0); setEdgeId(null);
+  const navigate = (next, nextSource = source, nextView = 'records', nextModelScreen = modelScreen) => {
+    if (next !== id || nextSource !== source || nextView !== view || nextModelScreen !== modelScreen) {
+      setHistory(h => [...h.slice(-49), { id, source, view, modelId, modelScreen }]);
+      setId(next); setSource(nextSource); setView(nextView); setModelScreen(nextModelScreen); setNearPage(0); setEdgeId(null);
     }
   };
   const select = next => navigate(next);
@@ -168,7 +199,10 @@ function App() {
       const value = validateGraph(JSON.parse(text));
       if (token !== request.current) return;
       setGraph(value); setFilename(file?.name ?? ''); setDemo(!file);
-      setId(null); setView('records'); setMaterialsState({ filter: 'all', query: '', page: 0 });
+      const builtModel = initialModelId(value);
+      setId(builtModel); setView(builtModel ? 'models' : 'records'); setModelId(builtModel);
+      setModelScreen('');
+      setMaterialsState({ filter: 'all', query: '', page: 0 });
       setHistory([]); setQuery(''); setSource(''); setFilter('all'); setPage(0); setNearPage(0); setEdgeId(null);
     } catch (e) { if (token === request.current) setError(e.message === 'size' ? 'size' : 'error'); }
     finally { if (token === request.current) setBusy(false); }
@@ -207,19 +241,27 @@ function App() {
     <div className="messages" aria-live="polite">{busy && <p>{t.loading}</p>}{error && <p role="alert">{t[error]}</p>}</div>
     {!graph ? <main className="welcome"><div className="welcome-art" aria-hidden="true"><span>◇</span><i>····</i><span>✿</span><i>····</i><span>?</span></div><span className="eyebrow">MODEL CONTRACTS & EVIDENCE GRAPHS</span><h1>{t.intro}</h1><p>{t.introText}</p>
       <div className="welcome-actions"><button className="primary" disabled={busy} onClick={() => input.current.click()}>{t.openFile}</button><button disabled={busy} onClick={() => load(null)}>{t.demo} →</button></div>
-      <p className="muted">{t.format}</p><code>mceg graph --package exogibbs &gt; graph.json</code><p className="muted">{t.local}</p></main> : <main className="workspace">
-      <div className="dataset"><div><span className="eyebrow">{demo ? t.example : filename}</span><p>{demo ? t.exampleNote : t.local}</p></div><span className="count">{graph.nodes.length} {t.records}</span></div>
+      <p className="muted">{t.format}</p><code>mceg graph --package exogibbs &gt; graph.json</code><p className="muted">{t.local}</p></main> : <main className={`workspace${view === 'models' ? ' model-page' : ''}`}>
+      {view !== 'models' && <div className="dataset"><div><span className="eyebrow">{demo ? t.example : filename}</span><p>{demo ? t.exampleNote : t.local}</p></div><span className="count">{graph.nodes.length} {t.records}</span></div>}
       <nav className="view-navigation" aria-label={t.navigation}>
         <button onClick={() => openSource('')} aria-current={view === 'records' && !id && !source ? 'page' : undefined}>{t.packageOverview}</button>
         <button onClick={() => navigate(null, source, 'materials')} aria-current={view === 'materials' ? 'page' : undefined}>{t.materialInventory}</button>
+        <button onClick={() => {
+          const selected = node?.type === 'mathematical_model' ? node.id : modelId;
+          navigate(selected, source, 'models', ''); setModelId(selected);
+        }} aria-current={view === 'models' ? 'page' : undefined}>{t.modelView}</button>
         {source && <span>{index.sources.get(source)?.path}</span>}
         <button disabled={!history.length} onClick={() => {
-          const previous = history.at(-1); setId(previous.id); setSource(previous.source); setView(previous.view); setHistory(h => h.slice(0, -1));
+          const previous = history.at(-1); setId(previous.id); setSource(previous.source); setView(previous.view); setModelId(previous.modelId); setModelScreen(previous.modelScreen); setHistory(h => h.slice(0, -1));
           setNearPage(0); setEdgeId(null); setPage(0); setQuery(''); setFilter('all');
         }}>← {t.back}</button>
       </nav>
-      <p className="scope-note">{t.scopeNote}</p>
-      {view === 'materials' ? <MaterialInventory graph={graph} nodes={sourceNodes} index={index} source={source}
+      {view !== 'models' && <p className="scope-note">{t.scopeNote}</p>}
+      {view === 'models' ? <ModelView graph={graph} index={index} modelId={modelId} selectedId={id} screen={modelScreen}
+        chooseModel={next => { navigate(next, source, 'models', ''); setModelId(next); }}
+        select={(next, screen = modelScreen) => navigate(next, source, 'models', screen)} t={t} lang={lang}
+        detail={node && <Detail key={node.id} node={node} index={index} graph={graph} t={t} lang={lang} select={next => navigate(next, source, 'models')} />}
+      /> : view === 'materials' ? <MaterialInventory graph={graph} nodes={sourceNodes} index={index} source={source}
         changeSource={next => { navigate(null, next, 'materials'); setMaterialsState({ ...materialsState, page: 0 }); }}
         select={select} state={materialsState} setState={setMaterialsState} filename={filename || 'example-graph.json'} t={t} /> : <>
       {overview && <Overview key={overview.model.id} overview={overview} select={next => {

@@ -1,9 +1,9 @@
 # MCEG Viewer
 
 A small, read-only interface for humans to inspect model contracts, evidence,
-scoped judgments and unfinished investigation work. English and Japanese can be
-switched in the header. Authored scientific text always stays in its original
-language.
+scoped judgments and unfinished investigation work. English and Japanese controls
+can be switched in the header. Authored scientific text retains its original
+language, with optional Japanese translation of a selected explanation.
 
 ## Run locally
 
@@ -40,10 +40,11 @@ Visitors see the saved graph immediately, without choosing a JSON file or
 installing MCEG. The file also opens directly in a browser without a server.
 
 The HTML includes the viewer, its styles, **all records in the loaded graph**
-and the current interface language. It opens on Package overview; search,
-filters and the selected record are not saved. Graph navigation, materials,
+and the current interface language. A graph with one explicit built-model
+selection opens directly on that model's tree. Other graphs open on Package
+overview; search, filters and the selected record are not saved. Graph navigation, materials,
 language switching and PDF printing remain available. External links and
-optional citation lookup still require an internet connection; linked papers
+optional citation lookup and external translation still require an internet connection; linked papers
 and previously fetched citation metadata are not embedded.
 
 Saving creates a local snapshot without uploading data. Uploading that HTML
@@ -95,8 +96,120 @@ viewer code and styles used by this button; include it when hosting `dist/`.
 
 ## How to investigate
 
-Every import opens **Package overview**, listing contracts and
-counts of records and open/completed FollowUps. No model is selected implicitly.
+### Inspect a mathematical model
+
+A graph with one explicit built-model selection opens its **Model view**
+automatically, including in standalone HTML. Otherwise choose **Model view**,
+then select a model and revision. The initial overview shows its component uses,
+relations added by the parent, and quantities connecting those parts. The
+containment tree and the shared-quantity diagram are separate: membership in a
+model is different from mathematical coupling. Connections are undirected
+incidence, not a calculation order or a predicted direction of response.
+
+When the owning contract has a Model description, **About the whole model** shows
+that authored text above the diagram. Authors can lead with a question, scoped
+answer and short explanation, then link directly to Claims, conditions, equations
+and evidence. Each heading, paragraph and table can be translated independently,
+with navigation retained in the translation. Links resolve within that source
+snapshot; the viewer does not infer an answer from the connections or change
+scientific support. See the [analysis specification](../docs/en/analysis_records.md).
+
+Select a component to inspect its relations, or a quantity to read its role and
+definition. Component cards show their recorded description and adopted equation
+descriptions directly, with scope available in the same card. The card title
+opens its relations. The breadcrumb returns to the overview. Lists of all quantities,
+model metadata and the full quantity–relation graph are available on demand;
+private quantities are omitted only from the initial overview. The full graph
+preserves every incidence, highlights the selected record's connections and
+scrolls without shrinking labels or imposing an eight-neighbor limit.
+
+Use **Quantity order** in the diagram or **All quantities** to group by the
+assembled model's declared roles, starting with inputs, unknowns, parameters,
+coordinates or derived quantities. Each option shows its quantity count. The
+list adds role headings and has its own ordering control. The diagram defaults
+to the existing connection layout; sorting leaves the displayed quantities and
+connections intact. The full incidence view also supports role ordering.
+**Default order** restores the original sequence, and saved HTML starts with
+the default ordering. No role or scientific record is changed by sorting.
+
+For a composed model, include the checked build map when exporting:
+
+```bash
+mceg graph contract.yaml --build-map build-map.json > graph.json
+```
+
+The tree then groups relation instances by their recorded component uses and
+shows local-to-parent quantity mappings. Inspect a component's adopted definition
+and scope, or select a relation/quantity to read its definition in the existing
+record panel. Following definitions, evidence and
+assessments keeps the chosen model visible. Root quantity roles are the roles
+in the assembled model; component roles are not substituted for them.
+
+An export without build provenance still supports Model view. It displays the
+declared flat model and explicitly reports the absent composition hierarchy.
+Neither view infers unrecorded model coverage or transfers scientific support.
+The Python exporter checks a supplied build map; the browser inspects the
+exported snapshot and does not re-run the build. Model view controls and quantity
+roles follow the interface language; authored labels and text retain their source
+language.
+
+Formulas render locally with KaTeX and accessible MathML. Fonts are embedded in
+saved HTML, so mathematical displays also work offline. Invalid TeX remains
+readable as source. The Python exporter derives displays for SymPy equations
+without changing their source records or pinned identities.
+
+### Read analysis from a model input
+
+**Inputs with analysis** lists inputs whose quantity definitions have explicit
+`Claim.quantities` references. Selecting one opens its related claims and their
+own assessments, conditions, evaluated implementations, equations and evidence.
+The links are resolved within the source snapshot; shared upstream citations do
+not pull unrelated claims into the panel. No support status is inferred from a
+quantity connection or an explanation.
+
+Optional `Evidence.content` carries an authored Markdown reading snapshot.
+The Viewer displays tables, links and fenced `math` or `latex` expressions;
+other code blocks retain their source text. Raw HTML is disabled and image
+references become explicit links rather than automatic network requests.
+Links such as `#evidence/report`, `#quantity/temperature@1` and
+`#equation/equilibrium@1` navigate to uniquely identified records in the same
+contract snapshot. Missing or ambiguous references stay visibly unresolved.
+Saved HTML includes these readings with their graph records, so their text and
+internal navigation remain available offline. External source files and figures
+are still links.
+
+### Read an explanation in Japanese
+
+With Japanese controls selected, click the small **日本語訳** button on a component
+or added-relation card, or in a record's details. It uses the browser's optional
+[Translator API](https://developer.chrome.com/docs/ai/translator-api) after a
+click. Supported browsers may download language models on first use; translation
+then runs on the device. Availability depends on the browser and environment.
+Card explanations are translated in place, including a component's recorded scope;
+**原文** restores the original text. Card sizes and connections adjust to the text.
+
+If local translation is unavailable or fails, **Google翻訳で開く** opens the
+selected explanation in Google Translate. Clicking
+it sends that text to Google; longer explanations use a 4,500-character excerpt.
+**原文をコピー** provides the whole explanation for another translation tool.
+Neither option sends the complete graph, equations, bindings or provenance.
+Record translation extracts authored titles, descriptions and scope text. Embedded
+readings provide a separate button for each heading, paragraph, table, list or
+quotation, rather than submitting a complete report at once. Conditions and
+assessment reasons can also be translated individually. Each item retains its
+own original/translation toggle and failure state. Fenced code and mathematics
+stay in their original form; inline code and link destinations are preserved
+through checked placeholders. If a translator
+changes a protected placeholder, the original reading remains available and the
+translation reports failure. Translated readings use the same safe renderer.
+Machine translations are labelled as reading aids and do not replace records,
+change graph labels or enter saved HTML. No translation request runs automatically.
+
+### Inspect evidence and investigation records
+
+Imports with one explicit built-model selection open that model's tree. Other
+imports open **Package overview**, listing contracts and counts of records and
+open/completed FollowUps. Multiple built models require an explicit selection.
 Choose a contract card or use search and the record filters; **Package overview**
 returns to the collection, and **Back** restores the prior record/source view.
 Contract cards are paged six at a time. Their counts describe the whole source
@@ -322,7 +435,9 @@ for clickable records, pan/zoom, React detail panels and
 [Cytoscape.js](https://js.cytoscape.org/) is a useful alternative if future work
 needs large-network analysis and graph algorithms. This first version prioritizes
 reading a small neighborhood, so a deterministic two-column neighborhood layout
-avoids introducing an additional layout engine. A full-network overview,
+avoids introducing an additional layout engine. Model view starts with a separate
+component overview and offers the complete quantity–relation layout on demand. A
+whole-contract evidence-network overview,
 automatic investigation synthesis, edits, and live synchronization are deferred
 until actual ExoEOS/ExoGibbs usage clarifies their value.
 
@@ -353,7 +468,10 @@ MCEG_VIEWER_CHROME=/usr/bin/google-chrome npm run test:browser
 
 Tests cover Graph API compatibility, malformed imports, completion semantics,
 bounded navigation, unsafe source locators, file loading, bilingual controls,
-keyboard navigation and mobile overflow. Browser screenshots go to ignored
+keyboard navigation and mobile overflow. Model checks cover cyclic incidence,
+shared quantities, component origins, flat-model fallback, full model coverage
+beyond eight neighbors and retaining model context during detail navigation.
+Browser screenshots go to ignored
 `test-results/`.
 
 The bundled `public/example-graph.json` is generated from MCEG's existing

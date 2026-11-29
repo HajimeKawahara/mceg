@@ -109,7 +109,7 @@ export function contractOverview(node, index, selections = []) {
     .map(n => ({ id: n.id, text: excerpt(n), kind: n.type }));
   const completed = records.filter(n => n.type === 'follow_up' && index.completed.has(n.id))
     .map(n => ({ id: n.id, text: excerpt(n), kind: n.type }));
-  return { model, source: index.sources.get(model.origin.source), supported, contradicted, unknown, open, completed,
+  return { model, records, source: index.sources.get(model.origin.source), supported, contradicted, unknown, open, completed,
     evidence: records.filter(n => n.type === 'evidence'),
     catalogEntries: selections.filter(s => s.kind === 'catalog_record' && s.model === model.id),
   };

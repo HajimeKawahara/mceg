@@ -71,12 +71,15 @@ class MathematicalModelPin(MathematicalModelRef):
 
 class Claim(ClaimV03):
     mathematical_models: list[MathematicalModelRef] = Field(default_factory=list)
+    quantities: list[QuantityRef] = Field(default_factory=list)
 
     @model_serializer(mode="wrap")
     def preserve_legacy_snapshot(self, handler):
         data = handler(self)
         if not self.mathematical_models:
             data.pop("mathematical_models", None)
+        if not self.quantities:
+            data.pop("quantities", None)
         return data
 
 
@@ -154,6 +157,10 @@ class ContractV05(ContractV04):
 
         claims = {(c.id, c.revision): c for c in self.claims}
         for claim in self.claims:
+            discussed = _unique((_equation_key(q) for q in claim.quantities),
+                                "Claim quantity references")
+            if discussed - quantities.keys():
+                raise ValueError("Unknown Claim quantity revision")
             referenced = _unique((_equation_key(m) for m in claim.mathematical_models),
                                  "Claim mathematical model references")
             if referenced - models.keys():

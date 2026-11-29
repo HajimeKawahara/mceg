@@ -3,7 +3,7 @@
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import ConfigDict, Field, model_serializer, model_validator
 
 from .schema import (Domain, Evidence as Evidence01, Implementation, Model,
                      Record as Record01, Statement, Text, _evidence_graph)
@@ -74,6 +74,20 @@ class Evidence(Evidence01):
     subject: Text | None = None
     context: Text | None = None
     artifacts: list[Artifact] = Field(default_factory=list)
+    content: Text | None = None
+
+    @model_validator(mode="after")
+    def locate_embedded_content(self):
+        if self.content is not None and self.provenance is None:
+            raise ValueError("Embedded Evidence content requires source provenance")
+        return self
+
+    @model_serializer(mode="wrap")
+    def preserve_legacy_snapshot(self, handler):
+        data = handler(self)
+        if self.content is None:
+            data.pop("content", None)
+        return data
 
 
 class Interval(Record):

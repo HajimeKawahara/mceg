@@ -197,3 +197,26 @@ footer { display: flex; justify-content: space-between; padding: 20px 32px; font
 @media (max-width: 700px) { header { padding: 16px; flex-wrap: wrap; } .brand small { display: none; } .header-actions { margin-left: auto; } .workspace { padding: 18px 12px; } .panels { display: flex; flex-direction: column; } .panel { width: 100%; } .filters { flex-direction: row; flex-wrap: wrap; gap: 5px; } .filters button { gap: 10px; } .record-list { max-height: 260px; overflow: auto; } .canvas { height: 360px; } .welcome { margin: 40px auto; } .detail-panel { max-height: none; } footer { flex-direction: column; gap: 6px; padding: 20px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media (max-width: 700px) { .overview { padding: 16px; } .overview-heading { flex-direction: column; gap: 0; } .contract-link { max-width: 100%; margin-bottom: 12px; } .overview-grid { grid-template-columns: 1fr; } }
+.model-header { padding: 20px; margin-bottom: 16px; overflow-wrap: anywhere; }
+.model-header label { display: block; margin-bottom: 6px; font-size: 12px; }
+.model-header h2 { margin-top: 16px; }
+.model-header h2 small { font-weight: 400; }
+.model-header p { font-size: 13px; }
+.model-panels { display: grid; grid-template-columns: minmax(220px, 270px) minmax(300px, 1fr) minmax(280px, 360px); gap: 16px; align-items: start; }
+.model-tree { padding: 18px; font-size: 12px; overflow-wrap: anywhere; }
+.model-tree ul { list-style: none; padding-left: 12px; margin: 8px 0; }
+.model-tree li { margin: 4px 0; }
+.model-record { border: 0; padding: 6px 8px; background: transparent; text-align: left; font-size: 12px; max-width: 100%; overflow-wrap: anywhere; }
+.model-tree .model-record { display: block; width: 100%; }
+.model-record small { display: block; font-size: 10px; color: #80728a; }
+.model-record[aria-current=true] { background: #eee5f6; color: #684581; }
+.model-connections { min-width: 0; }
+.model-connections .canvas { height: 590px; }
+.connection-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 20px 16px; font-size: 11px; }
+.connection-controls button { font-size: 11px; }
+.connection-controls [aria-pressed=true] { background: #eee5f6; border-color: #bca2cf; }
+.connection-controls span { width: 100%; overflow-wrap: anywhere; }
+.mathematical-definition { background: #f7f3fb; border-radius: 10px; padding: 12px; }
+.mathematical-definition h4 { font-size: 11px; color: #786087; margin-bottom: 5px; }
+@media (max-width: 1150px) { .model-panels { grid-template-columns: 240px minmax(0, 1fr); } .model-tree { grid-row: span 2; } }
+@media (max-width: 700px) { .model-panels { display: flex; flex-direction: column; } .model-connections .canvas { height: 420px; } .model-header { padding: 16px; } }

@@ -1,0 +1,29 @@
+id: selected_atmosphere
+revision: '1'
+description: An explicit adoption of the isothermal atmosphere example.
+scope: One pinned atmosphere definition; no numerical execution or new assessment.
+quantities:
+  height: {quantity: {id: atmosphere.height, revision: '1'}, role: coordinate}
+  pressure: {quantity: {id: atmosphere.gas_pressure, revision: '1'}, role: unknown}
+  density: {quantity: {id: atmosphere.mass_density, revision: '1'}, role: unknown}
+  temperature: {quantity: {id: atmosphere.temperature, revision: '1'}, role: unknown}
+  gas_constant: {quantity: {id: composition.gas_constant, revision: '1'}, role: input}
+  gravity: {quantity: {id: gravity.acceleration, revision: '1'}, role: input}
+  base_pressure: {quantity: {id: boundary.pressure, revision: '1'}, role: input}
+  fixed_temperature: {quantity: {id: prescribed.temperature, revision: '1'}, role: input}
+components:
+  atmosphere:
+    model:
+      id: atmosphere
+      revision: '1'
+      sha256: ba3529aaf48cd3be00c7879ec453edfa38a567f3f39048d1dd1c228443409a3a
+    quantities:
+      height: height
+      pressure: pressure
+      density: density
+      temperature: temperature
+      gas_constant: gas_constant
+      gravity: gravity
+      base_pressure: base_pressure
+      fixed_temperature: fixed_temperature
+relations: []

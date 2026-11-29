@@ -95,6 +95,40 @@ viewer code and styles used by this button; include it when hosting `dist/`.
 
 ## How to investigate
 
+### Inspect a mathematical model
+
+Choose **Model view**, then select a model and revision. The tree lists its
+declared quantities and relations. The connection diagram includes every
+quantity and relation in that selected model, with pan/zoom controls. Its edges
+are undirected incidence: a quantity occurs in an equation, not a calculation
+order or a predicted direction of response. Selecting a shared quantity
+highlights its incident relations without hiding the rest of the model.
+Use **Focus selection** to inspect all connections of that quantity, relation
+or component; the tree retains the whole model. **Whole model** restores all
+connections. Counts show the visible and total numbers, with no neighbor cap.
+
+For a composed model, include the checked build map when exporting:
+
+```bash
+mceg graph contract.yaml --build-map build-map.json > graph.json
+```
+
+The tree then groups relation instances by their recorded component uses and
+shows local-to-parent quantity mappings. Expand or fold components, inspect
+their adopted definition and scope, or select a relation/quantity to read its
+definition in the existing record panel. Following definitions, evidence and
+assessments keeps the chosen model visible. Root quantity roles are the roles
+in the assembled model; component roles are not substituted for them.
+
+An export without build provenance still supports Model view. It displays the
+declared flat model and explicitly reports the absent composition hierarchy.
+Neither view infers unrecorded model coverage or transfers scientific support.
+The Python exporter checks a supplied build map; the browser inspects the
+exported snapshot and does not re-run the build. Model view labels currently
+use English in both interface languages; authored text is preserved.
+
+### Inspect evidence and investigation records
+
 Every import opens **Package overview**, listing contracts and
 counts of records and open/completed FollowUps. No model is selected implicitly.
 Choose a contract card or use search and the record filters; **Package overview**
@@ -322,7 +356,9 @@ for clickable records, pan/zoom, React detail panels and
 [Cytoscape.js](https://js.cytoscape.org/) is a useful alternative if future work
 needs large-network analysis and graph algorithms. This first version prioritizes
 reading a small neighborhood, so a deterministic two-column neighborhood layout
-avoids introducing an additional layout engine. A full-network overview,
+avoids introducing an additional layout engine. Model view uses a separate,
+complete quantity–relation layout for one declared mathematical model. A
+whole-contract evidence-network overview,
 automatic investigation synthesis, edits, and live synchronization are deferred
 until actual ExoEOS/ExoGibbs usage clarifies their value.
 
@@ -353,7 +389,10 @@ MCEG_VIEWER_CHROME=/usr/bin/google-chrome npm run test:browser
 
 Tests cover Graph API compatibility, malformed imports, completion semantics,
 bounded navigation, unsafe source locators, file loading, bilingual controls,
-keyboard navigation and mobile overflow. Browser screenshots go to ignored
+keyboard navigation and mobile overflow. Model checks cover cyclic incidence,
+shared quantities, component origins, flat-model fallback, full model coverage
+beyond eight neighbors and retaining model context during detail navigation.
+Browser screenshots go to ignored
 `test-results/`.
 
 The bundled `public/example-graph.json` is generated from MCEG's existing

@@ -1,5 +1,20 @@
+const modelViewText = {
+  modelView: 'Model view', modelTree: 'Model tree', chooseModel: 'Choose a mathematical model', builtModel: 'Built model',
+  modelViewIntro: 'Choose a declared model to inspect its components, quantities and relations.',
+  noMathematicalModels: 'This graph contains no mathematical model records.',
+  modelConnections: 'Quantity–relation connections', modelRelation: 'Relation', modelRelations: 'Relations',
+  modelQuantities: 'Quantities', incidenceEdges: 'incidence edges',
+  incidenceHint: 'An undirected edge means that a quantity occurs in a relation. It does not specify calculation order or response direction.',
+  noComposition: 'Composition provenance is not included. Only declared quantities and relations are shown; no component hierarchy is inferred.',
+  compositionRecorded: 'Components follow the recorded build. Model completeness and scientific support are assessed separately.',
+  componentDetails: 'Component definition & scope', quantityMappings: 'Quantity mappings', addedRelations: 'Added relations',
+  sharedQuantity: 'Shared across components', symbolMapping: 'Local symbol mapping', mathematicalDefinition: 'Mathematical definition',
+  wholeModel: 'Whole model', focusSelection: 'Focus selection', focusedOn: 'Focused on',
+};
+
 export const translations = {
   en: {
+    ...modelViewText,
     saveHtml: 'Save as HTML', exportingHtml: 'Preparing HTML…', exportError: 'Could not save HTML. Please try again.',
     exportHint: 'Save the viewer and all graph records in one HTML file.',
     tagline: 'A little clarity, one connection at a time.', openFile: 'Open graph JSON', demo: 'Explore example',
@@ -72,6 +87,7 @@ export const translations = {
     printError: 'Could not open the print dialog. Please try again in a browser that supports printing.',
   },
   ja: {
+    ...modelViewText,
     saveHtml: 'Save as HTML', exportingHtml: 'Preparing HTML…', exportError: 'Could not save HTML. Please try again.',
     exportHint: 'Save the viewer and all graph records in one HTML file.',
     tagline: 'つながりをひとつずつ、理解を少しずつ。', openFile: 'グラフJSONを開く', demo: 'サンプルを見る',

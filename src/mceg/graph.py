@@ -10,6 +10,7 @@ import yaml
 from ._sources import SourceCatalog, SourceEntry, digest, load_case
 from .catalog import Catalog, _normalized_distribution, load_record, package_catalog
 from .coverage import _local, _relative
+from .validator import read_document
 
 
 def _identity(*parts):
@@ -219,6 +220,32 @@ class _Graph:
                       {"quantity": connection.quantity, "description": connection.description})
         return case_node, components
 
+    def model_build(self, entry, receipt, source):
+        """Attach origins only after the receipt has reproduced the flat model."""
+        contract_source = _contract_source(entry)
+        parent = {"id": receipt.model.id, "revision": receipt.model.revision}
+        root = _node_id(contract_source, "mathematical_model", receipt.model.id, receipt.model.revision)
+        self.source(source)
+        self.selections.append({"kind": "model_build", "model": root,
+                                "origin": {"source": source["id"], "pointer": "/model"}})
+        for name, component in sorted(receipt.components.items()):
+            pointer = _pointer("components", name)
+            node = self.node(source, "model_component", name, component.model_dump(mode="json"),
+                             pointer, parent=parent)
+            self.edge(root, node, "contains_component", source, pointer)
+            definition = _node_id(contract_source, "mathematical_model", component.model.id,
+                                  component.model.revision)
+            self.edge(node, definition, "uses_definition", source, pointer + "/model")
+            for local_alias, alias in sorted(component.quantities.items()):
+                quantity = _node_id(contract_source, "model_quantity", alias, parent=parent)
+                self.edge(node, quantity, "maps_quantity", source,
+                          pointer + _pointer("quantities", local_alias),
+                          {"local_alias": local_alias, "directed": False})
+            for local_id, identifier in sorted(component.relations.items()):
+                relation = _node_id(contract_source, "relation_instance", identifier, parent=parent)
+                self.edge(node, relation, "adopts_relation", source,
+                          pointer + _pointer("relations", local_id), {"local_id": local_id})
+
     def case_selections(self, case, source, entries, legacy, catalog):
         case_node, components = self.case(case, source)
         for key, component in case.components.items():
@@ -282,7 +309,8 @@ def _case_graph(case):
     return graph.result()
 
 
-def build_graph(*, paths=(), provider="local", root=".", cases=(), package=None, catalog=None) -> dict:
+def build_graph(*, paths=(), provider="local", root=".", cases=(), package=None, catalog=None,
+                build_map=None) -> dict:
     """Return a JSON-ready snapshot of explicit records and selections.
 
     Local contract/case paths resolve from root. Case provider roots resolve from
@@ -293,6 +321,8 @@ def build_graph(*, paths=(), provider="local", root=".", cases=(), package=None,
     if isinstance(paths, (str, Path)) or isinstance(cases, (str, Path)):
         raise ValueError("paths and cases must be sequences of paths")
     paths, cases = list(paths), list(cases)
+    if build_map is not None and (len(paths) != 1 or cases or package is not None or catalog is not None):
+        raise ValueError("A build map requires exactly one local contract and no case/package/catalog")
     if package is not None and catalog is not None:
         raise ValueError("Choose --package or --catalog")
     if (package is not None or catalog is not None) and (paths or cases or provider != "local" or Path(root) != Path(".")):
@@ -341,7 +371,14 @@ def build_graph(*, paths=(), provider="local", root=".", cases=(), package=None,
 
         for path in paths:
             _, relative = local_path(path)
-            graph.contract(sources.add(provider, root, relative))
+            entry = sources.add(provider, root, relative)
+            graph.contract(entry)
+            if build_map is not None:
+                from .build import validate_build_map
+                absolute_map, relative_map = local_path(build_map)
+                receipt = validate_build_map(entry.contract, read_document(absolute_map))
+                source = _source(provider, relative_map, digest(absolute_map), "model_build", receipt.format)
+                graph.model_build(entry, receipt, source)
         case_ids = set()
         for path in cases:
             absolute, relative = local_path(path)
@@ -367,6 +404,7 @@ def main(argv=None):
     parser.add_argument("--case", action="append", default=[], type=Path, dest="cases", help="Calculation case (repeatable)")
     parser.add_argument("--provider", default="local", help="Local source namespace (default: local)")
     parser.add_argument("--root", type=Path, default=Path("."), help="Local source root (default: current directory)")
+    parser.add_argument("--build-map", type=Path, help="Checked model build origins for one local contract")
     args = parser.parse_args(argv)
     try:
         report = build_graph(**vars(args))

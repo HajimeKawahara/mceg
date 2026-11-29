@@ -1,0 +1,10 @@
+.math-text { font-size: 1em; }
+.math-display { max-width: 100%; overflow-x: auto; padding: .4rem 0; }
+.math-display .katex-display { margin: .35rem 0; text-align: left; }
+.math-display .katex-display > .katex { text-align: left; }
+.math-fallback code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.math-fallback-label { display: block; color: #6a6472; font-family: system-ui, sans-serif; font-size: .7rem; }
+.math-text .katex { font-size: 1.08em; }
+@media print {
+  .math-display { overflow: visible; }
+}

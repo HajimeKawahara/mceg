@@ -37,19 +37,38 @@ export function quantityDefinition(node, index) {
   return edge ? index.nodes.get(edge.target) : null;
 }
 
-export function modelFocus(structure, selectedId) {
-  const selected = structure.components.find(component => component.node.id === selectedId);
-  if (selected) return new Set([selectedId, ...selected.relations.map(node => node.id), ...selected.mappings.map(edge => edge.target)]);
-  const incident = structure.incidence.filter(edge => edge.source === selectedId || edge.target === selectedId);
-  return new Set([selectedId, ...incident.flatMap(edge => [edge.source, edge.target])]);
-}
-
-export function modelConnections(structure, focusId = null) {
-  if (!focusId) return structure;
-  const visible = modelFocus(structure, focusId);
-  return {
-    relations: structure.relations.filter(node => visible.has(node.id)),
-    quantities: structure.quantities.filter(node => visible.has(node.id)),
-    incidence: structure.incidence.filter(edge => visible.has(edge.source) && visible.has(edge.target)),
-  };
+// Collapse only declared component ownership. A projected edge keeps its exact
+// relation incidences, so grouping never invents a physical connection.
+export function modelOverview(structure) {
+  const parts = [
+    ...structure.components.map(component => ({ node: component.node, kind: 'component', relations: component.relations })),
+    ...structure.localRelations.map(node => ({ node, kind: 'relation', relations: [node] })),
+  ];
+  const edges = [];
+  for (const part of parts) {
+    const relations = new Set(part.relations.map(node => node.id));
+    const byQuantity = new Map();
+    for (const edge of structure.incidence) {
+      if (!relations.has(edge.source)) continue;
+      if (!byQuantity.has(edge.target)) byQuantity.set(edge.target, []);
+      byQuantity.get(edge.target).push(edge);
+    }
+    for (const [target, incidence] of byQuantity) edges.push({
+      id: `${part.node.id}:${target}`, source: part.node.id, target, incidence,
+    });
+  }
+  const owners = new Map(structure.quantities.map(node => [node.id,
+    edges.filter(edge => edge.target === node.id).map(edge => edge.source)]));
+  // One barycenter pass reduces crossings without changing the projection.
+  // Placement is a display choice, not a physical or computational ordering.
+  const levels = new Map();
+  for (const kind of ['component', 'relation']) {
+    const column = parts.filter(part => part.kind === kind);
+    column.forEach((part, i) => levels.set(part.node.id, (i + 0.5) / column.length));
+  }
+  const center = node => owners.get(node.id).reduce((sum, owner) => sum + levels.get(owner), 0) / owners.get(node.id).length;
+  const quantities = structure.quantities.filter(node => owners.get(node.id).length > 1)
+    .sort((a, b) => center(a) - center(b) || a.label.localeCompare(b.label));
+  const shared = new Set(quantities.map(node => node.id));
+  return { parts, quantities, edges: edges.filter(edge => shared.has(edge.target)), owners };
 }

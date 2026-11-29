@@ -10,6 +10,7 @@ import yaml
 from ._sources import SourceCatalog, SourceEntry, digest, load_case
 from .catalog import Catalog, _normalized_distribution, load_record, package_catalog
 from .coverage import _local, _relative
+from .equations import equation_latex
 from .validator import read_document
 
 
@@ -55,17 +56,21 @@ class _Graph:
         self._put(self.sources, source)
         return source
 
-    def node(self, source, kind, key, record, pointer, revision=None, label=None, parent=None):
+    def node(self, source, kind, key, record, pointer, revision=None, label=None, parent=None,
+             display_latex=None):
         self.source(source)
         reference = {"provider": source["provider"], "path": source["path"],
                      "type": kind, "id": key, "revision": revision}
         if parent is not None:
             reference["parent"] = parent
-        return self._put(self.nodes, {
+        node = {
             "id": _node_id(source, kind, key, revision, parent), "type": kind, "label": label or key,
             "ref": reference,
             "origin": {"source": source["id"], "pointer": pointer}, "record": record,
-        })
+        }
+        if display_latex is not None:
+            node["display_latex"] = display_latex
+        return self._put(self.nodes, node)
 
     def edge(self, start, end, kind, source, pointer, data=None):
         origin = {"source": source["id"], "pointer": pointer}
@@ -100,7 +105,8 @@ class _Graph:
                 key = record["follow_up"] if kind == "resolution" else record["id"]
                 revision = record.get("revision") if kind in versioned else None
                 pointer = _pointer(collection, i)
-                identifier = self.node(source, kind, key, record, pointer, revision)
+                display = equation_latex(c.equations[i]) if kind == "equation" and record.get("sympy") is not None else None
+                identifier = self.node(source, kind, key, record, pointer, revision, display_latex=display)
                 self.edge(model, identifier, "contains", source, pointer)
                 if kind == "mathematical_model":
                     parent = {"id": key, "revision": revision}

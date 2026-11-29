@@ -120,6 +120,34 @@ def test_v01_is_not_migrated_or_promoted():
     assert not relations(result, "assesses")
 
 
+def test_symbolic_equation_display_keeps_authoritative_record_and_pins_unchanged(tmp_path):
+    sp = pytest.importorskip("sympy")
+    from mceg.equations import equation_latex
+    from mceg.symbolic import from_sympy
+    from test_equation_schema import example_data
+
+    data = example_data()
+    data["schema_version"] = "0.6"
+    equation = data["equations"][0]
+    n, rate, r, v, mass = sp.symbols("n_h mass_loss radius velocity proton_mass")
+    equation["sympy"] = from_sympy(sp.Eq(n, rate / (4 * sp.pi * r**2 * v * mass))).model_dump(mode="json")
+    equation["latex"] = "discarded legacy display"
+    path = tmp_path / "symbolic.json"
+    path.write_text(json.dumps(data))
+    before = path.read_bytes()
+    contract = load_contract(path)
+    graph = build_graph(paths=[path], root=tmp_path)
+    exported = node(graph, "equation", "continuity", "1")
+    assert exported["display_latex"] == equation_latex(contract.equations[0])
+    assert r"n_{\mathrm H}" in exported["display_latex"]
+    assert exported["record"] == contract.equations[0].model_dump(mode="json")
+    assert "latex" not in exported["record"]
+    assert exported["record"]["sympy"] == equation["sympy"]
+    assert node(graph, "assessment", "formulation_review")["record"] == contract.assessments[0].model_dump(mode="json")
+    assert build_graph(paths=[path, path], root=tmp_path) == graph
+    assert path.read_bytes() == before
+
+
 def test_conditions_keep_sample_contexts_nested(tmp_path):
     data = read_document(ROOT / H2)
     condition = {"id": "samples", "revision": "1", "kind": "samples",

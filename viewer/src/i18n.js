@@ -2,14 +2,40 @@ const modelViewText = {
   modelView: 'Model view', modelTree: 'Model tree', chooseModel: 'Choose a mathematical model', builtModel: 'Built model',
   modelViewIntro: 'Choose a declared model to inspect its components, quantities and relations.',
   noMathematicalModels: 'This graph contains no mathematical model records.',
-  modelConnections: 'Quantity–relation connections', modelRelation: 'Relation', modelRelations: 'Relations',
-  modelQuantities: 'Quantities', incidenceEdges: 'incidence edges',
+  modelConnections: 'Quantity–relation connections', modelRelations: 'Relations',
+  modelQuantities: 'Quantities',
   incidenceHint: 'An undirected edge means that a quantity occurs in a relation. It does not specify calculation order or response direction.',
   noComposition: 'Composition provenance is not included. Only declared quantities and relations are shown; no component hierarchy is inferred.',
-  compositionRecorded: 'Components follow the recorded build. Model completeness and scientific support are assessed separately.',
-  componentDetails: 'Component definition & scope', quantityMappings: 'Quantity mappings', addedRelations: 'Added relations',
-  sharedQuantity: 'Shared across components', symbolMapping: 'Local symbol mapping', mathematicalDefinition: 'Mathematical definition',
-  wholeModel: 'Whole model', focusSelection: 'Focus selection', focusedOn: 'Focused on',
+  quantityMappings: 'Quantity mappings', addedRelations: 'Added relations',
+  mathematicalDefinition: 'Mathematical definition',
+  role: 'Role in this model', unit: 'Unit', domain: 'Quantity domain', latex: 'Mathematical notation', coordinates: 'Coordinates',
+  quantityRoles: { input: 'Input', parameter: 'Parameter', coordinate: 'Coordinate', unknown: 'Unknown', derived: 'Derived' },
+  structureOverview: 'Structure overview', modelParts: 'Components', interfaceQuantities: 'Shared quantities',
+  couplingHint: 'Lines show shared quantities, not calculation order.',
+  modelOverview: 'Overview', modelMetadata: 'Model and scope',
+  closeInspector: 'Close details', showIncidence: 'Full quantity–relation graph', showStructure: 'Structure',
+  noSharedQuantities: 'No shared quantities are declared between these parts.',
+  allQuantities: 'All quantities', overviewHint: 'Explore a component, or select a shared quantity or relation.', partOfModel: 'Parts of this model',
+};
+
+const modelViewTextJa = {
+  modelView: 'モデルを見る', modelTree: '構成ツリー', chooseModel: '表示するモデル', builtModel: '組み立てたモデル',
+  modelViewIntro: 'モデルを選ぶと、部分モデル・物理量・関係式をたどれます。',
+  noMathematicalModels: 'このグラフには数学モデルの記録がありません。',
+  modelConnections: '量と関係式のつながり', modelRelations: '関係式',
+  modelQuantities: '物理量',
+  incidenceHint: '線は、その量が関係式に現れることを表します。計算順序や応答の向きは表しません。',
+  noComposition: '組み立ての記録がないため、登録された量と関係式を表示します。',
+  quantityMappings: '量の対応', addedRelations: '全体で加える関係式',
+  mathematicalDefinition: '数学的な定義',
+  role: 'このモデルでの役割', unit: '単位', domain: '量の定義域', latex: '数式', coordinates: '座標',
+  quantityRoles: { input: '与える量', parameter: 'パラメータ', coordinate: '座標', unknown: '求める量', derived: '導かれる量' },
+  structureOverview: 'モデルの全体構造', modelParts: '部分モデル', interfaceQuantities: '接続する量',
+  couplingHint: '線は共有する量を表します。計算順序は表しません。',
+  modelOverview: '全体', modelMetadata: 'モデルの情報と範囲',
+  closeInspector: '詳細を閉じる', showIncidence: 'すべての量と関係式', showStructure: '構造',
+  noSharedQuantities: 'これらの部分を結ぶ共有量は記録されていません。',
+  allQuantities: 'すべての量', overviewHint: '部分モデルを開くか、接続する量・関係式を選んでください。', partOfModel: 'このモデルの構成',
 };
 
 export const translations = {
@@ -87,9 +113,9 @@ export const translations = {
     printError: 'Could not open the print dialog. Please try again in a browser that supports printing.',
   },
   ja: {
-    ...modelViewText,
-    saveHtml: 'Save as HTML', exportingHtml: 'Preparing HTML…', exportError: 'Could not save HTML. Please try again.',
-    exportHint: 'Save the viewer and all graph records in one HTML file.',
+    ...modelViewTextJa,
+    saveHtml: 'HTMLに保存', exportingHtml: 'HTMLを準備中…', exportError: 'HTMLを保存できませんでした。再試行してください。',
+    exportHint: 'Viewerとグラフの全記録を一つのHTMLファイルに保存します。',
     tagline: 'つながりをひとつずつ、理解を少しずつ。', openFile: 'グラフJSONを開く', demo: 'サンプルを見る',
     intro: '根拠をたどろう。', introText: 'モデルの契約、記録された判断、まだ答えの出ていない問いを、ひとつずつ確認できます。',
     local: 'JSONはブラウザー内で読み込みます。アップロードやアカウントは不要です。', format: 'Graph JSON APIの mceg_graph_v1 形式を読み込めます。',
@@ -160,7 +186,7 @@ export const translations = {
     printError: '印刷画面を開けませんでした。印刷に対応したブラウザーで再試行してください。',
   },
 };
-const typesJa = { model: 'モデル', claim: '主張', evidence: '証拠', subject: '対象', context: '条件・状況', condition: '条件', assessment: '評価', follow_up: '追加調査', resolution: '完了記録', case: '計算ケース', component: '構成要素', manual_case: '手動ケース', manual_assessment: '手動評価' };
-const edgesJa = { contains: '含む', uses_evidence: '証拠を参照', derived_from: '出典に基づく', assesses: '評価する', has_subject: '対象', has_context: '状況', targets: '調査対象', resolves: '完了を記録', selects: '選択', requires: '必要とする', uses_record: '記録を使用' };
+const typesJa = { model: 'モデル', mathematical_model: '数学モデル', model_component: '部分モデル', model_quantity: 'モデル内の量', quantity: '量の定義', relation_instance: '採用した関係式', equation: '式の定義', binding: '実装との対応', claim: '主張', evidence: '証拠', subject: '対象', context: '条件・状況', condition: '条件', assessment: '評価', follow_up: '追加調査', resolution: '完了記録', case: '計算ケース', component: '構成要素', manual_case: '手動ケース', manual_assessment: '手動評価' };
+const edgesJa = { contains: '含む', contains_component: '部分モデルを含む', uses_quantity: '量を使用', adopts_relation: '関係式を採用', involves_quantity: '量が現れる', maps_quantity: '量を対応づける', defines_quantity: '量を定義', uses_definition: '定義を参照', uses_evidence: '証拠を参照', derived_from: '出典に基づく', assesses: '評価する', has_subject: '対象', has_context: '状況', targets: '調査対象', resolves: '完了を記録', selects: '選択', requires: '必要とする', uses_record: '記録を使用' };
 export const typeLabel = (value, lang) => lang === 'ja' ? (typesJa[value] ?? value) : value.replaceAll('_', ' ');
 export const edgeLabel = (value, lang) => lang === 'ja' ? (edgesJa[value] ?? value) : value.replaceAll('_', ' ');

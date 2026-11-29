@@ -6,7 +6,7 @@ const example = JSON.parse(readFileSync(new URL('../../public/example-graph.json
 
 async function downloadHtml(page, path) {
   const pending = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Save as HTML', exact: true }).click();
+  await page.getByRole('button', { name: /^(Save as HTML|HTMLに保存)$/ }).click();
   const download = await pending;
   await download.saveAs(path);
   return download;

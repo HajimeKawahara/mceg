@@ -2,9 +2,12 @@
 
 import asyncio
 import json
+from uuid import uuid4
 
 from openai import (APIConnectionError, APIResponseValidationError, APIStatusError,
                     APITimeoutError, AsyncOpenAI)
+
+from .context import compact_context
 
 
 INSTRUCTIONS = """Answer the user's scientific question using the supplied MCEG model snapshot.
@@ -31,6 +34,11 @@ Use only IDs present in context.nodes. Do not invent evidence or link to local
 files. Explain when the supplied context cannot answer a question. Questions
 about change impacts concern the recorded connections, not validated physical
 predictions. Do not include raw HTML or remote images.
+For mceg_ai_compact_context_v1, edge_columns names each edge row's fields.
+Edge endpoints use nodes.key; origin pairs are [sources.key, JSON pointer].
+Cite nodes.id, never the short keys. Node records and scoped ref IDs/revisions
+are unchanged. Ref provider/path/type may be inherited from the source and node.
+Generated edge IDs are omitted; all connections and their data remain present.
 """
 
 TRANSLATION_INSTRUCTIONS = """Carry out the translation task in the final user message.
@@ -57,9 +65,24 @@ class ProviderResponseError(Exception):
     """The provider response cannot be safely displayed or accounted for."""
 
 
+class ProviderInputMismatch(ProviderResponseError):
+    """Reported input usage is far below the preflight count."""
+
+
+class ProviderPreflightError(Exception):
+    """The free counting step failed before any billable generation was sent."""
+
+    def __init__(self, details):
+        self.details = details
+
+
 def failure_details(exc):
     """Return only fixed error codes and numeric HTTP status, never provider text."""
     details = {}
+    if isinstance(exc, ProviderPreflightError):
+        return exc.details
+    if isinstance(exc, ProviderInputMismatch):
+        return {"error": "provider_input_mismatch"}
     if isinstance(exc, (APITimeoutError, TimeoutError, asyncio.TimeoutError)):
         code = "provider_timeout"
     elif isinstance(exc, APIStatusError):
@@ -93,7 +116,7 @@ def failure_details(exc):
 
 
 def request_text(question, context, language):
-    return json.dumps({"question": question, "context": context, "language": language},
+    return json.dumps({"question": question, "context": compact_context(context), "language": language},
                       ensure_ascii=False, separators=(",", ":"))
 
 
@@ -136,16 +159,48 @@ class OpenAIProvider:
         return await self._respond(messages, TRANSLATION_INSTRUCTIONS)
 
     async def _respond(self, content, instructions):
+        expected_tokens = None
+        # Count only large requests. Small inputs are below the temporary limit
+        # even under the existing conservative one-token-per-UTF-8-byte estimate.
+        if len(json.dumps(content, ensure_ascii=False).encode("utf-8")) + len(instructions.encode("utf-8")) > 60000:
+            try:
+                counted = await self.client.responses.input_tokens.count(
+                    model=self.config.model, input=content, instructions=instructions, truncation="disabled")
+                expected_tokens = counted.input_tokens
+                if (getattr(counted, "object", None) != "response.input_tokens"
+                        or type(expected_tokens) is not int or expected_tokens <= 0):
+                    raise ProviderResponseError()
+            except Exception as exc:
+                raise ProviderPreflightError(failure_details(exc)) from None
+            # Temporary mitigation for reported gpt-5.4-mini input loss above
+            # about 65.5k tokens. Never truncate records or switch models silently.
+            if (self.config.model == "gpt-5.4-mini" or self.config.model.startswith("gpt-5.4-mini-")) and expected_tokens > 64000:
+                raise ProviderPreflightError({"error": "provider_input_limit"})
+            # This gateway's flat configured prices do not account for GPT-5.4's
+            # long-context surcharge. Keep that model within its standard tier.
+            if (self.config.model == "gpt-5.4" or self.config.model.startswith("gpt-5.4-20")) and expected_tokens > 272000:
+                raise ProviderPreflightError({"error": "provider_input_limit"})
+        metadata = {"mceg_request_id": uuid4().hex}
         response = await self.client.responses.create(
             model=self.config.model,
             instructions=instructions,
             input=content,
+            metadata=metadata,
             max_output_tokens=self.config.max_output_tokens,
             store=False,
+            truncation="disabled",
         )
+        # Reject responses that cannot be associated with this request. Their
+        # reported usage cannot safely settle this request's reservation either.
+        if (getattr(response, "metadata", None) != metadata
+                or getattr(response, "instructions", None) != instructions):
+            raise ProviderResponseError()
         usage = getattr(response, "usage", None)
         if usage is None:
             raise ProviderResponseError()
+        if (expected_tokens is not None and type(usage.input_tokens) is int
+                and usage.input_tokens < expected_tokens // 2):
+            raise ProviderInputMismatch()
         try:
             details = usage.input_tokens_details
             return {

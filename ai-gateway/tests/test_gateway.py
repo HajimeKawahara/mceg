@@ -146,7 +146,9 @@ def test_success_cost_deduplication_and_no_content_storage(config, caplog):
         assert result["budget"]["reserved_usd"] == 0
         assert client.post("/api/analyze", json=data, headers=headers).json() == {"error": "duplicate_request"}
         assert len(provider.calls) == 1
-        assert json.loads(provider.calls[0])["context"] == data["context"]
+        projected = json.loads(provider.calls[0])["context"]
+        assert projected["nodes"][0]["record"] == data["context"]["nodes"][0]["record"]
+        assert projected["nodes"][0]["id"] == data["context"]["nodes"][0]["id"]
         assert config.api_key not in response.text
     stored = config.ledger_path.read_bytes()
     for private in (config.api_key, data["question"], "Private scientific record.", "A cautious explanation"):
@@ -339,6 +341,7 @@ def test_provider_contract_no_storage_tools_history_or_retries(config, monkeypat
     async def create(**kwargs):
         calls.append(kwargs)
         return SimpleNamespace(output_text="answer", model="gpt-5.4-mini", status="completed",
+                               metadata=kwargs["metadata"], instructions=kwargs["instructions"],
                                usage=SimpleNamespace(input_tokens=100, output_tokens=50,
                                                      input_tokens_details=SimpleNamespace(cached_tokens=20)))
 
@@ -353,7 +356,7 @@ def test_provider_contract_no_storage_tools_history_or_retries(config, monkeypat
     monkeypatch.setattr("mceg_ai_gateway.provider.AsyncOpenAI", Client)
     monkeypatch.setenv("OPENAI_BASE_URL", "https://attacker.invalid")
     provider = OpenAIProvider(config)
-    result = asyncio.run(provider.analyze(request_text("Explain the model.", {"nodes": []}, "en")))
+    result = asyncio.run(provider.analyze(request_text("Explain the model.", payload()["context"], "en")))
     assert result["usage"]["cached_input_tokens"] == 20
     assert init["base_url"] == "https://api.openai.com/v1"
     assert init["max_retries"] == 0
@@ -383,3 +386,28 @@ def test_cli_requires_prices_for_unknown_model():
     with pytest.raises(SystemExit) as error:
         main(["--model", "unknown-model", "--input-price", "", "--cached-input-price", "", "--output-price", ""])
     assert error.value.code == 2
+
+
+def test_gpt54_cli_keeps_existing_budget_and_ledger_defaults(monkeypatch):
+    import mceg_ai_gateway.__main__ as cli
+
+    configurations = []
+    listeners = []
+
+    def create(config):
+        configurations.append(config)
+        return SimpleNamespace(state=SimpleNamespace(bootstrap_code="offline-test-code"))
+
+    monkeypatch.setattr(cli, "create_app", create)
+    monkeypatch.setattr(cli.uvicorn, "run", lambda app, **options: listeners.append(options))
+    monkeypatch.setenv("OPENAI_API_KEY", "offline-dummy-key")
+    args = ["--model", "gpt-5.4", "--input-price", "2.50", "--cached-input-price", "0.25",
+            "--output-price", "15.00", "--daily-budget", "1", "--monthly-budget", "5"]
+    cli.main(args)
+    config = configurations[0]
+    assert config.model == "gpt-5.4"
+    assert (config.pricing.input, config.pricing.cached_input, config.pricing.output) == (
+        Decimal("2.5"), Decimal("0.25"), Decimal("15"))
+    assert config.daily_budget_usd == 1 and config.monthly_budget_usd == 5
+    assert config.ledger_path == cli.parser().parse_args([]).ledger
+    assert listeners[0]["host"] == "127.0.0.1"

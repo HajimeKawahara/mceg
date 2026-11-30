@@ -11,6 +11,7 @@ const errorCodes = new Set([
   'incomplete_response', 'provider_authentication', 'provider_permission', 'provider_quota',
   'provider_rate_limit', 'provider_context_length', 'provider_model', 'provider_rejected',
   'provider_connection', 'provider_unavailable', 'provider_invalid_response',
+  'provider_input_limit', 'provider_input_mismatch',
   'translation_incomplete', 'translation_changed_protected_content', 'translation_unsafe',
 ]);
 if (typeof window !== 'undefined') {

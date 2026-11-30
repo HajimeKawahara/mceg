@@ -26,4 +26,7 @@ test('diagnostics expose only known codes and numeric provider statuses', () => 
   error.message = 'Secret raw exception with request text';
   error.providerStatus = '403 secret';
   assert.deepEqual(gatewayErrorInfo(error), { code: 'gateway_error', providerStatus: null });
+  for (const code of ['provider_input_limit', 'provider_input_mismatch']) {
+    assert.deepEqual(gatewayErrorInfo(new Error(code)), { code, providerStatus: null });
+  }
 });

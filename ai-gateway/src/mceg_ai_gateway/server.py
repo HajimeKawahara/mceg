@@ -14,7 +14,8 @@ from starlette.routing import Route
 
 from .budget import BudgetError, Ledger
 from .provider import (INPUT_OVERHEAD_TOKENS, TRANSLATION_INPUT_OVERHEAD_TOKENS,
-                       OpenAIProvider, ProviderResponseError, failure_details, request_text, translation_text)
+                       OpenAIProvider, ProviderPreflightError,
+                       ProviderResponseError, failure_details, request_text, translation_text)
 
 
 def error(code, status=400):
@@ -291,6 +292,10 @@ def create_app(config, provider=None, ledger=None, clock=time.monotonic):
                                  "model": result["model"], "usage": result["usage"],
                                  "complete": result.get("complete") is True,
                                  "estimated_cost_usd": amount, "budget": ledger.usage()})
+        except ProviderPreflightError as exc:
+            ledger.reject(request_id)
+            details = failure_details(exc)
+            return JSONResponse(details, status_code=504 if details["error"] == "provider_timeout" else 502)
         except asyncio.CancelledError:
             ledger.unknown(request_id)
             raise

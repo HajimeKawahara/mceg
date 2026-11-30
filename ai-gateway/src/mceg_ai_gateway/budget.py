@@ -108,5 +108,10 @@ class Ledger:
         self.db.execute("UPDATE requests SET status='unknown' WHERE id=? AND status='pending'",
                         (request_id,))
 
+    def reject(self, request_id):
+        """Release only a reservation known not to have reached generation."""
+        self.db.execute("UPDATE requests SET status='rejected' WHERE id=? AND status='pending'",
+                        (request_id,))
+
     def close(self):
         self.db.close()

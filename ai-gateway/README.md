@@ -121,6 +121,30 @@ with its authored explanations and bindings. It is a byte limit for request
 size, not a tokenizer or a guarantee that every configured model accepts the
 input. Oversized contexts are rejected; they are not silently truncated.
 
+Version 0.1.4 sends a compact reading projection of analysis contexts. Node IDs,
+authored records, scoped reference IDs/parents/revisions, source hashes, and all
+connections remain available. Repeated source identifiers become short keys,
+redundant reference fields inherit their identical source/node values, and edges
+use rows with named columns. Only generated edge IDs are omitted. Unfamiliar
+export fields fall back to the original representation. This transformation is
+limited to the Gateway's outgoing context; the graph and Viewer record preview
+remain unchanged. Citations still use full node IDs.
+
+For large inputs, the Gateway calls OpenAI's
+[free input-token counting endpoint](https://developers.openai.com/api/docs/guides/token-counting)
+with the exact messages and instructions before generating an answer. A counting
+failure stops generation without retrying. Known preflight failures release only
+that request's reservation. Generation uses `truncation="disabled"`. If reported
+input usage is less than half the count, the Gateway hides the answer and keeps
+the reservation because that response cannot establish the charge reliably.
+
+A [firsthand report of GPT-5.4 mini input loss](https://community.openai.com/t/gpt-5-4-mini-responses-api-intermittently-returns-usage-input-tokens-0-and-ignores-instructions-tools-on-the-first-turn/1418987)
+describes ignored large inputs and very low reported input usage. This is not an
+officially confirmed cause. As a temporary mitigation, the Gateway rejects
+`gpt-5.4-mini` inputs above 64,000 counted tokens before generation. This is a
+local safeguard, not the model's advertised context limit. Other models do not
+inherit that limit; the Gateway never switches models automatically.
+
 The configured prices for `gpt-5.4-mini`, checked on 2026-11-29, are USD 0.75
 per million input tokens, USD 0.075 per million cached input tokens, and USD
 4.50 per million output tokens. Check the current
@@ -135,17 +159,33 @@ mceg-ai-gateway --model YOUR_MODEL \
   --output-price OUTPUT_USD_PER_MILLION
 ```
 
+For example, GPT-5.4 can be selected with its
+[standard prices](https://developers.openai.com/api/docs/models/gpt-5.4), checked
+on 2026-11-30. Stop the previous Gateway, then run:
+
+```sh
+python -m mceg_ai_gateway --model gpt-5.4 \
+  --input-price 2.50 --cached-input-price 0.25 --output-price 15.00 \
+  --daily-budget 1 --monthly-budget 5
+```
+
+This reuses the existing ledger and retains its outstanding reservations. It
+does not send a question until the user submits one in the Viewer. The GPT-5.4
+alias and dated snapshots are limited to 272,000 counted input tokens so that
+the standard prices apply; this Gateway does not implement its long-context
+surcharge. Changing models does not itself guarantee a correct answer.
+
 `--daily-budget`, `--monthly-budget`, `--max-input-bytes`,
 `--max-output-tokens`, `--port`, and `--ledger` are also configurable. The
 provider endpoint is fixed to OpenAI; arbitrary API base URLs from environment
 variables are not used.
 
 Before sending a request, the gateway reserves an intentionally conservative
-estimate: UTF-8 bytes of the serialized user message and fixed instructions,
+estimate: UTF-8 bytes of the compact serialized user message and fixed instructions,
 plus 2,048 tokens of framing headroom, charged at the uncached input rate, plus
 the maximum output cost. This estimate is often much higher than actual input
-tokens. The panel's estimate uses the complete browser request body and is
-slightly more conservative. A request is rejected when either budget cannot
+tokens. The panel's estimate uses the complete browser request body before
+compaction and can be substantially higher. A request is rejected when either budget cannot
 cover completed usage, outstanding reservations, and the new reservation.
 
 Completed calls are settled using reported token usage. Cached input is priced
@@ -198,7 +238,9 @@ An offline check with an uncompressed mock response does not test this path.
 | `provider_rejected` | Compatibility of the selected model and request settings |
 | `provider_connection` / `provider_timeout` | Network, proxy, certificates, and provider availability |
 | `provider_unavailable` | A provider-side service failure |
-| `provider_invalid_response` | An incomplete or incompatible API response or missing token usage |
+| `provider_invalid_response` | An incompatible response, missing usage, or a response that cannot be associated with this request |
+| `provider_input_limit` | No generation was sent: the counted input exceeds the temporary mini limit or GPT-5.4's standard pricing tier |
+| `provider_input_mismatch` | Reported generation input is far below the preflight count; the answer is hidden and the reservation retained |
 
 See the [official error guide](https://developers.openai.com/api/docs/guides/error-codes).
 Share only the displayed code and HTTP number when reporting a problem. The
@@ -222,10 +264,17 @@ lookup. AI output cannot initiate that lookup. Markdown raw HTML is skipped,
 remote images are not loaded, and KaTeX uses `trust: false` with bounded macro
 expansion. Citation links resolve only against IDs in the submitted context.
 
-OpenAI requests use `store=False`, no tools, no conversation ID, and no previous
+OpenAI generation requests use `store=False`, no tools, no conversation ID, and no previous
 response ID. `store=False` does not itself provide zero data retention; consult
 [OpenAI data controls](https://platform.openai.com/docs/guides/your-data) for
 provider retention behavior. Sending is always an explicit user action.
+
+Each request includes a fresh random ID in API metadata. The response must echo
+that ID and the fixed instructions before its answer is displayed or its usage
+settles the reservation. A mismatch retains the reservation without retrying;
+the returned usage might belong to a different request. This check associates
+the response with the request; it does not verify the model's interpretation or
+prove that every supplied record was processed.
 
 Gateway access logs are disabled and provider exception bodies are not returned
 to the browser. Session tokens and the OpenAI key are never included in status
@@ -249,7 +298,9 @@ unknown reservations, partial responses, and absence of content in the usage
 ledger. Transport tests also exercise the real OpenAI SDK through an in-memory
 HTTP mock, including authentication, quota, malformed responses, and translation.
 Wire tests verify that reference records and the final user task remain separate
-and that the selected translation context is included in accounting.
+and that the selected translation context is included in accounting. They also
+reject missing or mismatched response metadata, changed instructions, and a
+previous response replayed for a later request without releasing its reservation.
 Compression regression tests reproduce an incompatible optional Brotli decoder
 and verify that both endpoints request uncompressed responses without retries.
 No API key or billable API calls are required. Viewer tests separately

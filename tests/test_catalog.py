@@ -11,6 +11,7 @@ import pytest
 
 from mceg.__main__ import main
 from mceg.catalog import explain_catalog
+from mceg.packaging import build_catalog
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -288,3 +289,56 @@ def test_catalog_json_is_identical_on_terminal_and_pipe(catalog, monkeypatch, ca
     assert output == redirected
     assert "\033[" not in output
     assert json.loads(output)["user_conditions"] == "not_evaluated"
+
+
+@pytest.fixture
+def catalog_build(catalog):
+    index, data = catalog
+    root = index.parent
+    manifest = root / "build.json"
+    sources = {item["path"]: item["path"] for model in data["models"]
+               for record in model["records"] for item in [record, *record["artifacts"]]}
+    material = root / "coefficients.json"
+    material.write_text('{"value": 1}\n')
+    spec = {"index": "index.json", "sources": sources,
+            "inputs": {material.name: hashlib.sha256(material.read_bytes()).hexdigest()}}
+    write_json(manifest, spec)
+    return root, manifest, spec
+
+
+def test_package_preserves_catalog_bytes_and_does_not_import_provider(catalog_build, tmp_path):
+    root, manifest, spec = catalog_build
+    (root / "__init__.py").write_text("raise RuntimeError('Do not execute provider')\n")
+    output = tmp_path / "output"
+    assert main(["package", str(manifest), "--root", str(root), "--output", str(output)]) == 0
+    for name in ["index.json", *spec["sources"]]:
+        assert (output / name).read_bytes() == (root / name).read_bytes()
+    assert not (output / "coefficients.json").exists()
+
+
+@pytest.mark.parametrize("name", ["study.yaml", "summary.json", "coefficients.json"])
+def test_package_rejects_changed_bytes_before_writing(catalog_build, tmp_path, name):
+    root, manifest, _ = catalog_build
+    path = root / name
+    path.write_bytes(path.read_bytes() + b"\n")
+    output = tmp_path / "output"
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        build_catalog(manifest, root=root, output=output)
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("change", ["missing", "extra", "escape", "symlink"])
+def test_package_requires_exact_local_file_mapping(catalog_build, tmp_path, change):
+    root, manifest, spec = catalog_build
+    if change == "missing":
+        del spec["sources"]["study.yaml"]
+    elif change == "extra":
+        spec["sources"]["extra.yaml"] = "study.yaml"
+    elif change == "escape":
+        spec["sources"]["study.yaml"] = "../study.yaml"
+    else:
+        (root / "linked.yaml").symlink_to(root / "study.yaml")
+        spec["sources"]["study.yaml"] = "linked.yaml"
+    write_json(manifest, spec)
+    with pytest.raises(ValueError):
+        build_catalog(manifest, root=root, output=tmp_path / "output")

@@ -433,3 +433,37 @@ For the ExoInventory adoption, run from its repository root:
 mceg check examples/subneptune_taxonomy/finite_melt/mceg/s1_adopted.yaml \
   --assessment refactor:reference-material-checks --root .
 ```
+
+### Resolve relocated historical source files
+
+Provider evidence tools can use `mceg.integrity.resolve_source` when a saved
+receipt refers to an earlier layout. Supply an explicit `SourceMap`; MCEG
+contains no provider-specific directory names or snapshot search rules:
+
+```python
+from pathlib import Path
+from mceg.integrity import SourceMap, resolve_source
+from mceg.validator import read_document
+
+root = Path("/path/to/provider")
+mapping = SourceMap.model_validate(read_document(root / "mceg/sources.json"))
+path = resolve_source(root, recorded_path, recorded_sha256, source_map=mapping)
+```
+
+The source-map data names file or directory relocations and retained snapshot
+roots. Paths inside each snapshot retain their original repository layout:
+
+```json
+{
+  "paths": {"old_reviews": "examples/comparisons"},
+  "snapshots": ["tests/data/validation/source_history/first/source"]
+}
+```
+
+The current path is checked first, then the most specific relocation, then the
+listed snapshots. A candidate is returned only when its complete SHA-256
+matches. Missing or modified bytes raise an error; external paths and symlinks
+are rejected. No source is executed or downloaded and no receipt is rewritten.
+Finding old bytes establishes historical file identity only. Ordinary
+`check --root` continues to check the selected current paths strictly; it does
+not automatically substitute a historical implementation.

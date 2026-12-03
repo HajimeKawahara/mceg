@@ -157,6 +157,7 @@ commands below from a provider checkout after installing MCEG.
 | Generate RST for repository documentation | `mceg docs --config mceg/docs.yaml` |
 | Export an installed provider's graph | `mceg graph --package exogibbs` |
 | Export one contract's graph | `mceg graph CONTRACT` |
+| Package an authored evidence catalog | `mceg package mceg/catalog.json --root . --output src/mypkg/data/mceg` |
 | Export a quantity–relation model graph | `mceg model CONTRACT --model ID --format mermaid` |
 | Export a calculation's graph | `mceg graph --case CASE` |
 | Validate one contract's structure | `mceg path/to/contract.yaml` |

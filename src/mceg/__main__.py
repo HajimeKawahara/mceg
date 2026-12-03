@@ -37,6 +37,9 @@ def main(argv: list[str] | None = None) -> int:
         if argv[0] == "build":
             from .build import main as command
             return command(argv[1:])
+        if argv[0] == "package":
+            from .packaging import main as command
+            return command(argv[1:])
         if argv[0] == "graph":
             from .graph import main as command
             return command(argv[1:])
@@ -64,6 +67,7 @@ def main(argv: list[str] | None = None) -> int:
             "  equations Export equation definitions as a TeX fragment.\n"
             "  model     Export a mathematical model as JSON, Mermaid or TeX.\n"
             "  build     Compose pinned mathematical models with explicit quantity maps.\n"
+            "  package   Copy a pinned provider catalog using a declarative manifest.\n"
             "  graph     Export recorded relationships as Graph JSON.\n"
             "  explain   Inspect gaps, evidence and concrete next steps.\n"
             "  migrate   Preserve a v0.1 contract in the v0.2 format.\n"

@@ -1,5 +1,41 @@
 # Inspect an installed model's evidence
 
+## Package a catalog without a provider script
+
+Maintain the catalog's descriptions and scoped selections as data.
+`mceg package` copies the exact files selected by an existing `index.json`:
+
+```bash
+mceg package mceg/catalog.json --root . --output src/mypkg/data/mceg
+```
+
+The build manifest identifies the index, maps each packaged artifact path to
+its provider-root source, and optionally pins additional model inputs:
+
+```json
+{
+  "index": "src/mypkg/data/mceg/index.json",
+  "sources": {
+    "contracts/model.yaml": "mceg/contracts/model.yaml",
+    "artifacts/receipt.json": "tests/data/review/receipt.json"
+  },
+  "inputs": {
+    "src/mypkg/data/coefficients.json": "<reviewed SHA-256>"
+  }
+}
+```
+
+Use actual SHA-256 values. Artifact hashes already live in the index; the
+mapping must cover exactly those artifacts. All pins are checked before any
+output is written. The index and artifacts are copied byte-for-byte, without
+importing the provider, updating hashes, choosing sources or inferring support.
+A changed input requires review of its evidence and declarations. Keep the
+packaged files committed so installation and execution need neither MCEG nor
+a generation step. This manifest is optional authoring data, not a new Contract
+schema or provider runtime dependency.
+
+## Inspect the packaged records
+
 A provider can distribute scientific records alongside its numerical package.
 Users can install MCEG only when they want to inspect those records. The provider
 does not need to import or depend on MCEG to supply JSON and YAML data.

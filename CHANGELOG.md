@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add `mceg package` to copy an authored catalog using an explicit source map
+  and reviewed input hashes, without a provider-side generator or imports.
+- Add explicit historical-source resolution with exact hashes and provider-owned
+  relocation/snapshot data. Current-implementation integrity checks stay strict.
+
 - Add experimental schema `"0.6"` with optional SymPy Equation definitions.
   A supplied symbolic definition is authoritative; LaTeX-only definitions keep
   their existing meaning and digests. Derive displayed LaTeX from the selected

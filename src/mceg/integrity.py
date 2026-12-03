@@ -4,6 +4,43 @@ import hashlib
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from pydantic import Field
+
+from .coverage import LocalPath, _local, _relative
+from .schema_v02 import Record
+
+
+class SourceMap(Record):
+    """Explicit relocations and retained snapshot roots for historical pins."""
+
+    paths: dict[LocalPath, LocalPath] = Field(default_factory=dict)
+    snapshots: list[LocalPath] = Field(default_factory=list)
+
+
+def resolve_source(root: Path, source: str, expected: str, *,
+                   source_map: SourceMap | None = None) -> Path:
+    """Find exact recorded bytes, without changing the source or its pin.
+
+    Relocations may name a file or directory prefix. Snapshot roots contain
+    original repository-relative paths. Both are explicit provider data;
+    there is no package-specific search, network lookup, or code execution.
+    Use this for historical evidence, not to certify the current implementation.
+    """
+    root = Path(root).resolve()
+    source = _relative(source)
+    candidates = [source]
+    if source_map is not None:
+        for old, new in sorted(source_map.paths.items(), key=lambda item: -len(item[0])):
+            if source == old or source.startswith(old + "/"):
+                candidates.append(new + source[len(old):])
+                break
+        candidates.extend(f"{snapshot}/{source}" for snapshot in source_map.snapshots)
+    for candidate in candidates:
+        path = _local(root, candidate)
+        if path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == expected:
+            return path
+    raise ValueError(f"No source matches the recorded SHA-256: {source}")
+
 
 def resolve_root(root, assessment_id):
     if root is None:

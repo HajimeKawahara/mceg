@@ -13,6 +13,7 @@ import textwrap
 import yaml
 
 from .coverage import Binding, Inventory, _in_scope, _local, _symbols
+from .layout import record_directory
 from .schema_v02 import ContractV02
 from .validator import read_document
 
@@ -169,6 +170,9 @@ def initialize(root: str | Path, model_id: str, source: str, symbol: str, *,
         raise ValueError("Model ID must start with a letter/digit and use letters, digits, '.', '_' or '-'")
     binding = Binding(path=source, symbol=symbol, settings=settings or {})
     path = _local(root, binding.path)
+    records = record_directory(path)
+    if records is not None and path.is_relative_to(records):
+        raise ValueError("--source must be outside mceg/: keep implementation in provider source directories")
     if path.suffix != ".py" or binding.symbol not in _symbols(path.read_bytes(), binding.path):
         raise ValueError(f"No local Python definition {symbol!r} in {source!r}")
     contract_relative = f"mceg/contracts/{model_id}.yaml"

@@ -6,6 +6,12 @@ theme, CI and HTML publication. Source generation needs only MCEG's core
 requirements; it does not import Sphinx or scientific providers, run numerical
 calculations, retrieve papers or create assessments.
 
+For providers, the steps below define an optional MCEG documentation target.
+Keep ordinary scientific/API documentation buildable without MCEG or its records.
+Scope generated MCEG toctree entries and static assets to that optional target
+so their absence does not break the ordinary build. See the
+[separability workflow](initialization.md#verify-separability).
+
 For programmatic access to the same recorded relationships, use the
 [Graph JSON API](graph.md). The documentation renderer adds presentation labels
 and links to the shared graph construction.
@@ -71,7 +77,7 @@ Include the generated catalog and, if configured, cases in the existing toctree:
    mceg/_generated/cases
 ```
 
-The repository's update script runs generation before Sphinx:
+The optional MCEG documentation target runs generation before Sphinx:
 
 ```bash
 python -m mceg docs --config mceg/docs.yaml

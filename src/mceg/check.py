@@ -22,6 +22,7 @@ from .integrity import file_integrity, resolve_root
 from .equation_checks import equation_checks
 from .decisions import decision_basis_checks, decision_records, select_decisions
 from .handling import assessment_handling, handling_check
+from .layout import check_layout
 from ._display import (add_language_argument, check_message, detail, language_command,
                        translate, wrap)
 
@@ -273,7 +274,7 @@ def display(report, verbose, plain=False, lang="en"):
               f"{context.get('backend', '?')}/{context.get('dtype', '?')}, "
               f"epsilon={context.get('epsilon_crit', '?')}")
         write(t("  Context describes the requested target; the installed numerical environment is not inspected."))
-    for contract in report["contracts"]:
+    for contract in [*report.get("layout", []), *report["contracts"]]:
         path = Path(contract["path"])
         try:
             label = str(path.relative_to(Path.cwd()))
@@ -305,7 +306,7 @@ def display(report, verbose, plain=False, lang="en"):
             if verbose or check["status"] == "FAIL":
                 for item in check["details"]:
                     write("          " + detail(item, lang), indent="          ")
-        if verbose and contract["declarations"]:
+        if verbose and contract.get("declarations"):
             write(t("  Recorded v0.1 declarations (not reassessed by structure/source checks):"))
             for claim in contract["declarations"]:
                 write(f"    {claim['id']}: {claim['status']} [{claim['kind']}]")
@@ -390,7 +391,9 @@ def main(argv=None):
             raise ValueError("--require-handling requires --assessment ID")
         root = resolve_root(args.root, args.assessment)
         context = requested_context(args)
-        paths = discover(args.paths or [Path.cwd()])
+        inputs = args.paths or [Path.cwd()]
+        paths = discover(inputs)
+        layout = check_layout([*inputs, *paths, *([root] if root is not None else [])])
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     selected = [p for p in paths if args.k.casefold() in str(p).casefold()]
@@ -408,10 +411,11 @@ def main(argv=None):
         parser.error("Requested Decision ID/revision not found in the selected contracts")
     if context_options(args) and any(c.get("schema_version") in {"0.2", "0.3", "0.4", "0.5", "0.6"} for c in contracts):
         parser.error("For v0.2+ contexts, use mceg assess CONTRACT --context FILE --subject ID --output NEW_FILE")
-    counts = Counter(check["status"] for entry in contracts for check in entry["checks"])
+    counts = Counter(check["status"] for entry in [*layout, *contracts] for check in entry["checks"])
     curated_context = any(c["model"] == "exogibbs.curated_gas.v1" and c.get("schema_version") == "0.1"
                           for c in contracts)
     report = {"format": "mceg_check_report_v1", "collected": len(paths), "contracts": contracts,
+              "layout": layout,
               "context": context if curated_context else None,
               "context_source": (str(args.context) if args.context else "archived example defaults with CLI overrides")
                                 if curated_context else None,
@@ -429,4 +433,4 @@ def main(argv=None):
         display(report, args.verbose, args.plain, args.lang)
         if not selected:
             print(translate("No contracts selected. Use a contract file or a directory containing YAML contracts.", args.lang))
-    return 5 if not selected else 1 if counts["FAIL"] else 0
+    return 1 if counts["FAIL"] else 5 if not selected else 0

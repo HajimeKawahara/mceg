@@ -94,6 +94,18 @@ def test_selection_checks_current_subject_and_transitive_artifacts(pinned, capsy
     assert json.loads(capsys.readouterr().out)["summary"]["FAIL"] == 2
 
 
+def test_explicit_provider_root_checks_layout_for_an_external_contract(pinned, capsys):
+    path, root = pinned
+    (root / "mceg").mkdir()
+    (root / "mceg/reproduce.py").write_text("raise RuntimeError('Do not execute')\n")
+    assert main(["check", str(path), "--assessment", "current-review",
+                 "--root", str(root), "--json"]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["summary"] == {"PASS": 5, "FAIL": 1, "UNKNOWN": 0}
+    assert report["layout"][0]["checks"][0]["details"] == ["reproduce.py"]
+    assert report["contracts"][0]["assessments"][0]["status"] == "supported"
+
+
 @pytest.mark.parametrize("source,check", [("model.py", "selected_files"), ("result.json", "artifact_hashes"),
                                          ("reference.dat", "artifact_hashes")])
 @pytest.mark.parametrize("change", ["changed", "missing", "directory"])

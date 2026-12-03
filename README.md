@@ -202,6 +202,15 @@ Work in the scientific package's source checkout (the **provider**), with the
 [MCEG environment](#install) active. Keep MCEG as an optional authoring tool,
 outside the provider's runtime dependencies. Start with one model.
 
+Keep `mceg/` for declarative records, documentation and evidence data. Put
+implementation, generators and tests in the provider's source, `tools/` and
+test directories. `mceg check` rejects Python files in the record directory;
+see the [layout policy](docs/en/initialization.md#record-directory-layout).
+Scientific execution, numerical-data regeneration and ordinary development must
+remain possible with MCEG and its records removed. Reading records must not
+require executing the scientific provider. These [separability requirements](docs/en/design_questions.md#separability-of-providers-and-records)
+need checks beyond file placement.
+
 ### With an LLM
 
 Give a coding assistant access to both checkouts and replace the placeholders:
@@ -215,6 +224,12 @@ Document model conventions and evidence from inspected sources; record only
 tests actually run. Keep missing support unknown and list concrete follow-ups.
 Expand source_roots to the intended package scope and keep review_pending true
 until human review. Preserve numerical behavior and keep MCEG optional.
+Keep Python source, generators, tests and source snapshots outside mceg/.
+Reuse native MCEG commands; do not save temporary authoring code or duplicate
+authoring definitions in a new Python registry. Preserve intentionally independent
+numerical reference implementations. Keep generators and all their scientific
+inputs provider-owned. Separate optional MCEG checks from ordinary scientific
+tests, builds and documentation. Verify the removal workflow in initialization.md.
 Run mceg check, mceg explain and mceg coverage . from the provider root.
 Summarize changed files, checks, remaining gaps and required human review.
 ```

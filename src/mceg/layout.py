@@ -23,7 +23,8 @@ def record_directory(path):
         child = parent / "mceg"
         if child.is_dir() or child.is_symlink():
             return child
-        if (parent / "src/mceg").is_dir():
+        # Exempt a library checkout, not a source snapshot inside model records.
+        if (parent / ".git").exists() and (parent / "src/mceg").is_dir():
             return None
         return parent
     return None

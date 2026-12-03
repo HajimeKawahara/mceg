@@ -24,9 +24,10 @@ def provider(tmp_path):
 
 
 @pytest.mark.parametrize("target", [".", "mceg", "mceg/contracts", "mceg/contracts/ideal.yaml"])
-def test_check_rejects_source_outside_contract_discovery(provider, capsys, target):
-    script = provider / "mceg/reviews/reproduce.py"
-    script.parent.mkdir()
+@pytest.mark.parametrize("source", ["reviews/reproduce.py", "src/mceg/model.py"])
+def test_check_rejects_source_outside_contract_discovery(provider, capsys, target, source):
+    script = provider / "mceg" / source
+    script.parent.mkdir(parents=True)
     original = b"raise RuntimeError('This file must never be executed')\n"
     script.write_bytes(original)
     contract = provider / "mceg/contracts/ideal.yaml"
@@ -36,7 +37,7 @@ def test_check_rejects_source_outside_contract_discovery(provider, capsys, targe
     assert len(report["layout"]) == 1
     check = report["layout"][0]["checks"][0]
     assert check["name"] == "metadata_layout" and check["status"] == "FAIL"
-    assert check["details"] == ["reviews/reproduce.py"]
+    assert check["details"] == [source]
     assert report["summary"]["FAIL"] == 1
     assert report["contracts"][0]["checks"][0]["status"] == "PASS"
     assert script.read_bytes() == original and contract.read_bytes() == contract_bytes
@@ -86,6 +87,8 @@ def test_mceg_library_and_unrelated_sibling_are_not_metadata(tmp_path):
     source = repository / "src/mceg"
     source.mkdir(parents=True)
     (source / "__init__.py").write_text("")
+    (repository / "pyproject.toml").write_text('[project]\nname = "mceg"\n')
+    (repository / ".git").mkdir()
     assert check_layout([repository, source]) == []
     records = repository / "mceg"
     records.mkdir()
@@ -139,7 +142,8 @@ def test_symlinks_fail_without_traversing_targets(tmp_path, name):
     assert "Cannot inspect symlink" in report[0]["checks"][0]["details"][0]
 
 
-@pytest.mark.parametrize("source", ["mceg/model.py", "mceg/evidence/src/mceg/model.py",
+@pytest.mark.parametrize("source", ["mceg/model.py", "mceg/src/mceg/model.py",
+                                    "mceg/evidence/src/mceg/model.py",
                                     "mceg/reviews/tools/mceg/model.py"])
 def test_init_rejects_metadata_source_before_writing_records(tmp_path, source):
     script = tmp_path / source
@@ -158,3 +162,18 @@ def test_init_accepts_source_and_tool_namespaces(tmp_path, source):
     script.parent.mkdir(parents=True)
     script.write_text("def model():\n    return 1\n")
     assert initialize(tmp_path, "pkg.model", source, "model").is_file()
+
+
+def test_init_uses_explicit_provider_root_even_for_a_nested_checkout(tmp_path, capsys):
+    records = tmp_path / "mceg"
+    source = records / "src/mceg/model.py"
+    source.parent.mkdir(parents=True)
+    source.write_text("def model():\n    return 1\n")
+    (records / ".git").mkdir()
+    with pytest.raises(SystemExit) as error:
+        main(["init", "pkg.model", "--root", str(tmp_path),
+              "--source", "mceg/src/mceg/model.py", "--symbol", "model"])
+    assert error.value.code == 2
+    assert "--source must be outside mceg/" in capsys.readouterr().err
+    assert not (records / "contracts").exists()
+    assert not (records / "models.yaml").exists()

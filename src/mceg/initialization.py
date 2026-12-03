@@ -171,7 +171,8 @@ def initialize(root: str | Path, model_id: str, source: str, symbol: str, *,
     binding = Binding(path=source, symbol=symbol, settings=settings or {})
     path = _local(root, binding.path)
     records = record_directory(path)
-    if records is not None and path.is_relative_to(records):
+    if path.is_relative_to(root / "mceg") or (
+            records is not None and path.is_relative_to(records)):
         raise ValueError("--source must be outside mceg/: keep implementation in provider source directories")
     if path.suffix != ".py" or binding.symbol not in _symbols(path.read_bytes(), binding.path):
         raise ValueError(f"No local Python definition {symbol!r} in {source!r}")

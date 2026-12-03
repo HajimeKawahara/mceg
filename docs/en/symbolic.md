@@ -50,6 +50,8 @@ field; do not edit that generated field independently. Meanings, units,
 assumptions and any LaTeX-only equations may still be maintained in the contract.
 The worked example below uses this optional workflow. It is not a required
 architecture for libraries or numerical providers using MCEG.
+Keep any retained authoring script outside the provider's `mceg/` directory,
+for example in `tools/`; see the [layout policy](initialization.md#record-directory-layout).
 
 Both workflows require review of definition revisions and evidence when the
 recorded expression or its meaning changes. Changing the editing workflow alone

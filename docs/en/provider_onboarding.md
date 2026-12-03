@@ -195,6 +195,9 @@ Add a small provider-side consistency check if the repository tracks evidence
 snapshots. The survey uses `tests/unittests/mceg_model_survey_test.py`, requiring
 only the standard library to check hashes and receipt/JUnit agreement. General
 YAML validation remains in the optional MCEG environment.
+Keep these tests and any review runners outside `mceg/`; it holds records and
+evidence data. Run `mceg check .` in the optional CI environment to enforce the
+[record directory layout](initialization.md#record-directory-layout).
 
 ## 7. Review and update without rewriting history
 

@@ -116,6 +116,8 @@ copied scientific contracts remain authoritative about their scope and evidence.
 
 Maintain one source of scientific records. Generate the distribution's copies
 and index from reviewed repository records, including numerical synopsis values
-from pinned summaries. A new evidence snapshot can describe unchanged model
+from pinned summaries. Keep any catalog builder in the provider's `tools/`
+directory, outside the repository and packaged `mceg/` record directories.
+A new evidence snapshot can describe unchanged model
 data. Preserve its version/hash and historical assessments instead of changing
 the model or granting new support merely to refresh the report.

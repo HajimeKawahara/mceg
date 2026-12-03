@@ -81,6 +81,31 @@ The existing `mceg FILE.yaml` and `mceg --trace ID FILE.yaml` commands retain th
 v0.1 behavior. If a file literally named `check` exists in the current directory,
 `mceg check` retains its original meaning of validating that file.
 
+### Record directory layout
+
+`check` also scans the conventional `mceg/` directory beneath a supplied
+provider directory (including `--root`), or containing an input/discovered contract. Nested study
+directories are supported; overlapping inputs scan each record directory once.
+The library's `src/mceg/` is not a record directory. Custom directories without
+the `mceg/` convention are outside this check.
+
+The `metadata_layout` check fails on `.py`, `.pyi` and `.pyw` files (case
+insensitive), including hidden, untracked and archived source files. It skips
+`__pycache__` and does not inspect bytecode or unpack archives. Symlinks and
+unreadable directories fail inspection; linked directories are not traversed.
+Files are never imported, executed, moved or rewritten. Follow the
+[layout policy](initialization.md#record-directory-layout) to relocate necessary
+tools and preserve historical evidence.
+
+JSON reports these directory checks in `layout`, separately from `contracts`,
+and includes them in `summary`. Contract selectors (`-k`, `--assessment` and
+`--decision`) do not hide layout failures. A layout failure exits **1** even
+when no contract matches. `mceg FILE.yaml` and the `check_contract` Python API
+remain document-only checks; use the `check` CLI in provider CI for layout
+enforcement. This does not establish model coverage or scientific support.
+
+### Assessment selection
+
 For v0.2, select the Assessment being reviewed explicitly:
 
 ```bash
@@ -196,7 +221,7 @@ the command does not select among those archives or launch a new run.
 | `0` | At least one contract selected, with no failed check; `UNKNOWN` may remain |
 | `1` | At least one check failed |
 | `2` | Invalid command arguments, context, or discovery path |
-| `5` | No contracts selected |
+| `5` | No contracts selected and no layout failure |
 
 `UNKNOWN` is a visible review or coverage gap, not a failed scientific claim.
 The command and JSON check report are experimental conveniences; they do not

@@ -38,6 +38,11 @@ Create a v0.2 draft in mceg/contracts/ and its mapping in mceg/models.yaml;
 preserve existing work and keep changes minimal, with no numerical behavior
 changes or runtime MCEG dependency.
 
+Keep mceg/ declarative: records, documentation and evidence data only. Keep
+implementation, generators, tests and source snapshots outside it. Reuse native
+MCEG commands and existing provider tests; temporary editing code need not be
+saved. Do not introduce a parallel Python formula registry.
+
 Replace TODO fields only with reviewed information. Record source locations and
 actual inspection/comparison status. Run relevant existing tests in the provider's
 test environment and retain commands, environment, revision, outcomes and hashes
@@ -83,6 +88,7 @@ letters, digits, `.`, `_` and `-`. The ID also names the contract file.
 `--source` must name a local `.py` file. `--symbol` names its actual definition,
 such as `gibbs_j`, `Host` or `Host.response`; use the defining module for a
 re-exported API. Symlinks and paths escaping the provider root are rejected.
+Sources inside the provider's `mceg/` record directory are also rejected.
 Additional implementation/data bindings can be added during review.
 
 ### Initial records
@@ -184,6 +190,34 @@ failed inventory update removes the newly created contract.
 `init` exits **0** when it creates the draft, and **2** for input or write errors.
 The separate coverage result describes remaining work. Run `mceg init -h` for
 the complete CLI options.
+
+## Record directory layout
+
+The provider's `mceg/` directory is for declarative model records, documentation
+and evidence data. Python source belongs outside it, including catalog builders,
+symbolic authoring scripts, review runners, tests and archived source snapshots.
+Use the provider's existing source, `tools/`, test or evidence-archive directories
+and reference those paths from the records. A nested study can use the same
+separation beside its own `mceg/` directory. The MCEG library's `src/mceg/` is
+implementation code and is outside this rule.
+
+Reuse MCEG's loaders, symbolic codec, checks and exporters. The serialized
+Equation is sufficient for inspection; a separate Python formula registry or
+generator is not required. Keep a provider-specific tool only when it performs
+necessary work not already supplied by native commands or existing tests, and
+document its purpose outside `mceg/`.
+
+`mceg check` enforces the Python placement rule as a separate `metadata_layout`
+check. It does not judge whether a script is scientifically useful. Contract
+schemas continue to describe source paths and evidence; validating a YAML
+document alone does not validate the surrounding directory. Earlier releases
+only discovered contract files and did not reject adjacent Python source.
+
+When migrating existing code, review callers, CI commands, current bindings and
+selected-file pins. Keep historical receipts immutable and preserve any pinned
+source bytes in an archive outside `mceg/` or at their recorded revision;
+document relocated archive paths. Moving code is not a new execution or a new
+scientific assessment. The checker never moves files or refreshes hashes.
 
 ## Optional distribution and documentation
 

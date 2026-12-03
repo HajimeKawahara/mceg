@@ -12,14 +12,14 @@ def record_directory(path):
     path = Path(os.path.abspath(path))
     directory = path if path.is_dir() else path.parent
     child = directory / "mceg"
-    if child.is_dir() or child.is_symlink():
+    if directory.name not in {"src", "tools"} and (child.is_dir() or child.is_symlink()):
         return child
     for parent in (directory, *directory.parents):
         if parent.name != "mceg":
             continue
-        # src/mceg is the library implementation, not provider metadata.
-        if parent.parent.name == "src":
-            return None
+        # These are code namespaces; an enclosing record directory still applies.
+        if parent.parent.name in {"src", "tools"}:
+            continue
         child = parent / "mceg"
         if child.is_dir() or child.is_symlink():
             return child
@@ -54,8 +54,8 @@ def check_layout(paths):
             "name": "metadata_layout", "status": "FAIL" if issues else "PASS",
             "message": (
                 "Keep Python source outside mceg/: use provider src/, tools/ or tests/; "
-                "review references and pins when moving files. Symlinks cannot be inspected."
-                if issues else "MCEG record directory contains no Python source files"
+                "review their inputs, callers and pins. Symlinks cannot be inspected."
+                if issues else "No Python source in the record directory; dependency separation is not checked"
             ),
             "details": sorted(issues),
         }]})

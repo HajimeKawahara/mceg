@@ -41,7 +41,11 @@ changes or runtime MCEG dependency.
 Keep mceg/ declarative: records, documentation and evidence data only. Keep
 implementation, generators, tests and source snapshots outside it. Reuse native
 MCEG commands and existing provider tests; temporary editing code need not be
-saved. Do not introduce a parallel Python formula registry.
+saved. Avoid redundant authoring copies; preserve independent numerical reference
+implementations. Scientific generators and all their inputs belong to the provider.
+Keep MCEG-specific checks and documentation in explicit optional targets.
+Verify scientific execution and development in a disposable copy without MCEG
+or its record directories, following the separability workflow below.
 
 Replace TODO fields only with reviewed information. Record source locations and
 actual inspection/comparison status. Run relevant existing tests in the provider's
@@ -199,25 +203,69 @@ symbolic authoring scripts, review runners, tests and archived source snapshots.
 Use the provider's existing source, `tools/`, test or evidence-archive directories
 and reference those paths from the records. A nested study can use the same
 separation beside its own `mceg/` directory. The MCEG library's `src/mceg/` is
-implementation code and is outside this rule.
+implementation code and is outside this rule. `tools/mceg/` may hold optional
+record-authoring tools; its name does not make it a record directory.
+
+| Responsibility | Example owner/location |
+| --- | --- |
+| Scientific implementation and numerical data | Provider `src/` and data directories |
+| Numerical-data generators, their inputs and operational selections | Provider `tools/curation/` and scientific data directories |
+| Comparisons and independent reference implementations | Research examples or `tests/reference/` |
+| Optional record/catalog generation and record checks | `tools/mceg/` and a separately selected test suite |
+| Models, assumptions, judgments and evidence references | The record `mceg/` directory |
 
 Reuse MCEG's loaders, symbolic codec, checks and exporters. The serialized
 Equation is sufficient for inspection; a separate Python formula registry or
 generator is not required. Keep a provider-specific tool only when it performs
 necessary work not already supplied by native commands or existing tests, and
-document its purpose outside `mceg/`.
+document its purpose outside `mceg/`. Independently implemented reference
+formulas can detect shared errors; do not merge them into the implementation
+under test merely to remove duplication. Mathematical model composition with
+`mceg build` describes definitions and mappings; it does not own the provider's
+numerical-data generation or scientific execution workflow.
 
 `mceg check` enforces the Python placement rule as a separate `metadata_layout`
-check. It does not judge whether a script is scientifically useful. Contract
+check. It does not judge whether a script is scientifically useful or prove
+dependency separation. A relocated generator can still read `mceg/selection.json`
+and pass the layout check while failing when records are removed. Contract
 schemas continue to describe source paths and evidence; validating a YAML
 document alone does not validate the surrounding directory. Earlier releases
 only discovered contract files and did not reject adjacent Python source.
 
-When migrating existing code, review callers, CI commands, current bindings and
+When migrating existing code, move mutually dependent tools and their required
+scientific inputs together; review callers, CI commands, current bindings and
 selected-file pins. Keep historical receipts immutable and preserve any pinned
 source bytes in an archive outside `mceg/` or at their recorded revision;
 document relocated archive paths. Moving code is not a new execution or a new
 scientific assessment. The checker never moves files or refreshes hashes.
+
+### Verify separability
+
+Use a disposable copy or separate checkout; keep the active worktree and original
+evidence intact. Record the exact revision, commands, environment, scope and
+outcomes for each check. The [three separation requirements](design_questions.md#separability-of-providers-and-records)
+need different environments:
+
+1. In a provider-only environment with MCEG uninstalled, remove the record
+   directories from the disposable copy, including nested study records and
+   bundled MCEG catalogs. Run a representative scientific calculation,
+   numerical-data regeneration from its retained inputs, ordinary scientific
+   tests, package build and ordinary documentation build. Use the copy's source
+   and data; avoid an editable install or `PYTHONPATH` pointing to the original
+   checkout. Import blocking alone cannot substitute for removing the records.
+2. Keep generator correctness and independent numerical comparisons in the
+   ordinary scientific suite. Run contract, receipt-link and catalog checks in
+   explicitly selected optional suites; split mixed tests by responsibility.
+   Moving or excluding a scientific test just to obtain a pass loses coverage.
+3. In a separate MCEG environment without the scientific provider installed,
+   load and inspect copied records. Explicitly requested source/hash checks can
+   inspect files without importing provider code. Execute numerical verifiers
+   separately in their declared environments.
+
+The provider owns these commands and acceptance criteria. Report checks not run
+as unverified. MCEG's layout scan does not run this workflow or certify the
+provider's independence. Existing source snapshots remain evidence; see the
+[source-retention policy](analysis_records.md#storage-and-revisions).
 
 ## Optional distribution and documentation
 

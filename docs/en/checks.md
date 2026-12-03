@@ -84,10 +84,12 @@ v0.1 behavior. If a file literally named `check` exists in the current directory
 ### Record directory layout
 
 `check` also scans the conventional `mceg/` directory beneath a supplied
-provider directory (including `--root`), or containing an input/discovered contract. Nested study
-directories are supported; overlapping inputs scan each record directory once.
-The library's `src/mceg/` is not a record directory. Custom directories without
-the `mceg/` convention are outside this check.
+provider directory (including `--root`), or containing an input/discovered
+contract. Nested study directories are supported; overlapping inputs scan each
+record directory once. The library's `src/mceg/` and optional `tools/mceg/`
+tooling are outside the record area. Code nested inside an actual record
+directory is still checked, including snapshots with those path names.
+Custom record directories without the `mceg/` convention are outside this check.
 
 The `metadata_layout` check fails on `.py`, `.pyi` and `.pyw` files (case
 insensitive), including hidden, untracked and archived source files. It skips
@@ -102,7 +104,11 @@ and includes them in `summary`. Contract selectors (`-k`, `--assessment` and
 `--decision`) do not hide layout failures. A layout failure exits **1** even
 when no contract matches. `mceg FILE.yaml` and the `check_contract` Python API
 remain document-only checks; use the `check` CLI in provider CI for layout
-enforcement. This does not establish model coverage or scientific support.
+enforcement. A layout PASS only describes Python placement. It does not trace
+imports, `runpy`, file reads or generator inputs, and cannot establish execution
+or development independence. Follow the [removal workflow](initialization.md#verify-separability)
+to verify those requirements. Model coverage and scientific support also remain
+separate checks.
 
 ### Assessment selection
 

@@ -52,6 +52,9 @@ The worked example below uses this optional workflow. It is not a required
 architecture for libraries or numerical providers using MCEG.
 Keep any retained authoring script outside the provider's `mceg/` directory,
 for example in `tools/`; see the [layout policy](initialization.md#record-directory-layout).
+An independent numerical reference implementation has a different verification
+role from an authoring copy. Preserve that independence when relocating code;
+sharing the implementation under test can conceal a common error.
 
 Both workflows require review of definition revisions and evidence when the
 recorded expression or its meaning changes. Changing the editing workflow alone

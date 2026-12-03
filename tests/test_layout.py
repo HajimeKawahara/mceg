@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 import shutil
+import subprocess
+import sys
 
 import pytest
 
@@ -95,6 +97,36 @@ def test_mceg_library_and_unrelated_sibling_are_not_metadata(tmp_path):
     assert check_layout([unrelated]) == []
 
 
+def test_mceg_tool_namespace_is_outside_the_record_directory(provider):
+    tools = provider / "tools/mceg"
+    tools.mkdir(parents=True)
+    (tools / "build_catalog.py").write_text("raise RuntimeError('Do not execute')\n")
+    report = check_layout([provider, tools, tools.parent, tools / "build_catalog.py"])
+    assert len(report) == 1 and report[0]["path"] == str(provider / "mceg")
+    assert report[0]["checks"][0]["status"] == "PASS"
+
+
+def test_layout_pass_does_not_certify_data_regeneration_independence(provider, tmp_path, capsys):
+    (provider / "mceg/selection.json").write_text('{"coefficient": 2}\n')
+    builder = provider / "tools/rebuild.py"
+    builder.parent.mkdir()
+    builder.write_text(
+        "from pathlib import Path\n"
+        "import json\n"
+        "root = Path(__file__).resolve().parents[1]\n"
+        "print(json.loads((root / 'mceg/selection.json').read_text())['coefficient'])\n"
+    )
+    assert main(["check", str(provider), "--json"]) == 0
+    check = json.loads(capsys.readouterr().out)["layout"][0]["checks"][0]
+    assert check["status"] == "PASS"
+    assert "dependency separation is not checked" in check["message"]
+    assert subprocess.run([sys.executable, str(builder)], capture_output=True, text=True,
+                          check=True).stdout.strip() == "2"
+    (provider / "mceg").rename(tmp_path / "detached_records")
+    result = subprocess.run([sys.executable, str(builder)], capture_output=True, text=True)
+    assert result.returncode != 0 and "FileNotFoundError" in result.stderr
+
+
 @pytest.mark.parametrize("name", ["mceg", "mceg/evidence", "mceg/linked.py"])
 def test_symlinks_fail_without_traversing_targets(tmp_path, name):
     root = tmp_path / "provider"
@@ -107,12 +139,22 @@ def test_symlinks_fail_without_traversing_targets(tmp_path, name):
     assert "Cannot inspect symlink" in report[0]["checks"][0]["details"][0]
 
 
-def test_init_rejects_metadata_source_before_writing_records(tmp_path):
-    script = tmp_path / "mceg/model.py"
-    script.parent.mkdir()
+@pytest.mark.parametrize("source", ["mceg/model.py", "mceg/evidence/src/mceg/model.py",
+                                    "mceg/reviews/tools/mceg/model.py"])
+def test_init_rejects_metadata_source_before_writing_records(tmp_path, source):
+    script = tmp_path / source
+    script.parent.mkdir(parents=True)
     original = "def model():\n    return 1\n"
     script.write_text(original)
     with pytest.raises(ValueError, match="--source must be outside mceg/"):
-        initialize(tmp_path, "pkg.model", "mceg/model.py", "model")
+        initialize(tmp_path, "pkg.model", source, "model")
     assert list(script.parent.iterdir()) == [script]
     assert script.read_text() == original
+
+
+@pytest.mark.parametrize("source", ["src/mceg/model.py", "tools/mceg/model.py"])
+def test_init_accepts_source_and_tool_namespaces(tmp_path, source):
+    script = tmp_path / source
+    script.parent.mkdir(parents=True)
+    script.write_text("def model():\n    return 1\n")
+    assert initialize(tmp_path, "pkg.model", source, "model").is_file()

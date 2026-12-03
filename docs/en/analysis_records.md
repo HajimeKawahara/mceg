@@ -165,6 +165,23 @@ and hashes recorded in the contract. A hash identifies bytes; it does not
 store them. Follow the repository's artifact policy rather than embedding
 large execution outputs in MCEG YAML.
 
+Retain source independently of the record directory:
+
+- For committed source, record repository, commit, path and hash, and ensure
+  that revision remains retrievable. Restore it into a separate checkout when
+  inspecting historical files.
+- For runs using uncommitted changes, retain the base commit, patch and required
+  untracked files in a recoverable execution archive outside `mceg/`.
+- For a complete execution snapshot, retain source, inputs and environment
+  information in the designated archive and reference its location and hashes.
+
+`check --root` hashes the files supplied under that root; it does not retrieve
+Git revisions or reconstruct a working tree. Preserve existing source copies
+and receipts during migration, documenting relocated archive paths separately.
+Never rewrite an old receipt's hashes to match today's files. An old PASS
+remains evidence for its recorded implementation, not an automatic endorsement
+of a changed implementation.
+
 Revise prose when the explanation changes. Create a new Claim revision when
 the proposition or its scope changes, and a distinct execution record when a
 new calculation is performed. Retain previous source and result identities.

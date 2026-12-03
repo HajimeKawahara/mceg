@@ -20,6 +20,31 @@ absolute enthalpy, or entropy. These capabilities must not be conflated.
 - Prefer the smallest useful structure. Defer databases, inference engines, and provider execution in the core.
 - Treat v0.1 as an experiment that can change when real descriptions expose shortcomings.
 
+### Separability of providers and records
+
+MCEG is an optional record and inspection layer. Its separation from a provider
+has three distinct requirements:
+
+| Requirement | What must remain possible |
+| --- | --- |
+| Scientific execution | Install and run the provider without the MCEG package or its record directories. |
+| Scientific development | Maintain scientific code, regenerate numerical data and run ordinary scientific tests, package builds and documentation without MCEG or its records. Generators, inputs and operational selections belong to the provider. |
+| Record inspection | Read models, assumptions, domains and saved evidence without installing or executing the scientific provider. Explicit numerical verification is a separate operation. |
+
+Records refer to provider implementations and saved evidence. Scientific
+execution and regeneration must not depend on those records. A generator may
+produce both numerical data and optional MCEG records; the scientific output
+must remain reproducible with the record-writing step disabled. MCEG-specific
+catalog generation, record tests and documentation belong to explicit optional
+targets. The [provider workflow](initialization.md#verify-separability) describes
+checking these boundaries in a disposable copy.
+
+Python authoring tools and independent numerical reference implementations can
+be useful. The [directory policy](initialization.md#record-directory-layout)
+keeps them outside the record area; file placement alone does not establish any
+of the three requirements. Blocking `import mceg` also misses file reads,
+`runpy` and indirect dependencies on record-owned data.
+
 ## What is straightforward, and what is difficult?
 
 Source symbols, revisions, formulas, input conventions, test identifiers, and

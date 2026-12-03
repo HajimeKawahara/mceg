@@ -7,6 +7,9 @@
   of contract selection. `mceg init` rejects sources in the record directory.
   Document tool placement and migration without rewriting historical evidence;
   contract schemas and document-only validation remain unchanged.
+  Define separation of scientific execution, development and record inspection;
+  layout success does not certify those dependencies. Keep `tools/mceg/` usable
+  for optional tooling outside the record area.
 
 - Add experimental schema `"0.6"` with optional SymPy Equation definitions.
   A supplied symbolic definition is authoritative; LaTeX-only definitions keep

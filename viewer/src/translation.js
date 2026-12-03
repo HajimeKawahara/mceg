@@ -31,3 +31,14 @@ export async function translateLocally(text, api = globalThis.Translator, progre
   try { progress('translate'); return await translator.translate(text); }
   finally { translator.destroy?.(); }
 }
+
+export function restoreAITranslation(response, prepared) {
+  if (response.complete === false) throw new Error('translation_incomplete');
+  if (typeof response.answer !== 'string' || !response.answer.trim()) throw new Error('provider_invalid_response');
+  // Reject active markup instead of presenting it as a translation. Rendering
+  // still uses React escaping / Narrative's no-HTML policy as the trust boundary.
+  if (/<\/?(?:script|iframe|img|object|embed|svg|style|link|meta|form)\b/i.test(response.answer)) {
+    throw new Error('translation_unsafe');
+  }
+  return prepared.restore(response.answer);
+}

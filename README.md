@@ -15,6 +15,9 @@ conversation must be able to follow the evidence and resume an investigation;
 humans must also be able to inspect the evidence and model contracts themselves.
 [MCEG Viewer](https://github.com/HajimeKawahara/mceg/blob/main/viewer/README.md) provides a small bilingual interface for that
 inspection. It consumes exported Graph JSON; MCEG itself does not depend on it.
+An optional [local AI Gateway](ai-gateway/README.md) adds questions about selected
+models in the Viewer. AI interpretations remain separate from recorded evidence
+and scientific verification; ordinary standalone HTML viewing requires no API key.
 
 ## Main record types
 

@@ -72,7 +72,7 @@ function Composition({ structure, explore, overview, t }) {
 function AddedRelationCard({ part, select, t, lang }) {
   const text = part.node.record.role || part.node.label;
   return <><span className="part-kind">{t.addedRelations}</span>
-    <Translation text={text} lang={lang}><strong>{text}</strong></Translation>
+    <Translation text={text} lang={lang} nodeId={part.node.id}><strong>{text}</strong></Translation>
     <button className="added-relation-open" onClick={() => select(part.node.id)}>{part.node.label} ↗</button>
   </>;
 }
@@ -87,7 +87,7 @@ function ComponentCard({ part, index, explore, t, lang }) {
   return <>
     <span className="part-kind">{t.modelParts}</span>
     <button className="component-open" onClick={() => explore(part.node.id)}><strong>{part.node.label}</strong><span aria-hidden="true">↗</span></button>
-    <Translation text={text} lang={lang}>
+    <Translation text={text} lang={lang} nodeId={part.node.id}>
       <p className="part-description">{description}</p>
       {!!descriptions.length && <ul className="component-summary">{descriptions.map((description, i) => <li key={i}>{description}</li>)}</ul>}
       {scope && <details className="part-scope"><summary>{t.scope}</summary><p>{scope}</p></details>}

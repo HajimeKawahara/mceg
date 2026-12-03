@@ -52,6 +52,64 @@ makes its complete graph available to everyone who can access the file.
 Load a fresh graph and export again to publish updates. An exported page can
 also open another graph JSON and save a new HTML file.
 
+## Optional AI analysis
+
+The optional [local AI Gateway](../ai-gateway/README.md) serves this same Viewer
+with an AI question panel. Install the separate Gateway distribution and open
+the local URL it prints. MCEG Core and Node.js are not required when using a
+Gateway wheel with the Viewer bundled. An OpenAI API key and API billing are
+needed only for AI requests; ordinary graph inspection and standalone HTML
+remain available without them.
+
+Open a Graph JSON file, select a mathematical model or one of its components,
+and enable AI explicitly. The panel previews the exact context and identifies
+its nodes and sources before sending a question. It includes the selected
+structure's quantities, roles, units, equations and mappings, contract-wide
+assumptions/domains/limitations, and explicitly linked analysis records. It does
+not crawl source URLs, read local files named by records, or send an entire
+catalog implicitly. A component context includes its parent model record to
+explain mappings but does not expand sibling structures. The context is a
+selection from an untrusted graph snapshot, not a new validation of its contents.
+
+Use the question presets for an overview, assumptions/limits, or component
+comparison. They fill an editable question and select the **whole current model**,
+including sibling components when starting inside one component. They do not
+send a request. Review the context and click **Ask AI** explicitly. The scope
+selector also allows returning to the currently selected model/component.
+The Gateway sends the MCEG reference records and the user's question as separate
+user messages, with the question last and the response language explicit.
+
+Choose **Save graph JSON** in a standalone Viewer to move its graph into the
+Gateway's Viewer. The Gateway serves only its bundled Viewer; it does not serve
+third-party HTML or accept AI requests from `file://` pages. Older HTML without
+this button needs the original Graph JSON. Existing HTML still works offline.
+
+Each question is independent: previous questions and answers are not silently
+included. Answers are reading aids, labelled as AI interpretations rather than
+verification. Node citations navigate to records in the submitted snapshot;
+unknown citations stay unresolved. Markdown uses the existing safe renderer,
+with LaTeX in fenced `math` or `latex` blocks. Raw HTML and remote images are not
+executed or loaded. The original graph and its scientific judgments are unchanged.
+
+The panel reports tokens, estimated cost, and Gateway budget usage. The Gateway
+reserves an estimated upper cost before calling OpenAI, disables automatic retries,
+and preserves reservations when a request's outcome is unknown. Its limits cover
+this Gateway's ledger, not other API use or a provider-enforced billing cap.
+See the Gateway documentation for prices, limits, and data retention. The API key
+stays in the Gateway process; session tokens and questions/answers are kept in
+browser memory and are excluded from saved HTML and Graph JSON.
+
+Failed requests show a fixed diagnostic code and, when available, the provider's
+HTTP status. `provider_authentication` points to the Gateway API key, its
+project/organization, or missing Responses API write permission;
+`provider_permission` points to restricted-key permissions, project/model access,
+or Responses API access; `provider_quota` points to API billing, credits, or
+project/organization usage caps. `provider_rate_limit` can require a smaller
+component or paragraph and a check of project token/request limits; waiting
+alone may not help a large input.
+The Viewer never displays the raw provider exception or request content. Check
+the recorded usage and reservations before making another request.
+
 ## Static hosting
 
 Build on your computer, starting from the MCEG repository root:
@@ -187,6 +245,30 @@ click. Supported browsers may download language models on first use; translation
 then runs on the device. Availability depends on the browser and environment.
 Card explanations are translated in place, including a component's recorded scope;
 **原文** restores the original text. Card sizes and connections adjust to the text.
+
+To use the LLM instead, choose the adjacent **OpenAIで翻訳** control in the
+Gateway's Viewer. This opens a preview and connects the shared Gateway session;
+it does not yet call OpenAI. Review the original text, the exact protected text
+to be sent, the configured model, estimated cost, and budget usage, then click
+**この文章をOpenAIへ送信**. When a model or record is available, the preview also
+offers a checked option to include its MCEG descriptions, scope, components and
+direct definitions for terminology. Inspect those exact reference records or
+uncheck the option to send only the text. This small projection excludes the full
+graph and conversation. Context is used to disambiguate the translation, not to
+add scientific claims to the original prose. Its bytes count toward the cost
+estimate and Gateway budget; oversized context is rejected without truncation.
+The header's language control still changes only
+interface labels. Browser translation and OpenAI translation remain explicit
+choices; neither automatically falls back to the other.
+
+LLM translation shares the analysis panel's authentication, limits and usage
+ledger. Fenced mathematics/code, inline code, and link destinations use the
+existing checked placeholders. A truncated response, changed placeholder, or
+active HTML markup leaves the original text displayed and reports the failure
+and available usage. Valid translations use the existing safe renderer and can
+be toggled back to the original. There is no automatic continuation or retry.
+The translation and session exist only in browser memory, not in saved HTML.
+As with analysis, `store=False` does not eliminate all provider data retention.
 
 If local translation is unavailable or fails, **Google翻訳で開く** opens the
 selected explanation in Google Translate. Clicking

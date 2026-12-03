@@ -9,3 +9,12 @@
 .translation-fallback p { margin: 0 0 8px; color: #80728a; }
 .translation-result p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 .translation textarea { width: 100%; min-height: 8rem; }
+.translation-ai-preview { clear: both; padding: 10px; border: 1px solid #d5c9de; border-radius: 8px; background: #fcfafd; min-width: 0; font-size: 12px; overflow-wrap: anywhere; }
+.translation-ai-preview > p { margin: 6px 0; }
+.translation-ai-preview details { margin: 8px 0; }
+.translation-ai-preview pre { max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; }
+.translation-ai-preview button { margin: 4px 6px 4px 0; }
+.translation-context-choice { display: flex; align-items: flex-start; gap: 6px; }
+.translation-context-choice input[type="checkbox"] { width: auto; flex: none; margin: 3px 0 0; }
+.translation-ai-usage, .translation > [role="alert"] { clear: both; overflow-wrap: anywhere; font-size: 11px; }
+.ai-error-code { display: block; font-family: monospace; overflow-wrap: anywhere; margin-top: 4px; }

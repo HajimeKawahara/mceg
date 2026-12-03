@@ -1,0 +1,7 @@
+.venv/
+build/
+dist/
+*.egg-info/
+__pycache__/
+.pytest_cache/
+src/mceg_ai_gateway/_viewer/

@@ -154,7 +154,6 @@ def test_investigation_retains_missing_basis_action_and_claim_navigation(recorde
     ["--decision", "absent"],
     ["--decision", "density_model", "--decision-revision", "absent"],
     ["--decision", "density_model", "--assessment", "formulation_review"],
-    ["--decision", "density_model", "--root", "."],
     ["--decision", "density_model", "--temperature", "1750"],
 ])
 def test_invalid_selection_does_not_silently_fall_back(recorded, command, options):

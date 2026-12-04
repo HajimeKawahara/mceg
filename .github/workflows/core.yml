@@ -1,0 +1,25 @@
+name: Core record verification
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        pydantic: ['2.7.3', '2.14.1']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned serializer and test dependencies
+        run: python -m pip install -e '.[test,symbolic,docs]' 'pydantic==${{ matrix.pydantic }}'
+      - name: Check core and fingerprint compatibility
+        run: python -m pytest -q -rs tests

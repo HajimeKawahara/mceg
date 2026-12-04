@@ -100,7 +100,7 @@ Files are never imported, executed, moved or rewritten. Follow the
 tools and preserve historical evidence.
 
 JSON reports these directory checks in `layout`, separately from `contracts`,
-and includes them in `summary`. Contract selectors (`-k`, `--assessment` and
+and includes them in `summary`. Contract selectors (`-k`, `--assessment`, `--evidence` and
 `--decision`) do not hide layout failures. A layout failure exits **1** even
 when no contract matches. `mceg FILE.yaml` and the `check_contract` Python API
 remain document-only checks; use the `check` CLI in provider CI for layout
@@ -141,7 +141,7 @@ use `mceg assess` to create a new v0.2 Context/Assessment instead.
 | `source_audit` | Whether supplied records declare complete primary-source inspection and comparison; unresolved traces are `UNKNOWN` |
 | `recorded_support` | With `--assessment`, the selected support Assessment's stored status and origin; no new support evaluation |
 | `selected_files` | Curated receipt hashes, or the selected v0.2 Subject's file hashes when `--root` is supplied |
-| `artifact_hashes` | With `--root`, artifact hashes in the selected v0.2 Assessment's Evidence dependency closure |
+| `artifact_hashes` | With `--root`, artifact hashes in the selected Assessment, Evidence or Decision dependency closure |
 | `temperature_range` | Whether the requested temperature is within the reviewed 1500--4000 K numerical interval |
 | `sample_coverage` | Whether T/P/network matches an archived curated sample; interpolation is not assessed |
 | `evidence_reuse` | Whether the explicitly reviewed numerical declaration is reusable for the selected files and requested context |
@@ -464,3 +464,54 @@ For the ExoInventory adoption, run from its repository root:
 mceg check examples/subneptune_taxonomy/finite_melt/mceg/s1_adopted.yaml \
   --assessment refactor:reference-material-checks --root .
 ```
+
+## Explicit artifact locations
+
+File checks accept exactly one `--assessment ID`, `--evidence ID`, or
+`--decision ID` selector with `--root DIR`. Evidence selection checks that
+Evidence and its upstream provenance artifacts, without selecting Subjects or
+inventing an Assessment. Decision selection checks its basis closure and the
+Subjects declared there or directly on the Decision. Unrelated historical
+records are excluded from file inspection; the entire document still receives
+schema/reference validation. An empty artifact selection is `UNKNOWN`.
+
+A relocated file can be checked with an explicit location document:
+
+```json
+{
+  "format": "mceg-artifact-locations-v1",
+  "locations": [
+    {
+      "source": "old/review.py",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "stored_path": "archive/review.py"
+    }
+  ]
+}
+```
+
+```bash
+mceg check contract.yaml --evidence archived_run --root . \
+  --artifact-locations locations.json --json
+```
+
+The key is **both** logical source and expected SHA-256, so historical versions
+sharing a source name can have distinct storage. A mapping changes only where
+bytes are read. The map path and its SHA-256 appear in `integrity.artifact_locations`;
+each file result retains `source`, `stored_path`, expected and actual hashes.
+Unmapped local sources resolve directly beneath the root. Unmapped URIs and
+missing digests are `UNKNOWN`; explicitly mapped URIs can verify archived local
+bytes without downloading them. Missing files, changed bytes, and paths escaping
+the root (including symlinks) fail. Storage paths must be normalized relative
+paths. Duplicate JSON/YAML keys, duplicate source/hash entries, and invalid
+mapping documents are errors. There is no filesystem search, Git lookup,
+provider import, schema-specific receipt parsing, or automatic pin renewal.
+
+The Python API accepts `artifact_locations=Path(...)` in `check_contract` and
+`explain_contract`. Lower-level callers can use
+`load_artifact_locations(path)` with `file_integrity(..., locations=...)`, or
+`check_file(root, source, sha256, stored_path=...)` for an explicit pin. Reuse
+these operations for optional provider record tests; scientific execution and
+provider-specific field expectations remain with the provider. A zero CLI exit
+code permits `UNKNOWN`; automated checks should require their named integrity
+results and expected artifact counts, separately from scientific support.

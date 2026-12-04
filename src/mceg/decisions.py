@@ -1,6 +1,7 @@
 """Inspect recorded choices and their pinned basis without choosing a model."""
 
 from .schema_v04 import decision_basis_digest, decision_basis_records
+from .fingerprints import DEFAULT_PROFILE, validate_profile
 
 
 def select_decisions(contract, decision_id=None, revision=None):
@@ -12,11 +13,13 @@ def select_decisions(contract, decision_id=None, revision=None):
             and (revision is None or d.revision == revision)]
 
 
-def decision_basis_checks(contract, decision):
+def decision_basis_checks(contract, decision, *, digest_profile=DEFAULT_PROFILE):
     """Compare stored record fingerprints, preserving the historical choice."""
+    validate_profile(digest_profile)
     pins = []
     for reference in decision.basis:
-        actual = decision_basis_digest(contract, reference.kind, reference.id)
+        actual = decision_basis_digest(contract, reference.kind, reference.id,
+                                       digest_profile=digest_profile)
         pins.append({"kind": reference.kind, "id": reference.id,
                      "expected_sha256": reference.sha256, "actual_sha256": actual,
                      "status": "PASS" if actual == reference.sha256 else "FAIL"})
@@ -29,7 +32,8 @@ def decision_basis_checks(contract, decision):
              "details": ["Record fingerprints only; selection, implementation and scientific support are not inferred.",
                          *(f"{p['kind']} {p['id']}: recorded basis changed; review this choice without overwriting its history."
                            for p in changed)],
-             "decision": {"id": decision.id, "revision": decision.revision}, "pins": pins}]
+             "decision": {"id": decision.id, "revision": decision.revision},
+             "digest_profile": digest_profile, "pins": pins}]
 
 
 def decision_records(contract, decisions):
@@ -42,11 +46,11 @@ def decision_records(contract, decisions):
     return list(records.values())
 
 
-def decision_detail(contract, path, decision):
+def decision_detail(contract, path, decision, *, digest_profile=DEFAULT_PROFILE):
     from .explain import command
 
     references = decision_records(contract, [decision])
-    checks = decision_basis_checks(contract, decision)
+    checks = decision_basis_checks(contract, decision, digest_profile=digest_profile)
     next_commands = [command(path, "--" + b.kind, b.id) for b in decision.basis]
     predecessors = [decision.supersedes] if decision.supersedes else []
     successors = [d for d in contract.decisions if d.supersedes is not None

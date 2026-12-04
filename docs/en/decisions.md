@@ -87,9 +87,10 @@ Select a Decision with `--decision ID` in `mceg check` or `mceg explain`.
 `--decision-revision REV` selects one exact revision; without it, all retained
 revisions of that ID are shown. `mceg explain --investigation` also follows the
 selected Decision's basis. No revision is chosen as the latest automatically.
-`--root` remains an Assessment-only option for existing implementation-file
-checks; Decision basis checks compare recorded dependency content without
-reading or executing provider files.
+`--root DIR` separately checks Subjects and Evidence artifacts in the selected
+Decision basis, plus an explicitly named Decision Subject. Basis fingerprints
+compare record content; file checks compare stored bytes. Neither executes
+provider code. See [scoped file verification](checks.md#explicit-artifact-locations).
 
 [Graph JSON](graph.md) exports Decisions, their options, basis pins and explicit
 supersession. Generated [Sphinx documentation](html.md) separates the chosen
@@ -104,3 +105,34 @@ Existing v0.1–v0.3 contracts keep their meanings. They do not accept Decision
 fields; select `schema_version: "0.4"` explicitly to use this format. Existing
 provider decision JSON files remain readable as Evidence artifacts and are not
 automatically converted or treated as scientific support.
+
+## Deterministic fingerprint profiles
+
+`decision_basis_digest(..., digest_profile="mceg-json-v1")` hashes the validated
+Python-value snapshot: explicit defaults, dependency records sorted by kind/ID/
+revision, compact JSON with sorted keys, ASCII escapes, finite numbers, and
+UTF-8 bytes. Booleans remain booleans; integers and floats remain distinct.
+Array order is preserved. This encoding does not use Pydantic's JSON-mode
+serializer, whose treatment of boolean Context settings has changed between
+releases.
+
+Existing unversioned pins authored with Pydantic 2.7.3 can be checked explicitly:
+
+```bash
+mceg check contract.yaml --decision choice --digest-profile pydantic-2.7.3
+mceg explain contract.yaml --decision choice --digest-profile pydantic-2.7.3
+```
+
+That compatibility profile reproduces boolean-to-float encoding only in Context
+settings, including embedded sample Contexts. It does not convert arbitrary
+numbers or try alternate hashes. `decision_basis_checks`, `check_contract`,
+`explain_contract`, `check_readiness` and the readiness CLI accept the same
+profile. Reports identify it; unknown profile names are errors. Documentation
+configuration accepts `digest_profile: pydantic-2.7.3` and displays the profile
+on Decision pages. Preserve the selected profile with the verification command
+or configuration; no schema field or recorded hash is changed by these tools.
+
+Use the default profile for new pins and record its name with the authoring
+process. Legacy pins have no per-pin encoding field: mixing different encodings
+inside one selection requires separate checks. A future record-schema revision
+can carry that field explicitly; this extension does not infer one.

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from hashlib import sha256
-import json
 from typing import Literal
 
 from pydantic import Field, model_validator
@@ -11,6 +9,7 @@ from pydantic import Field, model_validator
 from .schema import Text
 from .schema_v02 import Digest, Record
 from .schema_v03 import ContractV03, Key
+from .fingerprints import DEFAULT_PROFILE, basis_digest
 
 
 class DecisionRef(Record):
@@ -92,7 +91,7 @@ def decision_basis_records(contract: ContractV03, kind: str, record_id: str) -> 
         if record is None:
             raise ValueError(f"Unknown decision basis dependency: {key}")
         category, identifier, revision = key
-        entry = {"kind": category, "id": identifier, "record": record.model_dump(mode="json")}
+        entry = {"kind": category, "id": identifier, "record": record.model_dump(mode="python")}
         if revision is not None:
             entry["revision"] = revision
         selected[key] = entry
@@ -126,12 +125,11 @@ def decision_basis_records(contract: ContractV03, kind: str, record_id: str) -> 
     return [selected[key] for key in sorted(selected, key=lambda key: (key[0], key[1], key[2] or ""))]
 
 
-def decision_basis_digest(contract: ContractV03, kind: str, record_id: str) -> str:
+def decision_basis_digest(contract: ContractV03, kind: str, record_id: str, *,
+                          digest_profile: str = DEFAULT_PROFILE) -> str:
     """Hash a validated record closure, not its files or its scientific validity."""
     snapshot = decision_basis_records(contract, kind, record_id)
-    data = json.dumps(snapshot, sort_keys=True, separators=(",", ":"),
-                      ensure_ascii=True, allow_nan=False)
-    return sha256(data.encode("utf-8")).hexdigest()
+    return basis_digest(snapshot, digest_profile)
 
 
 class ContractV04(ContractV03):

@@ -18,7 +18,8 @@ from .provenance import trace_provenance
 from .validator import load_contract
 from .schema_v02 import ContractV02
 from .assessment import compare_condition
-from .integrity import file_integrity, resolve_root
+from .integrity import file_integrity, resolve_root, load_artifact_locations
+from .fingerprints import DEFAULT_PROFILE, DIGEST_PROFILES, validate_profile
 from .equation_checks import equation_checks
 from .decisions import decision_basis_checks, decision_records, select_decisions
 from .handling import assessment_handling, handling_check
@@ -74,6 +75,8 @@ def audit_scope(assessment=None):
 def scope_message(scope):
     if scope["kind"] == "all_records_including_history":
         return "All records, including history"
+    if scope["kind"] == "evidence":
+        return "Evidence " + scope["evidence"] + " and its upstream dependencies"
     if scope["kind"] == "decision":
         return "Recorded Decision revisions: " + ", ".join(
             f"{d['id']}@{d['revision']}" for d in scope["decisions"])
@@ -128,10 +131,13 @@ def curated_checks(path, context):
     return checks, report
 
 
-def integrity_checks(contract, assessment, evidence_ids, root):
-    report = file_integrity(contract, assessment, evidence_ids, root)
+def integrity_checks(contract, assessment, evidence_ids, root, *, subject_ids=None, locations=None):
+    report = file_integrity(contract, assessment, evidence_ids, root,
+                            subject_ids=subject_ids, locations=locations)
     checks = []
     for name in ("selected_files", "artifact_hashes"):
+        if name == "selected_files" and not report["subjects"]:
+            continue
         records = report[name]
         statuses = {r["status"] for r in records}
         status = "FAIL" if "FAIL" in statuses else "UNKNOWN" if not records or "UNKNOWN" in statuses else "PASS"
@@ -145,16 +151,22 @@ def integrity_checks(contract, assessment, evidence_ids, root):
 
 
 def check_contract(path, context, assessment_id=None, *, root=None,
-                   decision_id=None, decision_revision=None, require_handling=False):
+                   decision_id=None, decision_revision=None, require_handling=False,
+                   evidence_id=None, artifact_locations=None, digest_profile=DEFAULT_PROFILE):
     """Return checks, or None when a valid contract does not contain the selected ID."""
-    root = resolve_root(root, assessment_id)
+    validate_profile(digest_profile)
+    root = resolve_root(root, assessment_id, evidence_id=evidence_id, decision_id=decision_id)
+    if artifact_locations is not None and root is None:
+        raise ValueError("--artifact-locations requires --root DIR")
+    locations = load_artifact_locations(artifact_locations) if artifact_locations is not None else None
     if require_handling and assessment_id is None:
         raise ValueError("--require-handling requires --assessment ID")
-    if decision_id is not None and assessment_id is not None:
-        raise ValueError("Select either an Assessment or a Decision")
+    if sum(x is not None for x in (assessment_id, evidence_id, decision_id)) > 1:
+        raise ValueError("Select one Assessment, Evidence or Decision")
     if decision_revision is not None and decision_id is None:
         raise ValueError("--decision-revision requires --decision ID")
-    entry = {"path": str(path), "model": None, "checks": [], "declarations": []}
+    entry = {"path": str(path), "model": None, "checks": [], "declarations": [],
+             "digest_profile": digest_profile}
     try:
         contract = load_contract(path)
     except (OSError, ValueError, yaml.YAMLError) as exc:
@@ -185,22 +197,41 @@ def check_contract(path, context, assessment_id=None, *, root=None,
         entry["audited_evidence"] = [t["evidence"] for t in traces]
         entry["decisions"] = [d.model_dump() for d in decisions]
         for decision in decisions:
-            entry["checks"].extend(decision_basis_checks(contract, decision))
+            entry["checks"].extend(decision_basis_checks(contract, decision, digest_profile=digest_profile))
+        if root is not None:
+            subject_ids = {r["id"] for r in records if r["kind"] == "subject"}
+            subject_ids.update(d.subject for d in decisions if d.subject)
+            checks, entry["integrity"] = integrity_checks(
+                contract, None, entry["audited_evidence"], root,
+                subject_ids=subject_ids, locations=locations)
+            entry["checks"].extend(checks)
+        return entry
+    if evidence_id is not None:
+        if not any(e.id == evidence_id for e in contract.evidence):
+            return None
+        audit, traces = source_audit(contract, [evidence_id])
+        entry["audit_scope"] = {"kind": "evidence", "evidence": evidence_id}
+        entry["checks"].append(audit)
+        entry["audited_evidence"] = [t["evidence"] for t in traces]
+        if root is not None:
+            checks, entry["integrity"] = integrity_checks(
+                contract, None, entry["audited_evidence"], root, locations=locations)
+            entry["checks"].extend(checks)
         return entry
     audit, traces = source_audit(contract, selected.evidence if selected is not None else None)
     entry["checks"].append(audit)
     entry["audited_evidence"] = [trace["evidence"] for trace in traces]
     if root is not None:
-        checks, entry["integrity"] = integrity_checks(contract, selected, entry["audited_evidence"], root)
+        checks, entry["integrity"] = integrity_checks(contract, selected, entry["audited_evidence"], root, locations=locations)
         entry["checks"].extend(checks)
     if isinstance(contract, ContractV02):
         if selected is None:
             entry["decisions"] = [d.model_dump() for d in select_decisions(contract)]
             for decision in select_decisions(contract):
-                entry["checks"].extend(decision_basis_checks(contract, decision))
+                entry["checks"].extend(decision_basis_checks(contract, decision, digest_profile=digest_profile))
         assessments = [selected] if selected is not None else contract.assessments
         entry["assessments"] = [a.model_dump() for a in assessments]
-        entry["handling"] = assessment_handling(contract, assessments)
+        entry["handling"] = assessment_handling(contract, assessments, digest_profile=digest_profile)
         if entry["handling"] or require_handling:
             entry["checks"].append(handling_check(entry["handling"], required=require_handling))
         contexts = {c.id: c for c in contract.contexts}
@@ -372,12 +403,16 @@ def main(argv=None):
     parser.add_argument("-v", "--verbose", action="store_true", help="Show audit gaps and recorded Claim declarations")
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--assessment", help="Check one Assessment ID and its evidence dependencies")
+    selection.add_argument("--evidence", help="Check one Evidence ID and its upstream artifacts")
     selection.add_argument("--decision", help="Check a Decision ID, including all recorded revisions")
     parser.add_argument("--decision-revision", help="Select an exact revision with --decision ID")
     parser.add_argument("--require-handling", action="store_true",
                         help="Fail when the selected support Assessment has no recorded handling; requires --assessment ID")
     parser.add_argument("--root", type=Path, metavar="DIR",
-                        help="Verify local file hashes relative to DIR; requires --assessment ID")
+                        help="Verify local file hashes relative to DIR; requires an Assessment, Evidence or Decision")
+    parser.add_argument("--artifact-locations", type=Path, help="Explicit source/hash storage map; requires --root")
+    parser.add_argument("--digest-profile", choices=DIGEST_PROFILES, default=DEFAULT_PROFILE,
+                        help="Named record fingerprint encoding; never inferred from a matching hash")
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--plain", action="store_true", help="Use the original text format without color or symbols")
     output.add_argument("--json", action="store_true", help="Write the full check report as JSON to stdout")
@@ -389,7 +424,9 @@ def main(argv=None):
             raise ValueError("--decision-revision requires --decision ID")
         if args.require_handling and args.assessment is None:
             raise ValueError("--require-handling requires --assessment ID")
-        root = resolve_root(args.root, args.assessment)
+        root = resolve_root(args.root, args.assessment, evidence_id=args.evidence, decision_id=args.decision)
+        if args.artifact_locations is not None and root is None:
+            raise ValueError("--artifact-locations requires --root DIR")
         context = requested_context(args)
         inputs = args.paths or [Path.cwd()]
         paths = discover(inputs)
@@ -402,11 +439,15 @@ def main(argv=None):
                      if (entry := check_contract(p, context, args.assessment, root=root,
                                                  decision_id=args.decision,
                                                  decision_revision=args.decision_revision,
-                                                 require_handling=args.require_handling)) is not None]
-    except ValueError as exc:
+                                                 require_handling=args.require_handling, evidence_id=args.evidence,
+                                                 artifact_locations=args.artifact_locations,
+                                                 digest_profile=args.digest_profile)) is not None]
+    except (OSError, ValueError, yaml.YAMLError) as exc:
         parser.error(str(exc))
     if args.assessment is not None and selected and not contracts:
         parser.error("Requested Assessment ID not found in the selected contracts; assessments require v0.2 or newer")
+    if args.evidence is not None and selected and not contracts:
+        parser.error("Requested Evidence ID not found in the selected contracts")
     if args.decision is not None and selected and not contracts:
         parser.error("Requested Decision ID/revision not found in the selected contracts")
     if context_options(args) and any(c.get("schema_version") in {"0.2", "0.3", "0.4", "0.5", "0.6"} for c in contracts):
@@ -425,7 +466,10 @@ def main(argv=None):
                                              *(["--assessment", args.assessment] if args.assessment is not None else []),
                                              *(["--decision", args.decision] if args.decision is not None else []),
                                              *(["--decision-revision", args.decision_revision] if args.decision_revision is not None else []),
+                                             *(["--evidence", args.evidence] if args.evidence is not None else []),
                                              *(["--root", str(args.root)] if args.root is not None else []),
+                                             *(["--artifact-locations", str(args.artifact_locations)] if args.artifact_locations is not None else []),
+                                             "--digest-profile", args.digest_profile,
                                              *context_options(args)])}
     if args.json:
         print(json.dumps(report, indent=2, allow_nan=False))

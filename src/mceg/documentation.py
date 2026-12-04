@@ -12,12 +12,13 @@ import re
 from textwrap import indent
 from urllib.parse import quote
 
-from pydantic import Field
+from pydantic import Field, field_validator
 import yaml
 
 from mceg import ContractV02, trace_provenance
 from mceg.schema_v02 import Record
 from mceg.schema_v04 import decision_basis_digest
+from mceg.fingerprints import DEFAULT_PROFILE, validate_profile
 from mceg._sources import (ContractSource, SourceEntry, SourceCatalog,
                            digest, identity, load_case)
 from mceg.graph import _case_graph, _contract_graph
@@ -27,6 +28,10 @@ from mceg.validator import read_document
 
 class DocumentationConfig(Record):
     """All paths resolve relative to this configuration file."""
+
+    digest_profile: str = DEFAULT_PROFILE
+
+    _valid_digest_profile = field_validator("digest_profile")(validate_profile)
 
     source_root: Path
     output: Path
@@ -327,11 +332,12 @@ def model_page(catalog, entry):
     return "\n".join(out)
 
 
-def decisions_page(entry):
+def decisions_page(entry, *, digest_profile=DEFAULT_PROFILE):
     out = [*model_header(entry, "Decisions"),
            "These are authored choices, with the alternatives and reasons retained. "
            "A recorded choice does not establish implementation or scientific support. "
            "All revisions are shown; their order does not identify a current choice.\n"]
+    out.append("Record fingerprint profile: ``" + digest_profile + "``.\n")
     assessments = {a.id: a for a in entry.contract.assessments}
     for decision in entry.contract.decisions:
         out += [f".. _{entry.anchor('decision', decision.id, decision.revision)}:\n\n"
@@ -350,7 +356,7 @@ def decisions_page(entry):
             if basis.kind == "assessment":
                 assessment = assessments[basis.id]
                 outcome = getattr(assessment, "status", getattr(assessment, "classification", "unknown"))
-            matches = decision_basis_digest(entry.contract, basis.kind, basis.id) == basis.sha256
+            matches = decision_basis_digest(entry.contract, basis.kind, basis.id, digest_profile=digest_profile) == basis.sha256
             rows.append((entry.link(basis.kind, basis.id), text(basis.kind), text(outcome),
                          "matches recorded pin" if matches else "changed since recorded pin"))
         if rows:
@@ -602,7 +608,7 @@ def evidence_page(catalog, entry, e):
     return "\n".join(out)
 
 
-def model_pages(catalog, entry):
+def model_pages(catalog, entry, *, digest_profile=DEFAULT_PROFILE):
     pages = {
         entry.page: model_page(catalog, entry),
         entry.page + "-applicability": applicability_page(entry),
@@ -617,7 +623,7 @@ def model_pages(catalog, entry):
         pages.update({entry.record_page("assessment", a.id): assessment_page(entry, a)
                       for a in entry.contract.assessments})
     if getattr(entry.contract, "decisions", []):
-        pages[entry.page + "-decisions"] = decisions_page(entry)
+        pages[entry.page + "-decisions"] = decisions_page(entry, digest_profile=digest_profile)
     return pages
 
 
@@ -709,13 +715,15 @@ def case_pages(catalog, case, entries, legacy):
 
 
 def build(contract_sources: list[dict | ContractSource], case_paths: list[str | Path],
-          output: str | Path, *, source_root: str | Path) -> Catalog:
+          output: str | Path, *, source_root: str | Path,
+          digest_profile: str = DEFAULT_PROFILE) -> Catalog:
     """Generate RST and CSS inside a Sphinx source tree without changing inputs.
 
     Paths supplied to this Python API resolve from the current directory; case
     provider roots resolve from each case file. Only files listed in our output
     manifest may be replaced or removed. Existing authored files are preserved.
     """
+    validate_profile(digest_profile)
     catalog = Catalog(output, source_root)
     output = catalog.output
     for config in contract_sources:
@@ -733,7 +741,7 @@ def build(contract_sources: list[dict | ContractSource], case_paths: list[str | 
         raise ValueError("Duplicate case IDs")
     pages = {}
     for entry in catalog.entries.values():
-        pages.update(model_pages(catalog, entry))
+        pages.update(model_pages(catalog, entry, digest_profile=digest_profile))
     for path, (case, entries, legacy) in zip(case_paths, cases):
         additions = case_pages(catalog, case, entries, legacy)
         if pages.keys() & additions.keys():
@@ -796,7 +804,7 @@ def main(argv: list[str] | None = None) -> int:
         root = config_path.parent
         sources = [source.model_copy(update={"root": root / source.root}) for source in config.contracts]
         catalog = build(sources, [root / path for path in config.cases], root / config.output,
-                        source_root=root / config.source_root)
+                        source_root=root / config.source_root, digest_profile=config.digest_profile)
     except (OSError, TypeError, ValueError, yaml.YAMLError) as exc:
         parser.exit(1, f"mceg docs: {exc}\n")
     print(f"Generated RST for {len(catalog.entries)} contracts and {len(config.cases)} cases in {catalog.output}")

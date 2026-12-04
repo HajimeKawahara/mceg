@@ -13,7 +13,8 @@ import yaml
 
 from .check import (add_context_arguments, audit_scope, check_contract, context_options,
                     discover, integrity_checks, requested_context, scope_message, source_audit)
-from .integrity import resolve_root
+from .integrity import resolve_root, load_artifact_locations
+from .fingerprints import DEFAULT_PROFILE, DIGEST_PROFILES, validate_profile
 from .provenance import trace_provenance
 from .schema_v02 import ContractV02
 from .equation_checks import equation_checks
@@ -308,25 +309,29 @@ def apply_resolutions(contract, path, item):
 
 
 def explain_contract(path, context, evidence_id=None, claim_id=None, assessment_id=None, *, root=None,
-                     investigation=False, decision_id=None, decision_revision=None):
+                     investigation=False, decision_id=None, decision_revision=None,
+                     artifact_locations=None, digest_profile=DEFAULT_PROFILE):
     if sum(x is not None for x in (evidence_id, claim_id, assessment_id, decision_id)) > 1:
         raise ValueError("Select one Evidence, Claim, Assessment or Decision")
     if decision_revision is not None and decision_id is None:
         raise ValueError("--decision-revision requires --decision ID")
     if investigation and not (evidence_id or claim_id or assessment_id or decision_id):
         raise ValueError("--investigation requires --evidence, --claim, --assessment or --decision")
-    root = resolve_root(root, assessment_id)
-    if root is not None and (evidence_id is not None or claim_id is not None):
-        raise ValueError("--root requires an Assessment view")
+    validate_profile(digest_profile)
+    root = resolve_root(root, assessment_id, evidence_id=evidence_id, decision_id=decision_id)
+    if artifact_locations is not None and root is None:
+        raise ValueError("--artifact-locations requires --root DIR")
+    locations = load_artifact_locations(artifact_locations) if artifact_locations is not None else None
     try:
         contract = load_contract(path)
     except (OSError, ValueError, yaml.YAMLError):
         if evidence_id or claim_id or assessment_id or decision_id:
             raise
-        entry = check_contract(path, context)
+        entry = check_contract(path, context, digest_profile=digest_profile)
         return {"path": str(path), "model": None, "schema_version": None, "view": "overview",
                 "items": [{**check, "suggested_steps": check_steps("structure", entry)} for check in entry["checks"]]}
-    report = {"path": str(path), "model": contract.model.id, "schema_version": contract.schema_version}
+    report = {"path": str(path), "model": contract.model.id, "schema_version": contract.schema_version,
+              "digest_profile": digest_profile}
     if evidence_id:
         report.update(view="evidence", items=[evidence_detail(contract, path, evidence_id)]
                       if any(e.id == evidence_id for e in contract.evidence) else [])
@@ -337,14 +342,14 @@ def explain_contract(path, context, evidence_id=None, claim_id=None, assessment_
         report.update(view="decision", items=[], audit_scope={"kind": "decision", "decisions": [
             {"id": d.id, "revision": d.revision} for d in decisions]})
         for decision in decisions:
-            item = decision_detail(contract, path, decision)
+            item = decision_detail(contract, path, decision, digest_profile=digest_profile)
             report["items"].append(item)
             report["items"].extend({**check, "suggested_steps": []} for check in item["basis_checks"])
     elif assessment_id:
         selected = next((a for a in getattr(contract, "assessments", []) if a.id == assessment_id), None)
         report.update(view="assessment", items=[])
         if selected is not None:
-            report["handling"] = assessment_handling(contract, [selected])
+            report["handling"] = assessment_handling(contract, [selected], digest_profile=digest_profile)
             audit, traces = source_audit(contract, selected.evidence)
             gaps = {}
             for trace in traces:
@@ -357,7 +362,7 @@ def explain_contract(path, context, evidence_id=None, claim_id=None, assessment_
                                  {**audit, "suggested_steps": check_steps("source_audit", {})
                                   if audit["status"] != "PASS" else []}])
             if root is not None:
-                checks, report["integrity"] = integrity_checks(contract, selected, report["audited_evidence"], root)
+                checks, report["integrity"] = integrity_checks(contract, selected, report["audited_evidence"], root, locations=locations)
                 report["items"].extend({**check, "suggested_steps": check_steps(check["name"], report)
                                         if check["status"] != "PASS" else []} for check in checks)
             report["items"].extend({**check, "suggested_steps": []}
@@ -367,7 +372,7 @@ def explain_contract(path, context, evidence_id=None, claim_id=None, assessment_
                 report["items"].append({**check, "suggested_steps":
                                         check_steps("handling_coverage", report) if check["status"] != "PASS" else []})
     else:
-        entry = check_contract(path, context)
+        entry = check_contract(path, context, digest_profile=digest_profile)
         report["audit_scope"] = entry["audit_scope"]
         gaps = {}
         for evidence in contract.evidence:
@@ -382,13 +387,23 @@ def explain_contract(path, context, evidence_id=None, claim_id=None, assessment_
                                    for a in getattr(contract, "assessments", [])],
                       decisions=[{"id": d.id, "revision": d.revision, "selected": d.selected,
                                   "question": d.question} for d in select_decisions(contract)])
+    if root is not None and (evidence_id or decision_id) and report["items"]:
+        entry = check_contract(path, context, root=root, evidence_id=evidence_id,
+                               decision_id=decision_id, decision_revision=decision_revision,
+                               artifact_locations=artifact_locations, digest_profile=digest_profile)
+        report.update(integrity=entry["integrity"], audit_scope=entry["audit_scope"],
+                      audited_evidence=entry["audited_evidence"])
+        report["items"].extend({**check, "suggested_steps": check_steps(check["name"], entry)
+                                if check["status"] != "PASS" else []}
+                               for check in entry["checks"]
+                               if check["name"] in {"selected_files", "artifact_hashes"})
     for item in report["items"]:
         apply_resolutions(contract, path, item)
     if investigation and report["items"]:
         from .investigation import build_investigation
         report["investigation"] = build_investigation(
             contract, path, evidence_id=evidence_id, claim_id=claim_id, assessment_id=assessment_id,
-            decision_id=decision_id, decision_revision=decision_revision)
+            decision_id=decision_id, decision_revision=decision_revision, digest_profile=digest_profile)
     return report
 
 
@@ -697,7 +712,9 @@ def main(argv=None):
     parser.add_argument("--investigation", action="store_true",
                         help="Gather related evidence, completed work and pending tasks for the selected ID")
     parser.add_argument("--root", type=Path, metavar="DIR",
-                        help="Verify local file hashes relative to DIR; requires --assessment ID")
+                        help="Verify local file hashes relative to DIR; requires an Assessment, Evidence or Decision")
+    parser.add_argument("--artifact-locations", type=Path, help="Explicit source/hash storage map; requires --root")
+    parser.add_argument("--digest-profile", choices=DIGEST_PROFILES, default=DEFAULT_PROFILE)
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--plain", action="store_true", help="Use the original text layout without color or markers")
     output.add_argument("--json", action="store_true", help="Write the complete machine-readable report")
@@ -710,7 +727,7 @@ def main(argv=None):
         if args.investigation and not (args.evidence or args.claim or args.assessment or args.decision):
             raise ValueError("--investigation requires --evidence, --claim, --assessment or --decision")
         if args.package or args.catalog:
-            if (args.paths or args.k or args.root or args.evidence or args.claim or args.assessment or args.decision or args.investigation
+            if (args.paths or args.k or args.root or args.artifact_locations or args.evidence or args.claim or args.assessment or args.decision or args.investigation
                     or context_options(args)):
                 raise ValueError("Package/catalog lookup cannot be combined with contract selectors or context options; "
                                  "inspect the reported contract separately for those views")
@@ -724,12 +741,13 @@ def main(argv=None):
             return 0 if any(m["records"] for m in report["models"]) else 5
         if args.model or args.species:
             raise ValueError("--model and --species require --package or --catalog")
-        root = resolve_root(args.root, args.assessment)
+        root = resolve_root(args.root, args.assessment, evidence_id=args.evidence, decision_id=args.decision)
         context = requested_context(args)
         paths = [p for p in discover(args.paths or [Path.cwd()]) if args.k.casefold() in str(p).casefold()]
         contracts = [explain_contract(p, context, args.evidence, args.claim, args.assessment, root=root,
                                      investigation=args.investigation, decision_id=args.decision,
-                                     decision_revision=args.decision_revision) for p in paths]
+                                     decision_revision=args.decision_revision, artifact_locations=args.artifact_locations,
+                                     digest_profile=args.digest_profile) for p in paths]
         if context_options(args) and any(c["schema_version"] in {"0.2", "0.3", "0.4", "0.5", "0.6"} for c in contracts):
             raise ValueError("v0.2+ contexts belong to recorded assessments; use --assessment ID or mceg assess")
         if args.evidence or args.claim or args.assessment or args.decision:

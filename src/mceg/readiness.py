@@ -14,6 +14,7 @@ import yaml
 
 from .check import source_audit
 from .decisions import decision_basis_checks
+from .fingerprints import DEFAULT_PROFILE, DIGEST_PROFILES, validate_profile
 from .equation_checks import _binding_source, equation_checks
 from .integrity import file_integrity, resolve_root
 from .schema import Text
@@ -87,7 +88,7 @@ def _check(name, status, message):
     return {"name": name, "status": status, "message": message}
 
 
-def _decision_check(contract, requirement, target):
+def _decision_check(contract, requirement, target, digest_profile):
     pin = requirement.exploration_decision
     decision = next((d for d in getattr(contract, "decisions", [])
                      if (d.id, d.revision) == (pin.id, pin.revision)), None)
@@ -102,7 +103,7 @@ def _decision_check(contract, requirement, target):
              and decision_digest(decision) == pin.sha256
              and any(b.kind == "assessment" and b.id == requirement.assessment
                      for b in decision.basis)
-             and all(c["status"] == "PASS" for c in decision_basis_checks(contract, decision)))
+             and all(c["status"] == "PASS" for c in decision_basis_checks(contract, decision, digest_profile=digest_profile)))
     return {**_check("exploration_decision", "PASS" if valid else "FAIL",
                      "Scoped exploratory choice matches its pins" if valid else
                      "Decision is stale, superseded, unscoped, or does not select the requested option"),
@@ -110,12 +111,13 @@ def _decision_check(contract, requirement, target):
             "limitations": decision.limitations, "reconsider_when": decision.reconsider_when}
 
 
-def check_readiness(path, *, root=None):
+def check_readiness(path, *, root=None, digest_profile=DEFAULT_PROFILE):
     """Require every explicit requirement; UNKNOWN is not readiness.
 
     Hashes pin declarations and local bytes. Neither the requirement list nor
     a static entry-point declaration proves a complete physical model.
     """
+    validate_profile(digest_profile)
     path = Path(path).resolve()
     manifest = UseManifest.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
     target = manifest.target
@@ -124,7 +126,7 @@ def check_readiness(path, *, root=None):
     contract = load_contract(contract_path)
     report = {"use": manifest.id, "purpose": manifest.purpose, "mode": manifest.mode,
               "manifest": str(path), "target": target.model_dump(), "root": str(root) if root else None,
-              "ready": False, "requirements": [], "checks": [],
+              "ready": False, "requirements": [], "checks": [], "digest_profile": digest_profile,
               "limits": ["Readiness covers the authored requirements only; their completeness requires review.",
                          "Entry-point declarations do not prove a call graph or runtime model coupling.",
                          "No scientific solver or provider code is imported or executed."]}
@@ -159,7 +161,7 @@ def check_readiness(path, *, root=None):
             "scope", "PASS" if (assessment.subject, assessment.context)
             == (target.subject, target.context) else "FAIL",
             f"Assessment subject={assessment.subject}; context={assessment.context}"))
-        matches = decision_basis_digest(contract, "assessment", assessment.id) == requirement.sha256
+        matches = decision_basis_digest(contract, "assessment", assessment.id, digest_profile=digest_profile) == requirement.sha256
         row["checks"].append(_check("assessment_pin", "PASS" if matches else "FAIL",
                                      "Assessment dependency snapshot matches" if matches else
                                      "Assessment or a declared dependency changed; review the requirement"))
@@ -185,7 +187,7 @@ def check_readiness(path, *, root=None):
         row["checks"].append(support)
         accepted = assessment.status == "supported"
         if requirement.exploration_decision is not None:
-            decision = _decision_check(contract, requirement, target)
+            decision = _decision_check(contract, requirement, target, digest_profile)
             row["checks"].append(decision)
             accepted = decision["status"] == "PASS"
             row["accepted_by"] = "exploration_decision" if accepted else None
@@ -204,13 +206,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="mceg readiness",
                                      description="Check pinned requirements for one declared use; UNKNOWN is not ready.")
     parser.add_argument("manifest", type=Path)
+    parser.add_argument("--digest-profile", choices=DIGEST_PROFILES, default=DEFAULT_PROFILE)
     parser.add_argument("--root", type=Path, help="Provider root for source and artifact integrity; required for readiness")
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true")
     output.add_argument("--plain", action="store_true", help="Plain output (the default)")
     args = parser.parse_args(argv)
     try:
-        report = check_readiness(args.manifest, root=args.root)
+        report = check_readiness(args.manifest, root=args.root, digest_profile=args.digest_profile)
     except (OSError, ValueError, RuntimeError, yaml.YAMLError) as exc:
         parser.error(str(exc))
     if args.json:

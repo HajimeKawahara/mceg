@@ -1,12 +1,13 @@
 """Assemble recorded investigation context without interpreting scientific support."""
 
+from .fingerprints import DEFAULT_PROFILE
 from .schema_v02 import ContractV02
 from .decisions import decision_detail, decision_records, select_decisions
 from .handling import assessment_handling
 
 
 def build_investigation(contract, path, *, evidence_id=None, claim_id=None, assessment_id=None,
-                        decision_id=None, decision_revision=None):
+                        decision_id=None, decision_revision=None, digest_profile=DEFAULT_PROFILE):
     """Follow explicit local evidence and completion links for one selection.
 
     Assessment lookup runs backwards only from the selected Evidence or explicit
@@ -120,7 +121,7 @@ def build_investigation(contract, path, *, evidence_id=None, claim_id=None, asse
     suggestions = []
     next_commands = [command(path, "--" + kind, key,
                              *(["--decision-revision", decision_revision] if decision_revision else []))]
-    decision_details = [decision_detail(contract, path, d) for d in decisions]
+    decision_details = [decision_detail(contract, path, d, digest_profile=digest_profile) for d in decisions]
     for item in decision_details:
         next_commands.append(command(path, "--decision", item["id"], "--decision-revision", item["record"]["revision"]))
         if kind == "decision":
@@ -154,7 +155,8 @@ def build_investigation(contract, path, *, evidence_id=None, claim_id=None, asse
                   "its explicit basis; related Decisions are navigation records, not additional support."),
         "completed_follow_ups": completed,
         "pending_follow_ups": pending,
-        "handling": assessment_handling(contract, [a for a in assessments if a.id in assessment_ids]),
+        "handling": assessment_handling(contract, [a for a in assessments if a.id in assessment_ids],
+                                        digest_profile=digest_profile),
         "evidence": details,
         "assessments": assessment_details,
         "decisions": decision_details,

@@ -1,9 +1,10 @@
 """Report recorded handling of scoped unresolved judgments, without resolving them."""
 
+from .fingerprints import DEFAULT_PROFILE
 from .decisions import decision_basis_checks, select_decisions
 
 
-def assessment_handling(contract, assessments):
+def assessment_handling(contract, assessments, *, digest_profile=DEFAULT_PROFILE):
     """Require exact Assessment targets; shared Claims or sources do not imply handling.
 
     A Decision is a recorded disposition only when it pins the judgment, matches
@@ -28,7 +29,7 @@ def assessment_handling(contract, assessments):
                     or not decision.limitations or not decision.reconsider_when
                     or not any(b.kind == "assessment" and b.id == assessment.id for b in decision.basis)):
                 continue
-            if all(c["status"] == "PASS" for c in decision_basis_checks(contract, decision)):
+            if all(c["status"] == "PASS" for c in decision_basis_checks(contract, decision, digest_profile=digest_profile)):
                 dispositions.append({"id": decision.id, "revision": decision.revision})
         rows.append({"assessment": assessment.id, "claim": assessment.claim,
                      "claim_revision": assessment.claim_revision,

@@ -1,15 +1,70 @@
 """Compare explicit file pins within a supplied root; never infer scientific support."""
 
 import hashlib
-from pathlib import Path
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+from typing import Literal
 from urllib.parse import urlsplit
 
+from pydantic import model_validator
 
-def resolve_root(root, assessment_id):
+from .schema import Text
+from .schema_v02 import Digest, Record
+from .validator import read_document
+
+
+class _Location(Record):
+    source: Text
+    sha256: Digest
+    stored_path: Text
+
+    @model_validator(mode="after")
+    def relative_storage(self):
+        path = PurePosixPath(self.stored_path)
+        if (path.is_absolute() or ".." in path.parts or "\\" in self.stored_path
+                or ":" in self.stored_path or str(path) != self.stored_path):
+            raise ValueError("stored_path must be a normalized relative path")
+        return self
+
+
+class _LocationDocument(Record):
+    format: Literal["mceg-artifact-locations-v1"]
+    locations: list[_Location]
+
+    @model_validator(mode="after")
+    def unique_pins(self):
+        keys = [(entry.source, entry.sha256) for entry in self.locations]
+        if len(keys) != len(set(keys)):
+            raise ValueError("Duplicate artifact source/SHA-256 location")
+        return self
+
+
+@dataclass(frozen=True)
+class ArtifactLocations:
+    """An explicitly loaded location document, identified by its file bytes."""
+
+    paths: dict[tuple[str, str], str]
+    path: str
+    sha256: str
+
+    def metadata(self) -> dict:
+        return {"path": self.path, "sha256": self.sha256}
+
+
+def load_artifact_locations(path: str | Path) -> ArtifactLocations:
+    """Validate explicit locations; never search for matching historical files."""
+    path = Path(path).resolve()
+    document = _LocationDocument.model_validate(read_document(path))
+    return ArtifactLocations({(entry.source, entry.sha256): entry.stored_path
+                              for entry in document.locations},
+                             str(path), hashlib.sha256(path.read_bytes()).hexdigest())
+
+
+def resolve_root(root, assessment_id, *, evidence_id=None, decision_id=None):
     if root is None:
         return None
-    if not assessment_id:
-        raise ValueError("--root requires --assessment ID to select the evaluated Subject")
+    if not any((assessment_id, evidence_id, decision_id)):
+        raise ValueError("--root requires --assessment, --evidence or --decision ID")
     try:
         root = Path(root).resolve()
     except RuntimeError as exc:
@@ -19,18 +74,23 @@ def resolve_root(root, assessment_id):
     return root
 
 
-def check_file(root, source, expected):
-    record = {"source": source, "expected_sha256": expected, "actual_sha256": None}
+def check_file(root: Path, source: str, expected: str | None, *,
+               stored_path: str | None = None) -> dict:
+    """Verify one local pin, retaining its logical source when relocated."""
+    location = source if stored_path is None else stored_path
+    record = {"source": source, "stored_path": location,
+              "expected_sha256": expected, "actual_sha256": None}
 
     def outcome(status, message):
         return {**record, "status": status, "message": message}
 
     try:
-        if urlsplit(source).scheme:
+        if stored_path is None and urlsplit(source).scheme:
             return outcome("UNKNOWN", "URI source is not checked; no source is downloaded")
-        if Path(source).is_absolute():
+        if Path(location).is_absolute() or urlsplit(location).scheme or "\\" in location:
             return outcome("FAIL", "File path must be relative to the supplied root")
-        path = (root / source).resolve()
+        root = Path(root).resolve()
+        path = (root / location).resolve()
         if not path.is_relative_to(root):
             return outcome("FAIL", "File path resolves outside the supplied root")
         if expected is None:
@@ -49,17 +109,30 @@ def check_file(root, source, expected):
     return outcome("PASS", "SHA-256 matches")
 
 
-def file_integrity(contract, assessment, evidence_ids, root):
-    """Check one Subject and the artifacts in the selected Evidence closure."""
-    subject = next(s for s in contract.subjects if s.id == assessment.subject)
-    return {
+def file_integrity(contract, assessment, evidence_ids, root, *,
+                   subject_ids=None, locations: ArtifactLocations | None = None):
+    """Check explicitly selected Subjects and an already resolved Evidence set."""
+    identifiers = {assessment.subject} if assessment is not None else set(subject_ids or [])
+    subjects = [s for s in getattr(contract, "subjects", []) if s.id in identifiers]
+    if identifiers != {s.id for s in subjects}:
+        raise ValueError("Unknown file-integrity Subject")
+
+    def verify(source, expected):
+        stored = locations.paths.get((source, expected)) if locations else None
+        return check_file(root, source, expected, stored_path=stored)
+
+    report = {
         "root": str(root),
-        "subject": subject.id,
-        "selected_files": [check_file(root, source, expected)
-                           for source, expected in subject.selected_files.items()],
+        "subject": subjects[0].id if len(subjects) == 1 else None,
+        "subjects": [s.id for s in subjects],
+        "selected_files": [{"subject": subject.id, **verify(source, expected)}
+                           for subject in subjects for source, expected in subject.selected_files.items()],
         "artifact_hashes": [
-            {"evidence": evidence.id, **check_file(root, artifact.source, artifact.sha256)}
+            {"evidence": evidence.id, **verify(artifact.source, artifact.sha256)}
             for evidence in contract.evidence if evidence.id in evidence_ids
-            for artifact in evidence.artifacts
+            for artifact in getattr(evidence, "artifacts", [])
         ],
     }
+    if locations is not None:
+        report["artifact_locations"] = locations.metadata()
+    return report

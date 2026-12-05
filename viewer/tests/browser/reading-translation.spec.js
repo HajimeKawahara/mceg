@@ -148,6 +148,68 @@ test('reading restores Markdown-wrapped responses without losing equations or li
   await expect(toolbar.locator('.ai-error-code')).toHaveCount(0);
 });
 
+test('reading translation, display choice and usage survive structure navigation without another request', async ({ page }) => {
+  const { calls, toolbar, reading } = await setup(page);
+  const navigation = page.locator('.reading-navigation');
+  await toolbar.getByRole('button', { name: '本文をまとめてOpenAIで翻訳', exact: true }).click();
+  await toolbar.getByRole('button', { name: '本文全体をOpenAIへ送信', exact: true }).click();
+  await expect(reading.getByRole('heading', { name: '有限のインベントリ', exact: true })).toBeVisible();
+  const receipt = await toolbar.locator('.translation-ai-usage').textContent();
+  await reading.getByRole('button', { name: 'pressure ↗', exact: true }).click();
+
+  for (const original of [false, true]) {
+    if (original) await toolbar.getByRole('button', { name: '原文を表示', exact: true }).click();
+    await navigation.getByRole('button', { name: '構造', exact: true }).click();
+    await expect(reading).toBeHidden();
+    await expect(page.locator('.model-structure')).toBeVisible();
+    await expect(page.locator('.model-inspector')).toHaveCount(1);
+    await expect(page.locator('.model-inspector')).toBeVisible();
+    expect(await page.locator('.coupling-canvas').evaluate(node => node.clientWidth)).toBeGreaterThan(300);
+    await navigation.getByRole('button', { name: '本文', exact: true }).click();
+    await expect(page.locator('.model-structure')).toHaveCount(0);
+    await expect(reading.getByRole('heading', { name: original ? 'Finite inventory' : '有限のインベントリ', exact: true })).toBeVisible();
+    await expect(toolbar.getByRole('button', { name: original ? '保存済みの訳文を表示' : '原文を表示', exact: true })).toBeVisible();
+    await expect(toolbar.locator('.translation-ai-usage')).toHaveText(receipt);
+  }
+  await toolbar.getByRole('button', { name: '保存済みの訳文を表示', exact: true }).click();
+  await expect(reading.getByRole('heading', { name: '有限のインベントリ', exact: true })).toBeVisible();
+  expect(calls.filter(call => call.path === '/api/translate')).toHaveLength(1);
+
+  await navigation.getByRole('button', { name: '構造', exact: true }).click();
+  await load(page);
+  await navigation.getByRole('button', { name: '本文', exact: true }).click();
+  await expect(reading.getByRole('heading', { name: 'Finite inventory', exact: true })).toBeVisible();
+  await expect(toolbar.locator('.translation-ai-usage')).toHaveCount(0);
+  await expect(toolbar.getByRole('button', { name: '保存済みの訳文を表示', exact: true })).toHaveCount(0);
+  expect(calls.filter(call => call.path === '/api/translate')).toHaveLength(1);
+});
+
+test('graph reload aborts a reading request while Structure is visible', async ({ page }) => {
+  await page.addInitScript(() => {
+    const originalFetch = window.fetch;
+    window.readingRequestAborted = false;
+    window.fetch = (input, options) => {
+      if (String(input).endsWith('/api/translate')) options.signal.addEventListener('abort', () => { window.readingRequestAborted = true; });
+      return originalFetch(input, options);
+    };
+  });
+  const { toolbar, reading } = await setup(page);
+  await page.route('**/api/translate', () => {});
+  await toolbar.getByRole('button', { name: '本文をまとめてOpenAIで翻訳', exact: true }).click();
+  const sent = page.waitForRequest('**/api/translate');
+  await toolbar.getByRole('button', { name: '本文全体をOpenAIへ送信', exact: true }).click();
+  await sent;
+  const navigation = page.locator('.reading-navigation');
+  await navigation.getByRole('button', { name: '構造', exact: true }).click();
+  expect(await page.evaluate(() => window.readingRequestAborted)).toBe(false);
+  await load(page);
+  await expect.poll(() => page.evaluate(() => window.readingRequestAborted)).toBe(true);
+  await navigation.getByRole('button', { name: '本文', exact: true }).click();
+  await expect(reading.getByRole('heading', { name: 'Finite inventory', exact: true })).toBeVisible();
+  await expect(toolbar.locator('.translation-ai-preview')).toHaveCount(0);
+  await expect(toolbar.getByRole('button', { name: '本文をまとめてOpenAIで翻訳', exact: true })).toBeEnabled();
+});
+
 test('incomplete or damaged reading translations retain the complete original and report their usage', async ({ page }) => {
   let outcome = 'incomplete';
   const { calls, toolbar, reading } = await setup(page, (reply, body) => {

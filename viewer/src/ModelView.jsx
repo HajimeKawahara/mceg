@@ -277,17 +277,19 @@ export default function ModelView({ graph, index, modelId, chooseModel, selected
         <button aria-pressed={reading} onClick={() => setReadingMode(true)}>{t.readingView}</button>
         <button aria-pressed={!reading} onClick={() => setReadingMode(false)}>{t.showStructure}</button>
       </nav>}
-      {reading ? <div className={`model-reading-workspace${inspector ? ' with-inspector' : ''}`}>
+      {/* Keep the reading's translation and receipt while Structure is open. */}
+      {hasReading && <div hidden={!reading}><div className={`model-reading-workspace${inspector ? ' with-inspector' : ''}`}>
         <article className="model-reading panel" aria-label={t.readingView}>
           <p className="muted reading-order-note">{t.readingOrderNote}</p>
           <ReadingTranslation text={readingText} overview={overview} lang={lang}>
             <Narrative text={readingText} overview={overview} select={selectReadingRecord} t={t} lang={lang} translateItems contents />
           </ReadingTranslation>
         </article>
-        {inspector && <aside className="model-inspector reading-inspector panel" aria-label={t.details}>
+        {reading && inspector && <aside className="model-inspector reading-inspector panel" aria-label={t.details}>
           <div className="inspector-header"><span>{t.details}</span><button aria-label={t.closeInspector} onClick={() => setDismissed(selectedId)}>×</button></div>{detail}
         </aside>}
-      </div> : <>
+      </div></div>}
+      {!reading && <>
       {!hasReading && <ModelSummary overview={overview} select={selectRecord} t={t} lang={lang} />}
       {structure.quantities.some(node => node.record.role === 'input' && relatedAnalysis(node, index).length > 0) &&
         <nav className="analysis-inputs" aria-label={t.analysisInputs}><strong>{t.analysisInputs}</strong>

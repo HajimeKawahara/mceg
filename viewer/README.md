@@ -84,6 +84,10 @@ selector also allows returning to the currently selected record. Selecting
 another record restores selection scope without submitting a question.
 The Gateway sends the MCEG reference records and the user's question as separate
 user messages, with the question last and the response language explicit.
+For model input it shortens generated IDs and repeated definitions using exact
+references, retaining every selected equation, role, constraint and evidence
+text. Answer citations are restored to the original graph IDs locally. The
+configured input-token guard still applies after this compaction.
 
 Choose **Save graph JSON** in a standalone Viewer to move its graph into the
 Gateway's Viewer. The Gateway serves only its bundled Viewer; it does not serve
@@ -214,7 +218,9 @@ are sent once, with one optional model context. After sending, the translated
 text appears in its original locations and the contents list uses the translated
 headings. **Show original** / **Show saved translation** reuse the in-memory
 result without another API call. Individual translation remains available in
-the original view. Translations are excluded from HTML/graph exports.
+the original view. Switching between **Reading** and **Structure** retains the
+translation, original/translation choice and usage receipt; loading a graph
+again clears them. Translations are excluded from HTML/graph exports.
 
 Equations, code and link destinations are protected; symbol notation and units
 are not translated. Protected link destinations keep valid Markdown brackets

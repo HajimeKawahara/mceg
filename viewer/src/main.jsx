@@ -156,6 +156,7 @@ function App() {
   const [graph, setGraph] = useState(snapshot.graph ?? null);
   const [filename, setFilename] = useState(snapshot.filename ?? '');
   const [demo, setDemo] = useState(snapshot.demo ?? false);
+  const [readingTranslations, setReadingTranslations] = useState(snapshot.readingTranslations ?? {});
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState(snapshot.error ?? '');
@@ -163,7 +164,7 @@ function App() {
   const [source, setSource] = useState('');
   const [filter, setFilter] = useState('all');
   const [page, setPage] = useState(0);
-  const [modelId, setModelId] = useState(() => initialModelId(snapshot.graph));
+  const [modelId, setModelId] = useState(() => snapshot.modelId ?? initialModelId(snapshot.graph));
   const [modelScreen, setModelScreen] = useState('');
   const [id, setId] = useState(modelId);
   const [view, setView] = useState(modelId ? 'models' : 'records');
@@ -175,7 +176,8 @@ function App() {
   const detailPanel = useRef(null);
   const request = useRef(0);
   const index = useMemo(() => graph ? indexGraph(graph) : null, [graph]);
-  const translationContext = useMemo(() => ({ index, modelId: view === 'models' ? modelId : null, targetId: id }), [index, view, modelId, id]);
+  const translationContext = useMemo(() => ({ index, modelId: view === 'models' ? modelId : null, targetId: id,
+    readingTranslations, setReadingTranslations }), [index, view, modelId, id, readingTranslations]);
   useEffect(() => { document.documentElement.lang = lang; try { localStorage.setItem('mceg-viewer-language', lang); } catch { /* optional preference */ } }, [lang]);
   const navigate = (next, nextSource = source, nextView = 'records', nextModelScreen = modelScreen) => {
     if (next !== id || nextSource !== source || nextView !== view || nextModelScreen !== modelScreen) {
@@ -201,6 +203,7 @@ function App() {
       const value = validateGraph(JSON.parse(text));
       if (token !== request.current) return;
       setGraph(value); setFilename(file?.name ?? ''); setDemo(!file);
+      setReadingTranslations({});
       const builtModel = initialModelId(value);
       setId(builtModel); setView(builtModel ? 'models' : 'records'); setModelId(builtModel);
       setModelScreen('');
@@ -211,7 +214,7 @@ function App() {
   }
   async function exportHtml() {
     setExporting(true); setError('');
-    try { await saveHtml({ graph, filename, demo, lang }); }
+    try { await saveHtml({ graph, filename, demo, lang, modelId, readingTranslations }); }
     catch { setError('exportError'); }
     finally { setExporting(false); }
   }

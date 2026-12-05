@@ -207,6 +207,23 @@ the existing component and quantity views. Descriptions without these fences
 keep the existing overview. Paragraph translation, record navigation, and
 offline standalone HTML remain available.
 
+In Japanese Reading, **Translate the whole reading with OpenAI** previews one
+request containing the headings/body, referenced equation descriptions, and
+symbol meanings (including collapsed symbol tables). Identical descriptions
+are sent once, with one optional model context. After sending, the translated
+text appears in its original locations and the contents list uses the translated
+headings. **Show original** / **Show saved translation** reuse the in-memory
+result without another API call. Individual translation remains available in
+the original view. Translations are excluded from HTML/graph exports.
+
+Equations, code and link destinations are protected; symbol notation and units
+are not translated. Missing, reordered or incomplete translation segments reject
+the whole result and retain the original text, while usage remains visible.
+Long readings need sufficient output allowance: for the S2 walkthrough, start
+the Gateway with `--max-output-tokens 16384` (the usual default is 2048).
+This is the shared Gateway output cap, reflected in all request cost estimates
+and reservations. No automatic retry or splitting into extra requests occurs.
+
 Select a component to inspect its relations, or a quantity to read its role and
 definition. Component cards show their recorded description and adopted equation
 descriptions directly, with scope available in the same card. The card title

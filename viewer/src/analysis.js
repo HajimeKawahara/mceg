@@ -60,7 +60,7 @@ export function protectReading(text) {
     protectedParts.push([token, value]);
     return token;
   });
-  return { text: prepared, restore(translated) {
+  return { text: prepared, protectedParts, restore(translated) {
     for (const [token, original] of protectedParts) {
       if (translated.split(token).length !== 2) throw new Error('translation_changed_protected_content');
       translated = translated.replace(token, () => original);

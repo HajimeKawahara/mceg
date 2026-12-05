@@ -1,10 +1,10 @@
-import React, { useCallback, useId, useMemo, useRef } from 'react';
+import React, { useCallback, useContext, useId, useMemo, useRef } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { safeUrl } from './graph.js';
 import { narrativeRecord, readingItems, protectReading } from './analysis.js';
 import { MathText } from './MathText.jsx';
-import Translation from './Translation.jsx';
+import Translation, { ReadingTranslations } from './Translation.jsx';
 import { equationReference, readingDocument } from './reading.js';
 import EquationReading from './EquationReading.jsx';
 
@@ -12,10 +12,12 @@ import EquationReading from './EquationReading.jsx';
 // links resolve within the source snapshot; AI links use the sent context only.
 export default function Narrative({ text, overview, records = overview?.records ?? overview?.evidence ?? [], select, t, lang, translateItems = false, resolveRecord, contents = false }) {
   const prefix = useId();
+  const reading = useContext(ReadingTranslations);
+  const translated = lang === 'ja' && reading?.has(text);
   const selectRef = useRef(select);
   selectRef.current = select;
   const choose = useCallback(id => selectRef.current(id), []);
-  const wrapped = translateItems && lang === 'ja';
+  const wrapped = translateItems && lang === 'ja' && !translated;
   const plugins = useMemo(() => [remarkGfm, [readingDocument, { prefix, contents }], ...(wrapped ? [readingItems] : [])], [prefix, contents, wrapped]);
   // Stable renderers retain open symbol tables and the clicked equation while
   // the surrounding model inspector changes its selected record.
@@ -50,5 +52,5 @@ export default function Narrative({ text, overview, records = overview?.records 
       },
     };
   }, [wrapped, records, overview, choose, t, lang, resolveRecord]);
-  return <div className="narrative"><Markdown remarkPlugins={plugins} skipHtml components={components}>{text}</Markdown></div>;
+  return <div className="narrative" lang={translated ? 'ja' : undefined}><Markdown remarkPlugins={plugins} skipHtml components={components}>{translated ? reading.get(text) : text}</Markdown></div>;
 }

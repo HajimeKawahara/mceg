@@ -71,6 +71,16 @@ of another record or whole-model scope. The Responses request keeps MCEG records
 the actual question in a separate final user message with an explicit language.
 Only the reference records are treated as untrusted data rather than commands.
 
+Japanese Reading also offers **Translate the whole reading with OpenAI**. It
+sends the body, equation descriptions and symbol meanings in one previewed
+translation request with one shared optional context. Original/translation
+switching reuses the result in browser memory. For a long reading such as S2,
+use `mceg-ai-gateway --max-output-tokens 16384`; the default 2048-token output
+cap is intended for shorter answers. The output cap applies to all AI requests
+and is included in their displayed estimates and budget reservations. Incomplete
+translations are rejected without automatic retry. The API and ledger protocol
+are unchanged.
+
 For a newly exported standalone HTML, use **Save graph JSON** to transfer its
 data to the trusted local viewer. Older exports can use their original graph
 JSON. The gateway does not serve or execute imported HTML. A third-party HTML

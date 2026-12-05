@@ -89,6 +89,9 @@ export const translations = {
       { label: 'Compare components', question: 'Explain the role of each component of this model and how they are connected through shared quantities. Cite the relevant node IDs.' },
     ],
     aiTranslationSend: 'Send this text to OpenAI', aiTranslationClose: 'Close preview',
+    aiTranslateReading: 'Translate the whole reading with OpenAI', aiTranslationReadingSend: 'Send the whole reading to OpenAI',
+    aiTranslationOriginalView: 'Show original', aiTranslationSavedView: 'Show saved translation', aiTranslationReadingResult: 'OpenAI · AI translation',
+    aiTranslationReadingScope: 'Translate the headings, body, equation descriptions and symbol meanings in one request, with shared context sent once. Formulas and units are preserved. Long readings need a larger output limit; incomplete translations are not applied.',
     aiTranslationTooLarge: 'The text or reference context exceeds the translation limit. Use a smaller paragraph or disable the optional context; data is not silently truncated.',
     aiErrors: {
       default: 'The AI request failed. The graph remains available. Check the Gateway and its usage before sending another request.',
@@ -224,6 +227,9 @@ export const translations = {
       { label: '部分モデルを比較', question: 'このモデルを構成する各部分モデルの役割と、共有する量を介した接続を説明してください。根拠となるnode IDを示してください。' },
     ],
     aiTranslationSend: 'この文章をOpenAIへ送信', aiTranslationClose: 'プレビューを閉じる',
+    aiTranslateReading: '本文をまとめてOpenAIで翻訳', aiTranslationReadingSend: '本文全体をOpenAIへ送信',
+    aiTranslationOriginalView: '原文を表示', aiTranslationSavedView: '保存済みの訳文を表示', aiTranslationReadingResult: 'OpenAI · AIによる翻訳',
+    aiTranslationReadingScope: '見出し・本文・式の説明・記号の意味を1回で翻訳し、共通の文脈も1回だけ送ります。数式と単位は保持します。長い本文には十分な出力上限が必要です。途中で切れた訳文は適用しません。',
     aiTranslationTooLarge: '文章または参考記録が翻訳の入力上限を超えています。小さい段落を選ぶか、参考記録の添付を外してください。データの自動切り詰めはしません。',
     aiErrors: {
       default: 'AIへの問い合わせに失敗しました。グラフは引き続き閲覧できます。再送前にGatewayと利用量を確認してください。',

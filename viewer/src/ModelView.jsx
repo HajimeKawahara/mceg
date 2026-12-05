@@ -6,6 +6,7 @@ import Translation from './Translation.jsx';
 import Narrative from './Narrative.jsx';
 import { relatedAnalysis } from './analysis.js';
 import { hasEquationReferences } from './reading.js';
+import ReadingTranslation from './ReadingTranslation.jsx';
 
 const words = (t, key, fallback) => t[key] ?? fallback;
 const roleName = (node, t) => t.quantityRoles?.[node.record.role] ?? node.record.role;
@@ -279,7 +280,9 @@ export default function ModelView({ graph, index, modelId, chooseModel, selected
       {reading ? <div className={`model-reading-workspace${inspector ? ' with-inspector' : ''}`}>
         <article className="model-reading panel" aria-label={t.readingView}>
           <p className="muted reading-order-note">{t.readingOrderNote}</p>
-          <Narrative text={readingText} overview={overview} select={selectReadingRecord} t={t} lang={lang} translateItems contents />
+          <ReadingTranslation text={readingText} overview={overview} lang={lang}>
+            <Narrative text={readingText} overview={overview} select={selectReadingRecord} t={t} lang={lang} translateItems contents />
+          </ReadingTranslation>
         </article>
         {inspector && <aside className="model-inspector reading-inspector panel" aria-label={t.details}>
           <div className="inspector-header"><span>{t.details}</span><button aria-label={t.closeInspector} onClick={() => setDismissed(selectedId)}>×</button></div>{detail}

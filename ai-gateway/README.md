@@ -10,7 +10,122 @@ are interpretations of supplied records, not mathematical or numerical
 verification. It does not retrieve source files, browse papers, run tools, or
 maintain provider-side conversation history.
 
-## Build and install
+## Install once
+
+Use Python 3.10 or newer and a **bundled Gateway wheel**. The same installation
+serves any MCEG Graph JSON: no model-specific startup script, Node.js, provider
+package or MCEG Core installation is needed for viewing.
+
+For this development version, download the `mceg-ai-gateway` artifact from a
+successful, trusted run of the
+[Viewer and optional AI Gateway workflow](https://github.com/HajimeKawahara/mceg/actions/workflows/viewer-ai.yml),
+then unzip it. Select a run containing Gateway **0.1.5 or later** for the
+`mceg-viewer` command. Actions artifact downloads require a GitHub sign-in;
+prefer a merged `main` run. The ordinary MCEG Core release and the static
+`mceg-viewer.zip` are different distributions. Do not assume the Gateway is
+published on PyPI.
+
+Install [pipx](https://pipx.pypa.io/stable/how-to/install-pipx.html) once, then
+install the downloaded wheel into its isolated application environment:
+
+```sh
+pipx ensurepath
+pipx install ./mceg_ai_gateway-0.1.5-py3-none-any.whl
+```
+
+Open a new terminal after `ensurepath`. The installation is persistent; you
+do not download or install the wheel again for each model or session.
+Confirm the installed command with `mceg-viewer --version`.
+
+Without pipx, a dedicated Python environment also works. On Linux/macOS:
+
+```sh
+python3 -m venv "$HOME/.venvs/mceg-viewer"
+"$HOME/.venvs/mceg-viewer/bin/python" -m pip install ./mceg_ai_gateway-0.1.5-py3-none-any.whl
+"$HOME/.venvs/mceg-viewer/bin/mceg-viewer"
+```
+
+## Start a viewing session
+
+From any directory, run:
+
+```sh
+mceg-viewer
+```
+
+The command uses `OPENAI_API_KEY` when present. Otherwise an interactive
+terminal prompts for a key without displaying it; press Enter to view without
+AI. A prompted key lives only in this process and must be entered again next
+time. Non-interactive launches never prompt. To disable AI even when an
+environment key exists, use `mceg-viewer --no-ai`.
+
+Open the local pairing URL printed by the command, choose **Open graph JSON**,
+and select your file. You can open another graph in the same session without
+reinstalling or restarting. Choose **Japanese** for Japanese controls and
+translation, or use **AI Analysis** to ask about a selected record or model.
+Preview and submit each AI request explicitly; starting the Viewer sends no
+model data to OpenAI. Stop the local server with Ctrl+C. Run the same command
+again for a new session and pairing URL.
+
+The standard launcher allows 16,384 output tokens for complete reading
+translations. The existing `mceg-ai-gateway` / `python -m mceg_ai_gateway`
+commands retain their 2,048-token default and never prompt for a key. All
+commands use the same default usage ledger and budgets (USD 1/day, USD 5/month).
+The output allowance contributes to cost estimates and budget reservations;
+it does not cause a request by itself. Override options directly when needed:
+
+```sh
+mceg-viewer --port 8877 --max-output-tokens 4096
+mceg-viewer --daily-budget 2 --monthly-budget 10
+mceg-viewer --help
+```
+
+### Prepare a graph for any model
+
+If you already have a Graph JSON, skip this step. Otherwise export one from
+the provider/authoring environment where MCEG Core is installed. Choose the
+command matching your input:
+
+```sh
+mceg graph path/to/contract.yaml > graph.json
+mceg graph --catalog path/to/mceg/index.json > graph.json
+mceg graph --package exogibbs > graph.json
+mceg graph contract.yaml --build-map build-map.json > graph.json
+```
+
+ExoEOS, ExoGibbs, ExoInventory and other providers keep their own records; the
+Viewer uses the exported JSON and does not import them. Use a Core version
+that supports the contract's schema. See the [graph export guide](../docs/en/graph.md)
+and [composed-model guide](../docs/en/mathematical_models.md) for catalog and
+build-map requirements. The export is a separate authoring step, not part of
+every Viewer startup.
+
+### Update or diagnose startup
+
+Stop the running Gateway, download the newer bundled wheel, and install that
+file explicitly. For a pipx installation:
+
+```sh
+pipx install --force ./mceg_ai_gateway-0.1.5-py3-none-any.whl
+mceg-viewer --version
+mceg-viewer
+```
+
+Replace the wheel filename with the version you downloaded. For a dedicated
+environment, use its Python with `-m pip install --upgrade /path/to/new.whl`.
+Keep the existing usage ledger; updating does not clear spending or unknown
+reservations. Export a completed reading to HTML before restarting if you
+want to retain its translation.
+
+| Startup issue | Action |
+| --- | --- |
+| `mceg-viewer` is not found | Run `pipx ensurepath`, open a new terminal and check `pipx list`; or use the dedicated environment's full executable path. Wheels before 0.1.5 only provide `mceg-ai-gateway`. |
+| Viewer bundle is missing | Reinstall a bundled wheel, or complete the source build below. Installing the unbuilt Gateway source alone does not build the Viewer. |
+| Port or usage ledger is already in use | Stop the earlier Gateway with Ctrl+C. A different port does not release its ledger lock. |
+| AI is disabled | Restart with an environment key or enter one at the hidden prompt. |
+| Pairing URL expired or page was refreshed | Restart and use the newly printed URL. |
+
+## Build from source
 
 Build from a trusted checkout of the repository. Node is needed to build the
 viewer, not to use an already built gateway wheel.
@@ -39,15 +154,14 @@ python -m build ai-gateway
 Install the resulting wheel in a separate Python environment. The wheel carries
 its trusted viewer assets, so recipients do not need Node or MCEG Core.
 
-## Use
+## Pairing and AI use
 
 Set `OPENAI_API_KEY` in the gateway process environment using your usual secret
 management method. Do not put the key in the HTML, a URL, a configuration file,
 or a repository. The gateway does not accept keys from the browser.
 
-```sh
-mceg-ai-gateway
-```
+The `mceg-viewer` hidden prompt is an alternative to setting that environment
+variable. It does not write the key to a file or shell history.
 
 Open the one-use local pairing URL printed in the terminal. It contains a
 temporary gateway pairing code, not the OpenAI key; keep that URL private. The
@@ -74,9 +188,10 @@ Only the reference records are treated as untrusted data rather than commands.
 Japanese Reading also offers **Translate the whole reading with OpenAI**. It
 sends the body, equation descriptions and symbol meanings in one previewed
 translation request with one shared optional context. Original/translation
-switching reuses the result in browser memory. For a long reading such as S2,
-use `mceg-ai-gateway --max-output-tokens 16384`; the default 2048-token output
-cap is intended for shorter answers. The output cap applies to all AI requests
+switching reuses the result in browser memory. The `mceg-viewer` launcher
+already allows 16,384 output tokens. With the lower-level command, use
+`mceg-ai-gateway --max-output-tokens 16384` for long readings; its default
+2,048-token output cap is intended for shorter answers. The output cap applies to all AI requests
 and is included in their displayed estimates and budget reservations. Incomplete
 translations are rejected without automatic retry. The API and ledger protocol
 are unchanged.
@@ -108,7 +223,11 @@ ledger. Existing protected placeholders preserve code, mathematics, and link
 destinations. An incomplete translation or a changed placeholder leaves the
 original available and reports the usage rather than silently replacing text.
 There is no automatic retry or fallback to another translation service.
-Translated text and credentials are not included in saved HTML or Graph JSON.
+Completed whole-reading translations can be saved in HTML and reopened offline,
+including original/translation switching. Individual paragraph translations,
+usage receipts and credentials are not included. Graph JSON keeps the original
+records. See the [Viewer guide](../viewer/README.md#inspect-a-mathematical-model)
+for the reading workflow.
 
 ## Limits and accounting
 
@@ -122,7 +241,7 @@ The defaults are:
 | Maximum question length | 4,000 characters |
 | Maximum translation length | 32,768 characters |
 | Optional translation context | 32 KiB, at most 128 projected records |
-| Maximum output | 2,048 tokens, including reasoning tokens |
+| Maximum output | `mceg-viewer`: 16,384 tokens; `mceg-ai-gateway`: 2,048; both include reasoning tokens |
 | Provider deadline | 60 seconds |
 | Concurrent provider calls | 1 per ledger |
 | Automatic retries | 0, including SDK retries |

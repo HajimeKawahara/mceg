@@ -1,3 +1,5 @@
+import { equationReference, equationReferences } from './reading.js';
+
 // Read the exported graph only. These links describe incidence and provenance,
 // not execution order, causal influence, or scientific support.
 const structureLinks = {
@@ -17,32 +19,91 @@ const readingLinks = {
 };
 
 export function buildAIContext(graph, index, modelId, selectedId = modelId) {
-  const selected = index.nodes.get(selectedId);
+  const selected = index.nodes.get(selectedId == null || selectedId === '' ? modelId : selectedId);
   if (selected?.type === 'mathematical_model') modelId = selected.id;
   const model = index.nodes.get(modelId);
   if (model?.type !== 'mathematical_model') throw new Error('Select a mathematical model for AI analysis.');
-  const target = selected?.type === 'model_component' ? selected : model;
+  if (!selected) throw new Error('The selected record does not belong to this mathematical model.');
+  const target = selected;
   const outgoing = id => (index.adjacent.get(id) ?? []).filter(edge => edge.source === id);
-  if (target !== model && !outgoing(modelId).some(edge => edge.type === 'contains_component' && edge.target === target.id)) {
-    throw new Error('The selected component does not belong to this mathematical model.');
+  const sameSource = (a, b) => index.nodes.get(a)?.origin.source === index.nodes.get(b)?.origin.source;
+  function structure(ids) {
+    const found = new Set(), queue = [...ids];
+    for (let position = 0; position < queue.length; position++) {
+      const id = queue[position];
+      if (found.has(id)) continue;
+      found.add(id);
+      const links = structureLinks[index.nodes.get(id).type] ?? {};
+      for (const edge of outgoing(id)) {
+        if (links[edge.type] && index.nodes.get(edge.target)?.type === links[edge.type]) queue.push(edge.target);
+      }
+    }
+    return found;
+  }
+  const modelStructure = structure([modelId]);
+  const modelSources = new Set([...modelStructure].map(id => index.nodes.get(id).origin.source));
+  const narratives = graph.nodes.filter(node => node.type === 'model' && modelSources.has(node.origin.source));
+  const declared = new Set(modelStructure);
+  for (const node of [model, ...narratives]) {
+    const text = node.type === 'model' ? node.record.model?.description : node.record.description;
+    for (const reference of equationReferences(text)) {
+      const equation = equationReference(reference, graph.nodes, node.origin.source);
+      if (equation) declared.add(equation.id);
+    }
+  }
+  // Claims can identify supplementary definitions without adding their models'
+  // structure. Only authored, same-source references establish this membership.
+  const modelClaims = new Set(graph.edges.filter(edge => declared.has(edge.target) &&
+    analysisReferences.has(edge.type) && index.nodes.get(edge.source)?.type === 'claim' &&
+    sameSource(edge.source, edge.target)).map(edge => edge.source));
+  for (const id of modelClaims) {
+    declared.add(id);
+    for (const edge of outgoing(id)) {
+      if (analysisReferences.has(edge.type) && sameSource(id, edge.target)) declared.add(edge.target);
+    }
+  }
+  const narrowTypes = new Set(['equation', 'quantity', 'model_quantity', 'relation_instance', 'claim']);
+  const broad = ['mathematical_model', 'model_component'].includes(target.type);
+  if ((!broad && !narrowTypes.has(target.type)) || !declared.has(target.id) ||
+      (target.type === 'model_component' && !outgoing(modelId).some(edge =>
+        edge.type === 'contains_component' && edge.target === target.id))) {
+    throw new Error('The selected record does not belong to this mathematical model.');
   }
 
-  const included = new Set();
-  const queue = [target.id];
-  for (let position = 0; position < queue.length; position++) {
-    const id = queue[position];
-    if (included.has(id)) continue;
-    included.add(id);
-    const node = index.nodes.get(id);
-    const links = structureLinks[node.type] ?? {};
-    for (const edge of outgoing(id)) {
-      if (links[edge.type] && index.nodes.get(edge.target)?.type === links[edge.type]) queue.push(edge.target);
+  const roots = new Set([target.id]);
+  if (!broad) {
+    const definition = target.type === 'model_quantity'
+      ? outgoing(target.id).find(edge => edge.type === 'defines_quantity')?.target : target.id;
+    const quantities = new Set(graph.edges.filter(edge => edge.type === 'defines_quantity' &&
+      edge.target === definition && modelStructure.has(edge.source)).map(edge => edge.source));
+    for (const id of quantities) roots.add(id);
+    for (const edge of graph.edges) {
+      if (modelStructure.has(edge.source) && index.nodes.get(edge.source)?.type === 'relation_instance' &&
+          ((edge.type === 'uses_definition' && edge.target === target.id) ||
+           (edge.type === 'involves_quantity' && quantities.has(edge.target)))) roots.add(edge.source);
+    }
+  }
+  const included = structure(roots);
+  if (!broad) {
+    // Keep every declared local role for these exact quantities. Do not use a
+    // shared quantity to discover further relations or sibling component trees.
+    const definitions = new Set([...included].filter(id => index.nodes.get(id).type === 'quantity'));
+    for (const edge of graph.edges) {
+      if (edge.type === 'defines_quantity' && definitions.has(edge.target) && modelStructure.has(edge.source)) {
+        included.add(edge.source);
+      }
     }
   }
 
   // A component needs its parent roles and explicit mappings, without expanding
   // sibling components. The complete parent record also states the wider scope.
   const relevant = new Set(included);
+  if (!broad) {
+    for (const edge of graph.edges) {
+      if (modelStructure.has(edge.source) && included.has(edge.target) &&
+          ['uses_quantity', 'adopts_relation'].includes(edge.type)) included.add(edge.source);
+    }
+  }
   included.add(modelId);
   const contractSources = new Set([...included].map(id => index.nodes.get(id).origin.source));
   for (const node of graph.nodes) {
@@ -51,7 +112,7 @@ export function buildAIContext(graph, index, modelId, selectedId = modelId) {
 
   // Attach only authored analysis referring to the selected structure. Never
   // traverse the contract's general "contains" edges to discover more context.
-  const claims = new Set();
+  const claims = new Set(target.type === 'claim' ? [target.id] : []);
   for (const edge of graph.edges) {
     const claim = index.nodes.get(edge.source);
     const definition = index.nodes.get(edge.target);
@@ -76,7 +137,8 @@ export function buildAIContext(graph, index, modelId, selectedId = modelId) {
     if (visited.has(id)) continue;
     visited.add(id);
     for (const edge of outgoing(id)) {
-      if (readingLinks[edge.type] && index.nodes.get(edge.target)?.type === readingLinks[edge.type]) {
+      if (readingLinks[edge.type] && index.nodes.get(edge.target)?.type === readingLinks[edge.type] &&
+          sameSource(id, edge.target)) {
         included.add(edge.target);
         reading.push(edge.target);
       }

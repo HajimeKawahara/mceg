@@ -56,14 +56,18 @@ for a token held only in browser memory. The code expires after ten minutes;
 the authenticated session lasts one hour. Restart the gateway for a new pairing
 URL after refreshing or closing the authenticated page.
 
-Load a graph JSON file, choose a mathematical model or component, open
+Load a graph JSON file, choose a mathematical model, component, or related
+equation, quantity, relation or Claim, then open
 **AI Analysis**, review the context and cost estimate, and submit a question. The gateway receives only
 the submitted question and context. The complete graph remains in the browser
 until the user selects and submits a context that includes it. The model name,
 scope, token usage, estimated cost, and budget totals are visible in the panel.
 Question presets fill an editable question and select the whole current model;
-they never send automatically. The scope selector can return to a selected
-component. The Responses request keeps MCEG records in a reference message and
+they never send automatically. The scope selector can return to the selected
+record. Selecting an equation in the authored reading keeps the model's
+explanation and explicitly linked definitions as context, without expanding
+unrelated component trees. Incompatible selections require an explicit choice
+of another record or whole-model scope. The Responses request keeps MCEG records in a reference message and
 the actual question in a separate final user message with an explicit language.
 Only the reference records are treated as untrusted data rather than commands.
 

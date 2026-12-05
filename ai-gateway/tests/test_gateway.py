@@ -148,7 +148,8 @@ def test_success_cost_deduplication_and_no_content_storage(config, caplog):
         assert len(provider.calls) == 1
         projected = json.loads(provider.calls[0])["context"]
         assert projected["nodes"][0]["record"] == data["context"]["nodes"][0]["record"]
-        assert projected["nodes"][0]["id"] == data["context"]["nodes"][0]["id"]
+        assert projected["nodes"][0]["id"] == "N0"
+        assert json.loads(provider.calls[0])["local_node_ids"]["N0"] == data["context"]["nodes"][0]["id"]
         assert config.api_key not in response.text
     stored = config.ledger_path.read_bytes()
     for private in (config.api_key, data["question"], "Private scientific record.", "A cautious explanation"):

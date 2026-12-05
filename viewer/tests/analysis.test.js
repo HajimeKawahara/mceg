@@ -33,6 +33,23 @@ test('narrative links require unique exact record identity within the supplied s
   assert.equal(narrativeRecord('#quantity/pressure_definition', [...records, duplicate]), null);
 });
 
+test('equations and adopted relations expose only their explicitly linked analysis', () => {
+  const graph = analysisGraph();
+  const index = indexGraph(graph);
+  const equation = index.nodes.get('closure_equation');
+  assert.deepEqual(relatedAnalysis(equation, index).map(item => item.claim.id), ['response']);
+  const relation = graph.nodes.find(node => node.type === 'relation_instance' &&
+    graph.edges.some(edge => edge.source === node.id && edge.type === 'uses_definition' && edge.target === equation.id));
+  assert.ok(relation);
+  assert.deepEqual(relatedAnalysis(relation, index).map(item => item.claim.id), ['response']);
+  const foreign = structuredClone(index.nodes.get('response'));
+  foreign.id = 'foreign-equation-claim'; foreign.origin.source = 'other';
+  graph.nodes.push(foreign);
+  graph.edges.push({ id: 'foreign-equation-reference', source: foreign.id, target: equation.id,
+    type: 'refers_to_equation', origin: { source: 'other', pointer: '' }, data: {} });
+  assert.deepEqual(relatedAnalysis(equation, indexGraph(graph)).map(item => item.claim.id), ['response']);
+});
+
 test('reading translation protects code, formula blocks and link targets; damaged tokens are rejected', () => {
   const text = 'Read `Y` and [pressure](#quantity/p@1).\n\n```text\ndY/dm = a + b\n```\n';
   const protectedText = protectReading(text);

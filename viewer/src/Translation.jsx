@@ -10,8 +10,9 @@ import './translation.css';
 const money = value => Number.isFinite(value) ? `$${value.toFixed(5)}` : '—';
 const previewId = '00000000-0000-4000-8000-000000000000';
 export const TranslationContext = createContext(null);
+export const ReadingTranslations = createContext(null);
 
-function OpenAITranslation({ text, prepare, busy, setBusy, onResult, onPreview, controls, context }) {
+export function OpenAITranslation({ text, prepare, busy, setBusy, onResult, onPreview, controls, context, label, submitLabel, notice }) {
   const t = translations.ja;
   const [preview, setPreview] = useState(null);
   const [gateway, setGateway] = useState(null);
@@ -59,10 +60,11 @@ function OpenAITranslation({ text, prepare, busy, setBusy, onResult, onPreview, 
   }
   return <>
     <div className="translation-actions">{controls}
-      <button className="translate-button" disabled={busy} onClick={open}>{t.aiTranslate}</button>
+      <button className="translate-button" disabled={busy} onClick={open}>{label ?? t.aiTranslate}</button>
     </div>
     {preview && <div className="translation-ai-preview">
       <p>{t.aiTranslationDisclosure}</p><p className="muted">{t.aiRetention}</p>
+      {notice && <p>{notice}</p>}
       <details><summary>{t.aiTranslationOriginal}</summary><pre>{text}</pre></details>
       <details><summary>{t.aiTranslationPayload}</summary><pre>{preview.text}</pre></details>
       {context && <>
@@ -75,12 +77,15 @@ function OpenAITranslation({ text, prepare, busy, setBusy, onResult, onPreview, 
         <p className="muted">{t.aiEstimateNote} {t.aiPricingDate}: {gateway.pricing.checked_on}</p>
         {gateway.enabled === false && <p role="status">{t.aiErrors[gateway.disable_reason] ?? t.aiErrors.default}</p>}
         {tooLarge && <p role="alert">{t.aiTranslationTooLarge}</p>}
-        <button className="primary" disabled={busy || tooLarge || gateway.enabled === false} onClick={submit}>{busy ? t.aiWaiting : t.aiTranslationSend}</button>
+        <button className="primary" disabled={busy || tooLarge || gateway.enabled === false} onClick={submit}>{busy ? t.aiWaiting : submitLabel ?? t.aiTranslationSend}</button>
       </>}
       <button disabled={busy} onClick={() => setPreview(null)}>{t.aiTranslationClose}</button>
     </div>}
     {receipt && <p className="translation-ai-usage">{receipt.model} · {t.aiInput}: {receipt.usage.input_tokens} ({t.aiCached}: {receipt.usage.cached_input_tokens}) · {t.aiOutput}: {receipt.usage.output_tokens} · {t.aiCost}: {money(receipt.estimated_cost_usd)}</p>}
     <AIError error={error} t={t} />
+    {error && receipt?.answer && <details className="translation-rejected">
+      <summary>{t.aiTranslationRejected}</summary><pre>{receipt.answer}</pre>
+    </details>}
   </>;
 }
 
@@ -135,7 +140,9 @@ function TranslationControls({ text, children, renderResult, prepare, context })
 
 export default function Translation({ text, lang, children, renderResult, prepare, nodeId }) {
   const source = useContext(TranslationContext);
+  const reading = useContext(ReadingTranslations);
   const context = useMemo(() => buildTranslationContext(source?.index, source?.modelId, nodeId ?? source?.targetId), [source, nodeId]);
+  if (lang === 'ja' && reading?.has(text)) return renderResult ? renderResult(reading.get(text)) : <span lang="ja" translate="no">{reading.get(text)}</span>;
   // Changing the model must discard a previous translation, even if its text is identical.
   return lang === 'ja' && text ? <TranslationControls key={`${text}\0${JSON.stringify(context)}`} text={text} renderResult={renderResult} prepare={prepare} context={context}>{children}</TranslationControls> : children ?? null;
 }

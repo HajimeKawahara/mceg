@@ -3,10 +3,12 @@ export function relatedAnalysis(node, index) {
   const adjacent = id => index.adjacent.get(id) ?? [];
   const targets = (id, type) => adjacent(id).filter(edge => edge.source === id && edge.type === type)
     .map(edge => index.nodes.get(edge.target)).filter(Boolean);
-  const definition = node.type === 'model_quantity' ? targets(node.id, 'defines_quantity')[0] : node;
+  const definition = node.type === 'model_quantity' ? targets(node.id, 'defines_quantity')[0]
+    : node.type === 'relation_instance' ? targets(node.id, 'uses_definition')[0] : node;
   if (!definition) return [];
-  const claims = node.type === 'claim' ? [node] : definition.type === 'quantity'
-    ? adjacent(definition.id).filter(edge => edge.target === definition.id && edge.type === 'discusses_quantity')
+  const reference = { quantity: 'discusses_quantity', equation: 'refers_to_equation' }[definition.type];
+  const claims = node.type === 'claim' ? [node] : reference
+    ? adjacent(definition.id).filter(edge => edge.target === definition.id && edge.type === reference)
       .map(edge => index.nodes.get(edge.source)).filter(item => item?.type === 'claim' && item.origin.source === definition.origin.source)
     : [];
   // Preserve the report author's record order, not the graph's hashed edge order.
@@ -52,15 +54,38 @@ export function readingItems() {
 // If a translator changes an opaque token, keep the original reading instead.
 export function protectReading(text) {
   const protectedParts = [];
-  const prefix = 'MCEGKEEP' + (text.includes('MCEGKEEP') ? 'EXTRA' : '');
+  const linkTokens = new Set();
+  let prefix = 'MCEGKEEP';
+  while (text.includes(prefix)) prefix += 'EXTRA';
   const prepared = text.replace(/```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]+`|\]\([^\n)]+\)/g, value => {
     const token = `${prefix}${protectedParts.length}TOKEN`;
-    protectedParts.push([token, value]);
-    return token;
+    const destination = value.startsWith('](');
+    if (destination) linkTokens.add(token);
+    protectedParts.push([token, destination ? value.slice(2, -1) : value]);
+    // Keep valid Markdown around a protected URL so the translator need not
+    // repair an apparently unclosed link label.
+    return destination ? `](${token})` : token;
   });
-  return { text: prepared, restore(translated) {
+  function normalize(translated) {
+    let result = translated;
+    for (const [token] of protectedParts) {
+      // Only unwrap exact known tokens; never repair token spelling or infer a
+      // missing token. Model-added presentation is not a change to its identity.
+      result = result.replace(new RegExp('(`{3,}|~{3,})(?:markdown|md|text)?[ \\t]*\\r?\\n[ \\t]*' + token + '[ \\t]*\\r?\\n\\1', 'g'), token);
+      result = result.replace(new RegExp('(`+)[ \\t]*' + token + '[ \\t]*\\1', 'g'), token);
+    }
+    const outer = result.trim().match(/^(`{3,}|~{3,})(?:markdown|md|text)?[ \t]*\r?\n([\s\S]*?)\r?\n\1[ \t]*$/);
+    if (outer) result = outer[2];
+    return result;
+  }
+  return { text: prepared, protectedParts, normalize, restore(translated) {
+    translated = normalize(translated);
+    const expected = new Set(protectedParts.map(([token]) => token));
+    const names = translated.match(new RegExp('[A-Za-z0-9_]*' + prefix + '\\d+TOKEN[A-Za-z0-9_]*', 'g')) ?? [];
+    if (names.some(name => !expected.has(name))) throw new Error('translation_changed_protected_content');
     for (const [token, original] of protectedParts) {
       if (translated.split(token).length !== 2) throw new Error('translation_changed_protected_content');
+      if (linkTokens.has(token) && !translated.includes(`](${token})`)) throw new Error('translation_changed_protected_content');
       translated = translated.replace(token, () => original);
     }
     return translated;

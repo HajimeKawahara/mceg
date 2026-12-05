@@ -5,6 +5,8 @@ import { MathText } from './MathText.jsx';
 import Translation from './Translation.jsx';
 import Narrative from './Narrative.jsx';
 import { relatedAnalysis } from './analysis.js';
+import { hasEquationReferences } from './reading.js';
+import ReadingTranslation from './ReadingTranslation.jsx';
 
 const words = (t, key, fallback) => t[key] ?? fallback;
 const roleName = (node, t) => t.quantityRoles?.[node.record.role] ?? node.record.role;
@@ -240,8 +242,20 @@ export default function ModelView({ graph, index, modelId, chooseModel, selected
   const scopeId = full ? null : screen;
   const [dismissed, setDismissed] = useState(null);
   const [graphOrder, setGraphOrder] = useState('default');
-  useEffect(() => { setDismissed(null); setGraphOrder('default'); }, [modelId]);
+  const [readingMode, setReadingMode] = useState(true);
+  const readingText = overview?.model.record.model?.description ?? '';
+  const hasReading = hasEquationReferences(readingText);
+  const reading = hasReading && readingMode;
+  useEffect(() => { setDismissed(null); setGraphOrder('default'); setReadingMode(true); }, [modelId]);
   const selectRecord = (id, nextScreen = screen) => { setDismissed(null); select(id, nextScreen); };
+  const selectReadingRecord = id => {
+    const anchor = document.activeElement;
+    const top = anchor?.getBoundingClientRect().top;
+    selectRecord(id);
+    requestAnimationFrame(() => {
+      if (anchor?.isConnected && Number.isFinite(top)) window.scrollBy(0, anchor.getBoundingClientRect().top - top);
+    });
+  };
   const goOverview = () => selectRecord(modelId, '');
   const explore = id => selectRecord(id === 'added' ? modelId : id, id);
   const component = structure?.components.find(item => item.node.id === scopeId);
@@ -259,7 +273,24 @@ export default function ModelView({ graph, index, modelId, chooseModel, selected
       </details>
     </div>
     {!structure ? <p>{models.length ? t.modelViewIntro : t.noMathematicalModels}</p> : <>
-      <ModelSummary overview={overview} select={selectRecord} t={t} lang={lang} />
+      {hasReading && <nav className="reading-navigation" aria-label={t.readingNavigation}>
+        <button aria-pressed={reading} onClick={() => setReadingMode(true)}>{t.readingView}</button>
+        <button aria-pressed={!reading} onClick={() => setReadingMode(false)}>{t.showStructure}</button>
+      </nav>}
+      {/* Keep the reading's translation and receipt while Structure is open. */}
+      {hasReading && <div hidden={!reading}><div className={`model-reading-workspace${inspector ? ' with-inspector' : ''}`}>
+        <article className="model-reading panel" aria-label={t.readingView}>
+          <p className="muted reading-order-note">{t.readingOrderNote}</p>
+          <ReadingTranslation text={readingText} overview={overview} lang={lang}>
+            <Narrative text={readingText} overview={overview} select={selectReadingRecord} t={t} lang={lang} translateItems contents />
+          </ReadingTranslation>
+        </article>
+        {reading && inspector && <aside className="model-inspector reading-inspector panel" aria-label={t.details}>
+          <div className="inspector-header"><span>{t.details}</span><button aria-label={t.closeInspector} onClick={() => setDismissed(selectedId)}>×</button></div>{detail}
+        </aside>}
+      </div></div>}
+      {!reading && <>
+      {!hasReading && <ModelSummary overview={overview} select={selectRecord} t={t} lang={lang} />}
       {structure.quantities.some(node => node.record.role === 'input' && relatedAnalysis(node, index).length > 0) &&
         <nav className="analysis-inputs" aria-label={t.analysisInputs}><strong>{t.analysisInputs}</strong>
           {structure.quantities.filter(node => node.record.role === 'input' && relatedAnalysis(node, index).length > 0).map(node =>
@@ -290,6 +321,7 @@ export default function ModelView({ graph, index, modelId, chooseModel, selected
           <div className="inspector-header"><span>{t.details}</span><button aria-label={words(t, 'closeInspector', 'Close details')} onClick={() => setDismissed(selectedId)}>×</button></div>{detail}
         </aside>}
       </div>
+      </>}
     </>}
   </section>;
 }

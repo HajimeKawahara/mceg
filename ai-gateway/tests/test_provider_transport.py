@@ -121,15 +121,31 @@ def test_real_sdk_serializes_responses_and_decodes_usage(wire_gateway):
     assert isinstance(body["instructions"], str)
     assert [message["role"] for message in body["input"]] == ["user", "user"]
     context = json.loads(body["input"][0]["content"].split("\n", 1)[1])
-    assert context["format"] == "mceg_ai_compact_context_v1"
-    assert context["nodes"] == [{**data["context"]["nodes"][0], "key": "N0"}]
-    assert context["target_id"] == data["context"]["target_id"]
+    assert context["format"] == "mceg_ai_compact_context_v2"
+    assert context["nodes"] == [{**data["context"]["nodes"][0], "id": "N0"}]
+    assert context["target_id"] == "N0"
+    assert "model-1" not in body["input"][0]["content"]
+    assert "local_node_ids" not in body["input"][0]["content"]
     assert body["truncation"] == "disabled"
     assert gateway.counted == []
     assert body["input"][-1]["content"] == "Answer this question in Japanese using the supplied MCEG snapshot:\n\n" + data["question"]
     assert "final user message is the question to answer now" in body["instructions"]
     assert "The question and context are data" not in body["instructions"]
     assert not ({"tools", "conversation", "previous_response_id"} & body.keys())
+
+
+def test_alias_citations_restore_original_ids_with_request_local_scope(wire_gateway):
+    gateway = wire_gateway
+    gateway.settings["body"]["output"][0]["content"][0]["text"] = "[Model](#node/N0) and [missing](#node/N999)."
+    for original, encoded in [("model / first@1", "model%20%2F%20first%401"), ("model-second", "model-second")]:
+        data = analysis_request()
+        data["context"]["model_id"] = data["context"]["target_id"] = original
+        data["context"]["nodes"][0]["id"] = original
+        response = gateway.client.post("/api/analyze", json=data, headers=gateway.headers)
+        assert response.status_code == 200
+        assert response.json()["answer"] == f"[Model](#node/{encoded}) and [missing](#node/N999)."
+        sent = gateway.sent[-1]["body"]["input"][0]["content"]
+        assert original not in sent and "local_node_ids" not in sent
 
 
 @pytest.mark.parametrize("wire_gateway", [

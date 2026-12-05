@@ -25,7 +25,7 @@ export default function AIAnalysis({ graph, index, modelId, selectedId, select, 
     pending.current?.abort();
   }, [graph]);
   useEffect(() => () => pending.current?.abort(), []);
-  useEffect(() => setScope('selection'), [graph, activeModelId]);
+  useEffect(() => setScope('selection'), [graph, activeModelId, selectedId]);
   const context = useMemo(() => {
     if (!graph || !index) return null;
     try { return buildAIContext(graph, index, activeModelId, scope === 'model' ? activeModelId : selectedId); }
@@ -77,13 +77,14 @@ export default function AIAnalysis({ graph, index, modelId, selectedId, select, 
       <p className="muted">{t.aiRetention}</p>
       <p className="ai-budget">{t.aiToday}: {money(status.usage.daily_usd)} / {money(status.daily_budget_usd)} · {t.aiMonth}: {money(status.usage.monthly_usd)} / {money(status.monthly_budget_usd)} · {t.aiReserved}: {money(status.usage.reserved_usd)}</p>
       {status.enabled === false && <p role="status">{t.aiErrors[status.disable_reason] ?? t.aiErrors.default}</p>}
-      {!context ? <p>{t.aiChooseModel}</p> : <form onSubmit={submit}>
+      {index?.nodes.get(activeModelId)?.type === 'mathematical_model' &&
+        <label>{t.aiScope} <select aria-label={t.aiScope} value={scope} disabled={busy} onChange={event => setScope(event.target.value)}>
+          <option value="selection">{t.aiScopeSelection}</option><option value="model">{t.aiScopeModel}</option>
+        </select></label>}
+      {!context ? <p role="status">{index?.nodes.get(activeModelId)?.type === 'mathematical_model' ? t.aiIncompatibleSelection : t.aiChooseModel}</p> : <form onSubmit={submit}>
         <div className="ai-presets" aria-label={t.aiPresets}><span>{t.aiPresets}</span>
           {t.aiPresetQuestions.map(preset => <button type="button" key={preset.label} disabled={busy} onClick={() => { setScope('model'); setQuestion(preset.question); }}>{preset.label}</button>)}
         </div>
-        <label>{t.aiScope} <select aria-label={t.aiScope} value={scope} disabled={busy} onChange={event => setScope(event.target.value)}>
-          <option value="selection">{t.aiScopeSelection}</option><option value="model">{t.aiScopeModel}</option>
-        </select></label>
         <p><strong>{t.aiTarget}: {target?.label}</strong> · {context.nodes.length} {t.records} · {context.sources.length} {t.sourceCount}</p>
         <details className="ai-context"><summary>{t.aiPreview}</summary>
           <ul>{context.nodes.map(node => <li key={node.id}>{node.label} · {node.type} <code>{node.id}</code></li>)}</ul>

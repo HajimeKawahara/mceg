@@ -61,23 +61,33 @@ Gateway wheel with the Viewer bundled. An OpenAI API key and API billing are
 needed only for AI requests; ordinary graph inspection and standalone HTML
 remain available without them.
 
-Open a Graph JSON file, select a mathematical model or one of its components,
-and enable AI explicitly. The panel previews the exact context and identifies
+Open a Graph JSON file, select a mathematical model, component, equation,
+quantity, relation or Claim, and enable AI explicitly. The panel previews the exact context and identifies
 its nodes and sources before sending a question. It includes the selected
 structure's quantities, roles, units, equations and mappings, contract-wide
 assumptions/domains/limitations, and explicitly linked analysis records. It does
 not crawl source URLs, read local files named by records, or send an entire
 catalog implicitly. A component context includes its parent model record to
-explain mappings but does not expand sibling structures. The context is a
+explain mappings but does not expand sibling structures. Equation questions
+include the authoritative equation, declared symbol-to-quantity mappings and
+local roles, the authored model reading, and related Claims with their evidence
+and conditions. Reading references and analysis remain within their declared
+source; an incompatible selection is rejected instead of silently switching
+to the whole model. The context is a
 selection from an untrusted graph snapshot, not a new validation of its contents.
 
 Use the question presets for an overview, assumptions/limits, or component
 comparison. They fill an editable question and select the **whole current model**,
 including sibling components when starting inside one component. They do not
 send a request. Review the context and click **Ask AI** explicitly. The scope
-selector also allows returning to the currently selected model/component.
+selector also allows returning to the currently selected record. Selecting
+another record restores selection scope without submitting a question.
 The Gateway sends the MCEG reference records and the user's question as separate
 user messages, with the question last and the response language explicit.
+For model input it shortens generated IDs and repeated definitions using exact
+references, retaining every selected equation, role, constraint and evidence
+text. Answer citations are restored to the original graph IDs locally. The
+configured input-token guard still applies after this compaction.
 
 Choose **Save graph JSON** in a standalone Viewer to move its graph into the
 Gateway's Viewer. The Gateway serves only its bundled Viewer; it does not serve
@@ -171,6 +181,59 @@ and evidence. Each heading, paragraph and table can be translated independently,
 with navigation retained in the translation. Links resolve within that source
 snapshot; the viewer does not infer an answer from the connections or change
 scientific support. See the [analysis specification](../docs/en/analysis_records.md).
+
+A Model description can instead provide a continuous reading with headings,
+explanatory paragraphs and references to existing Equation records:
+
+````markdown
+## Source equilibrium
+
+The source minimizes the selected Gibbs energy subject to elemental balance.
+
+```equation
+#equation/source-equilibrium@1
+```
+````
+
+The `equation` fence requires one exact ID and revision from the same source
+snapshot. It displays that record's formula, an expandable symbol/meaning/unit
+table, and a link to the full record. Missing or ambiguous references remain
+explicit; no external source is fetched and no formula is copied into the prose.
+These references also work in embedded Evidence readings. Formula numbering
+follows the authored reading order, including repeated references; it does not
+assign new Equation identities or infer a solve order.
+
+When a Model description contains equation fences, **Reading** opens by default
+with all sections and formulas in one document and a heading-based contents
+list. **Read record** opens details beside the current reading position; on
+small screens the details appear in a bottom panel. **Structure** returns to
+the existing component and quantity views. Descriptions without these fences
+keep the existing overview. Paragraph translation, record navigation, and
+offline standalone HTML remain available.
+
+In Japanese Reading, **Translate the whole reading with OpenAI** previews one
+request containing the headings/body, referenced equation descriptions, and
+symbol meanings (including collapsed symbol tables). Identical descriptions
+are sent once, with one optional model context. After sending, the translated
+text appears in its original locations and the contents list uses the translated
+headings. **Show original** / **Show saved translation** reuse the in-memory
+result without another API call. Individual translation remains available in
+the original view. Switching between **Reading** and **Structure** retains the
+translation, original/translation choice and usage receipt; loading a graph
+again clears them. Translations are excluded from HTML/graph exports.
+
+Equations, code and link destinations are protected; symbol notation and units
+are not translated. Protected link destinations keep valid Markdown brackets
+in the sent text. A response-wide Markdown fence or code wrappers around exact
+known tokens are removed before validation; missing or altered token identities
+are never guessed. Each token must still belong to its original text segment.
+Missing, reordered or incomplete translation segments reject
+the whole result and retain the original text, while usage remains visible.
+Rejected responses can be inspected as escaped text without another API request.
+Long readings need sufficient output allowance: for the S2 walkthrough, start
+the Gateway with `--max-output-tokens 16384` (the usual default is 2048).
+This is the shared Gateway output cap, reflected in all request cost estimates
+and reservations. No automatic retry or splitting into extra requests occurs.
 
 Select a component to inspect its relations, or a quantity to read its role and
 definition. Component cards show their recorded description and adopted equation

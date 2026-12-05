@@ -94,9 +94,93 @@ test('selection chooses the active model and never silently analyzes a foreign c
   const graph = graphWithOrigins();
   const index = indexGraph(graph);
   assert.equal(buildAIContext(graph, index, 'planet', 'flat').target_id, 'flat');
-  assert.equal(buildAIContext(graph, index, 'planet', 'pressure').target_id, 'planet');
+  assert.equal(buildAIContext(graph, index, 'planet', 'pressure').target_id, 'pressure');
+  assert.equal(buildAIContext(graph, index, 'planet', null).target_id, 'planet');
+  assert.equal(buildAIContext(graph, index, 'planet', '').target_id, 'planet');
   assert.throws(() => buildAIContext(graph, index, null), /Select a mathematical model/);
   assert.throws(() => buildAIContext(graph, index, 'flat', 'source'), /does not belong/);
+  for (const id of ['missing', 'flat_pressure', 'flat_relation', 'review']) {
+    assert.throws(() => buildAIContext(graph, index, 'planet', id), /does not belong/, id);
+  }
+});
+
+test('equation and relation selections retain exact symbols, local roles and declared analysis without sibling expansion', () => {
+  const graph = graphWithOrigins(), index = indexGraph(graph);
+  graph.nodes.find(node => node.id === 'partition_equation').record.symbols = {
+    pressure: { latex: 'P', description: 'The common base pressure', unit: 'Pa' },
+  };
+  for (const target of ['partition_equation', 'partition']) {
+    const context = buildAIContext(graph, index, 'planet', target);
+    const nodes = new Map(context.nodes.map(node => [node.id, node]));
+    assert.equal(context.target_id, target);
+    assert.deepEqual(nodes.get('partition_equation').record.symbols.pressure,
+      { latex: 'P', description: 'The common base pressure', unit: 'Pa' });
+    assert.equal(nodes.get('pressure').record.role, 'unknown');
+    assert.equal(nodes.get('source_pressure').record.role, 'input');
+    assert.equal(nodes.get('pressure_definition').record.unit, 'Pa');
+    assert.ok(context.edges.some(edge => edge.source === 'partition' && edge.target === 'pressure' && edge.data.symbol === 'pressure'));
+    for (const id of ['planet', 'source', 'source_definition', 'contract-model', 'response', 'review', 'fixed_path', 'response_report', 'partition-binding']) assert.ok(nodes.has(id), id);
+    // This definition is explicitly referenced by the attached Claim, not an
+    // invitation to expand its relation, quantities or any sibling model.
+    assert.ok(nodes.has('closure_equation'));
+    for (const id of ['closure', 'column', 'hydrostatic', 'hydrostatic_equation', 'constraint0', 'flat', 'flat_pressure']) assert.ok(!nodes.has(id), id);
+  }
+});
+
+test('quantity selection retains only directly incident relations and every applicable local role', () => {
+  const graph = graphWithOrigins(), index = indexGraph(graph);
+  for (const target of ['source_mass', 'source_mass_definition']) {
+    const context = buildAIContext(graph, index, 'planet', target);
+    const ids = new Set(context.nodes.map(node => node.id));
+    assert.equal(context.target_id, target);
+    for (const id of ['source_mass', 'source_mass_definition', 'partition', 'closure', 'column_mass']) assert.ok(ids.has(id), id);
+    for (const id of ['hydrostatic', 'column', 'constraint0', 'flat_pressure']) assert.ok(!ids.has(id), id);
+  }
+});
+
+test('Claim selection includes its declared definitions, evidence and context without expanding their structures', () => {
+  const graph = graphWithOrigins(), context = buildAIContext(graph, indexGraph(graph), 'planet', 'response');
+  const ids = new Set(context.nodes.map(node => node.id));
+  assert.equal(context.target_id, 'response');
+  for (const id of ['response', 'review', 'fixed_path', 'historical_code', 'response_report', 'report-origin', 'inventory_definition', 'closure_equation', 'planet', 'contract-model']) assert.ok(ids.has(id), id);
+  for (const id of ['source', 'column', 'partition', 'hydrostatic', 'flat']) assert.ok(!ids.has(id), id);
+});
+
+test('authored equation fences admit exact supplementary records and preserve the narrative without importing its other references', () => {
+  const graph = graphWithOrigins();
+  const root = graph.nodes.find(node => node.id === 'contract-model');
+  root.record.model.description = 'Minimize the joint Gibbs energy.\n\n```equation\n#equation/supplement@1\n```\n\n```equation\n#equation/unrelated@1\n```';
+  for (const [id, revision, source] of [['supplement', '1', 'contract'], ['supplement-v2', '2', 'contract'], ['foreign-supplement', '1', 'build'], ['unrelated', '1', 'contract']]) {
+    graph.nodes.push({ id, type: 'equation', label: id, ref: { id: id.includes('supplement') ? 'supplement' : id, revision },
+      record: { latex: 'G = G_l + G_m', symbols: {}, description: 'Supplied constitutive sum.' },
+      origin: { source, pointer: `/equations/${id}` } });
+  }
+  const index = indexGraph(graph), context = buildAIContext(graph, index, 'planet', 'supplement');
+  assert.equal(context.target_id, 'supplement');
+  assert.equal(context.nodes.find(node => node.id === root.id).record.model.description, root.record.model.description);
+  for (const id of ['supplement-v2', 'foreign-supplement', 'unrelated', 'source', 'column']) assert.ok(!context.nodes.some(node => node.id === id), id);
+  for (const id of ['supplement-v2', 'foreign-supplement']) assert.throws(() => buildAIContext(graph, index, 'planet', id), /does not belong/);
+  root.record.model.description = '````text\n```equation\n#equation/supplement@1\n```\n````';
+  assert.throws(() => buildAIContext(graph, index, 'planet', 'supplement'), /does not belong/);
+});
+
+test('supplementary Claim definitions are admitted without following foreign reading edges', () => {
+  const graph = graphWithOrigins();
+  const add = (id, type, source) => graph.nodes.push({ id, type, label: id, record: {}, ref: { id, revision: '1' }, origin: { source, pointer: `/${type}/${id}` } });
+  add('supplement', 'equation', 'contract');
+  add('foreign-evidence', 'evidence', 'build');
+  add('foreign-context', 'context', 'build');
+  add('foreign-claim', 'claim', 'build');
+  for (const [source, target, type] of [['response', 'supplement', 'refers_to_equation'],
+    ['response_report', 'foreign-evidence', 'derived_from'], ['review', 'foreign-context', 'has_context'],
+    ['foreign-claim', 'supplement', 'refers_to_equation']]) {
+    graph.edges.push({ id: `supplement-${graph.edges.length}`, source, target, type, data: {}, origin: { source: 'contract', pointer: '/supplement' } });
+  }
+  const index = indexGraph(graph), context = buildAIContext(graph, index, 'planet', 'supplement');
+  assert.equal(context.target_id, 'supplement');
+  assert.ok(context.nodes.some(node => node.id === 'response_report'));
+  for (const id of ['foreign-evidence', 'foreign-context', 'foreign-claim', 'source', 'column']) assert.ok(!context.nodes.some(node => node.id === id), id);
+  assert.throws(() => buildAIContext(graph, index, 'planet', 'foreign-claim'), /does not belong/);
 });
 
 test('context follows exact graph references without merging revisions or foreign analysis', () => {

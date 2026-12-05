@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { modelGraph } from '../fixtures/model-graph.js';
+import { analysisGraph } from '../fixtures/analysis-graph.js';
 
 const startupCode = 'private-startup-code-for-test';
 const sessionToken = 'private-session-token-for-test';
@@ -37,6 +38,58 @@ async function setup(page, analyze = async route => route.fulfill({ json: answer
   await page.locator('.ai-analysis > summary').click();
   return calls;
 }
+
+function readingGraph() {
+  const graph = analysisGraph();
+  const add = (id, type, record) => graph.nodes.push({ id, type, label: id, record,
+    ref: { id, revision: '1' }, origin: { source: 'contract', pointer: `/${type}/${id}` } });
+  add('authored-model', 'model', { model: { description: '# How this model is solved\n\nAll deep phases minimize one objective at a given pressure.\n\n```equation\n#equation/partition_equation@1\n```\n\nThe constitutive sum is supplied separately.\n\n```equation\n#equation/supplement@1\n```\n\n[Historical report](#evidence/response_report@1)' } });
+  add('supplement', 'equation', { description: 'The supplied source Gibbs sum.', latex: 'G_s=G_l+G_m',
+    symbols: { G_s: { latex: 'G_s', description: 'Source Gibbs energy', unit: 'J' } } });
+  return graph;
+}
+
+test('an equation opened from the authored reading is the AI target and sends its preview only on submission', async ({ page }) => {
+  const calls = await setup(page);
+  const graph = await openGraph(page, readingGraph());
+  await page.getByRole('button', { name: 'Enable AI', exact: true }).click();
+  await page.locator('.reading-equation[data-record-id="partition_equation"] .record-link').click();
+  await page.locator('.ai-context > summary').click();
+  const preview = JSON.parse(await page.locator('.ai-context pre').textContent());
+  expect(preview.target_id).toBe('partition_equation');
+  expect(preview.nodes.find(node => node.id === 'authored-model').record).toEqual(graph.nodes.find(node => node.id === 'authored-model').record);
+  expect(preview.nodes.some(node => node.id === 'partition')).toBe(true);
+  expect(preview.nodes.some(node => node.id === 'review')).toBe(true);
+  expect(preview.nodes.some(node => ['column', 'hydrostatic', 'flat'].includes(node.id))).toBe(false);
+  expect(preview.edges.some(edge => edge.source === 'partition' && edge.target === 'pressure' && edge.data.symbol === 'pressure')).toBe(true);
+  expect(calls.filter(call => call.path === '/api/analyze')).toHaveLength(0);
+  await page.locator('#ai-question').fill('Explain the selected equilibrium and its constraints.');
+  await page.getByRole('button', { name: 'Ask AI · send to OpenAI', exact: true }).click();
+  await expect(page.locator('.ai-answer')).toContainText('A scoped answer.');
+  expect(calls.find(call => call.path === '/api/analyze').body.context).toEqual(preview);
+  await page.getByRole('combobox', { name: 'Context scope', exact: true }).selectOption('model');
+  await page.locator('.reading-equation[data-record-id="supplement"] .record-link').click();
+  await expect(page.getByRole('combobox', { name: 'Context scope', exact: true })).toHaveValue('selection');
+  const supplement = JSON.parse(await page.locator('.ai-context pre').textContent());
+  expect(supplement.target_id).toBe('supplement');
+  expect(supplement.nodes.some(node => ['source', 'column', 'partition', 'hydrostatic'].includes(node.id))).toBe(false);
+  expect(calls.filter(call => call.path === '/api/analyze')).toHaveLength(1);
+});
+
+test('an incompatible reading selection does not silently ask about the model and permits explicit model scope', async ({ page }) => {
+  const calls = await setup(page);
+  await openGraph(page, readingGraph());
+  await page.getByRole('button', { name: 'Enable AI', exact: true }).click();
+  await page.locator('.model-reading').getByRole('button', { name: 'Historical report ↗', exact: true }).click();
+  await expect(page.locator('.ai-analysis')).toContainText('This record is not part of the current model');
+  await expect(page.locator('#ai-question')).toHaveCount(0);
+  expect(calls.filter(call => call.path === '/api/analyze')).toHaveLength(0);
+  await page.getByRole('combobox', { name: 'Context scope', exact: true }).selectOption('model');
+  await expect(page.locator('#ai-question')).toBeVisible();
+  await page.locator('.ai-context > summary').click();
+  expect(JSON.parse(await page.locator('.ai-context pre').textContent()).target_id).toBe('planet');
+  expect(calls.filter(call => call.path === '/api/analyze')).toHaveLength(0);
+});
 
 test('AI is opt-in and sends only the previewed component with safe cited answers', async ({ page }) => {
   const foreign = [];

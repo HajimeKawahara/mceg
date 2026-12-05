@@ -56,16 +56,30 @@ for a token held only in browser memory. The code expires after ten minutes;
 the authenticated session lasts one hour. Restart the gateway for a new pairing
 URL after refreshing or closing the authenticated page.
 
-Load a graph JSON file, choose a mathematical model or component, open
+Load a graph JSON file, choose a mathematical model, component, or related
+equation, quantity, relation or Claim, then open
 **AI Analysis**, review the context and cost estimate, and submit a question. The gateway receives only
 the submitted question and context. The complete graph remains in the browser
 until the user selects and submits a context that includes it. The model name,
 scope, token usage, estimated cost, and budget totals are visible in the panel.
 Question presets fill an editable question and select the whole current model;
-they never send automatically. The scope selector can return to a selected
-component. The Responses request keeps MCEG records in a reference message and
+they never send automatically. The scope selector can return to the selected
+record. Selecting an equation in the authored reading keeps the model's
+explanation and explicitly linked definitions as context, without expanding
+unrelated component trees. Incompatible selections require an explicit choice
+of another record or whole-model scope. The Responses request keeps MCEG records in a reference message and
 the actual question in a separate final user message with an explicit language.
 Only the reference records are treated as untrusted data rather than commands.
+
+Japanese Reading also offers **Translate the whole reading with OpenAI**. It
+sends the body, equation descriptions and symbol meanings in one previewed
+translation request with one shared optional context. Original/translation
+switching reuses the result in browser memory. For a long reading such as S2,
+use `mceg-ai-gateway --max-output-tokens 16384`; the default 2048-token output
+cap is intended for shorter answers. The output cap applies to all AI requests
+and is included in their displayed estimates and budget reservations. Incomplete
+translations are rejected without automatic retry. The API and ledger protocol
+are unchanged.
 
 For a newly exported standalone HTML, use **Save graph JSON** to transfer its
 data to the trusted local viewer. Older exports can use their original graph
@@ -121,17 +135,22 @@ with its authored explanations and bindings. It is a byte limit for request
 size, not a tokenizer or a guarantee that every configured model accepts the
 input. Oversized contexts are rejected; they are not silently truncated.
 
-Version 0.1.4 sends a compact reading projection of analysis contexts. Node IDs,
-authored records, scoped reference IDs/parents/revisions, source hashes, and all
-connections remain available. Repeated source identifiers become short keys,
-redundant reference fields inherit their identical source/node values, and edges
-use rows with named columns. Only generated edge IDs are omitted. Unfamiliar
-export fields fall back to the original representation. This transformation is
-limited to the Gateway's outgoing context; the graph and Viewer record preview
-remain unchanged. Citations still use full node IDs.
+Analysis uses a compact reading projection that preserves authored records,
+scoped reference IDs/parents/revisions, source hashes and all connections.
+Repeated source identifiers become short keys; identical reference and label
+fields inherit their recorded values. Nested quantities and relations may refer
+to their exact standalone records. Edges use named columns, with source pointers
+relative to an existing node where shorter. No evidence text or equation is
+summarized or removed.
+
+Generated node IDs become request-local aliases in model input; their full-ID
+correspondence stays in the Gateway and restores answer citations before the
+browser sees them. Generated edge IDs are omitted. Unfamiliar export fields
+fall back to the original representation. The graph and Viewer record preview
+remain unchanged, and citations still open the original selected records.
 
 For large inputs, the Gateway calls OpenAI's
-[free input-token counting endpoint](https://developers.openai.com/api/docs/guides/token-counting)
+[input-token counting endpoint](https://developers.openai.com/api/docs/guides/token-counting)
 with the exact messages and instructions before generating an answer. A counting
 failure stops generation without retrying. Known preflight failures release only
 that request's reservation. Generation uses `truncation="disabled"`. If reported
@@ -181,7 +200,8 @@ provider endpoint is fixed to OpenAI; arbitrary API base URLs from environment
 variables are not used.
 
 Before sending a request, the gateway reserves an intentionally conservative
-estimate: UTF-8 bytes of the compact serialized user message and fixed instructions,
+estimate: UTF-8 bytes of the serialized local request (including the citation
+correspondence) and fixed instructions,
 plus 2,048 tokens of framing headroom, charged at the uncached input rate, plus
 the maximum output cost. This estimate is often much higher than actual input
 tokens. The panel's estimate uses the complete browser request body before

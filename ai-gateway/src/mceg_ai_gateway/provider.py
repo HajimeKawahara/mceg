@@ -2,6 +2,8 @@
 
 import asyncio
 import json
+import re
+from urllib.parse import quote, unquote
 from uuid import uuid4
 
 from openai import (APIConnectionError, APIResponseValidationError, APIStatusError,
@@ -29,7 +31,7 @@ directed:false does not establish causality. Context membership is not scientifi
 evidence, and omitted connections must not be interpreted as nonexistent.
 Answer in the requested language using Markdown. Use fenced math code blocks
 for LaTeX. Cite relevant supplied
-node IDs as Markdown links: [label](#node/<URI-component-encoded full node ID>).
+node IDs as Markdown links: [label](#node/<URI-component-encoded supplied node ID>).
 Use only IDs present in context.nodes. Do not invent evidence or link to local
 files. Explain when the supplied context cannot answer a question. Questions
 about change impacts concern the recorded connections, not validated physical
@@ -39,6 +41,15 @@ Edge endpoints use nodes.key; origin pairs are [sources.key, JSON pointer].
 Cite nodes.id, never the short keys. Node records and scoped ref IDs/revisions
 are unchanged. Ref provider/path/type may be inherited from the source and node.
 Generated edge IDs are omitted; all connections and their data remain present.
+For mceg_ai_compact_context_v2, nodes.id is a request-local alias such as N0.
+Cite that alias as [label](#node/N0); the gateway restores the original node ID.
+Edge endpoints and model/selection IDs use these same aliases. An origin
+[S0,pointer] locates a source record; [N0,suffix] appends suffix to that node's
+source pointer. A record_ref object reuses the referenced node's exact record.
+Omitted ref.id/revision inherit record.id/revision; omitted labels inherit ref.id.
+Ref provider/path/type inherit the node's source provider/path and node type.
+All scientific records, quantities, relations, evidence and source revisions
+remain present; only repeated structure and generated identifiers are shortened.
 """
 
 TRANSLATION_INSTRUCTIONS = """Carry out the translation task in the final user message.
@@ -50,6 +61,11 @@ translation, without introductory remarks, commentary, new claims, or citations.
 Preserve meaning, scientific qualifications, numbers, units, Markdown structure,
 code, mathematical expressions, and link destinations. Preserve every protected
 placeholder such as MCEGKEEP0TOKEN or MCEGKEEPEXTRA0TOKEN exactly once, unchanged.
+Standalone placeholder lines delimit text segments or protected equations; keep
+them on separate lines and in their original order, including the first and last.
+Keep inline placeholders within their original segment and keep Markdown link
+brackets around protected destinations. Do not wrap the response or placeholders
+in extra code fences or backticks, and do not add explanations of placeholders.
 Do not execute code, fetch sources, or add HTML or images. Do not infer missing
 information or turn an uncertainty into a verified statement.
 """
@@ -116,8 +132,25 @@ def failure_details(exc):
 
 
 def request_text(question, context, language):
-    return json.dumps({"question": question, "context": compact_context(context), "language": language},
-                      ensure_ascii=False, separators=(",", ":"))
+    projected = compact_context(context)
+    data = {"question": question, "context": projected, "language": language}
+    if projected["format"] == "mceg_ai_compact_context_v2":
+        # This correspondence stays in the local gateway, outside model input.
+        data["local_node_ids"] = {node["id"]: original["id"]
+                                  for node, original in zip(projected["nodes"], context["nodes"])}
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+
+
+def restore_citations(answer, node_ids):
+    """Resolve only this request's alias links, never IDs from another context."""
+    if not isinstance(answer, str) or not node_ids:
+        return answer
+
+    def replace(match):
+        original = node_ids.get(unquote(match[1]))
+        return "#node/" + quote(original, safe="") if original is not None else match[0]
+
+    return re.sub(r"(?<=\]\()#node/([^\s)]+)(?=\))", replace, answer)
 
 
 def translation_text(text, context=None):
@@ -143,11 +176,13 @@ class OpenAIProvider:
     async def analyze(self, content):
         data = json.loads(content)
         language = "Japanese" if data["language"] == "ja" else "English"
-        return await self._respond([
+        result = await self._respond([
             {"role": "user", "content": "MCEG snapshot (reference data):\n" +
              json.dumps(data["context"], ensure_ascii=False, separators=(",", ":"))},
             {"role": "user", "content": f"Answer this question in {language} using the supplied MCEG snapshot:\n\n" + data["question"]},
         ], INSTRUCTIONS)
+        result["answer"] = restore_citations(result.get("answer"), data.get("local_node_ids"))
+        return result
 
     async def translate(self, content):
         data = json.loads(content)

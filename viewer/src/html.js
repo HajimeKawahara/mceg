@@ -5,7 +5,14 @@ export function readSnapshot() {
   if (!element) return {};
   try {
     const snapshot = JSON.parse(element.textContent);
-    return { graph: validateGraph(snapshot.graph), filename: String(snapshot.filename ?? ''),
+    const graph = validateGraph(snapshot.graph);
+    const models = new Set(graph.nodes.filter(node => node.type === 'mathematical_model').map(node => node.id));
+    const readingTranslations = Object.fromEntries(Object.entries(snapshot.readingTranslations ?? {})
+      .filter(([id, value]) => models.has(id) && Array.isArray(value?.entries) && value.entries.length > 0 &&
+        value.entries.every(pair => Array.isArray(pair) && pair.length === 2 && pair.every(text => typeof text === 'string' && text.trim())))
+      .map(([id, value]) => [id, { entries: value.entries, show: value.show !== false }]));
+    return { graph, filename: String(snapshot.filename ?? ''), readingTranslations,
+      modelId: models.has(snapshot.modelId) ? snapshot.modelId : undefined,
       demo: snapshot.demo === true, lang: snapshot.lang === 'ja' ? 'ja' : 'en' };
   } catch { return { error: 'error' }; }
 }

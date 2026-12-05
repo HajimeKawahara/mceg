@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { modelGraph } from '../fixtures/model-graph.js';
 
 const status = {
@@ -182,6 +184,71 @@ test('reading translation, display choice and usage survive structure navigation
   await expect(toolbar.locator('.translation-ai-usage')).toHaveCount(0);
   await expect(toolbar.getByRole('button', { name: '保存済みの訳文を表示', exact: true })).toHaveCount(0);
   expect(calls.filter(call => call.path === '/api/translate')).toHaveLength(1);
+});
+
+test('whole-reading translation survives standalone HTML, offline toggling and re-export without changing the graph', async ({ page, browser }, testInfo) => {
+  test.setTimeout(60000);
+  const { calls, toolbar, reading } = await setup(page);
+  await toolbar.getByRole('button', { name: '本文をまとめてOpenAIで翻訳', exact: true }).click();
+  await toolbar.getByRole('button', { name: '本文全体をOpenAIへ送信', exact: true }).click();
+  await expect(reading.getByRole('heading', { name: '有限のインベントリ', exact: true })).toBeVisible();
+  const formulas = await reading.locator('.reading-equation > .math-display .katex-mathml annotation').allTextContents();
+  await page.locator('.reading-navigation').getByRole('button', { name: '構造', exact: true }).click();
+
+  async function download(browserPage, name, button = 'HTMLに保存') {
+    const pending = browserPage.waitForEvent('download');
+    await browserPage.getByRole('button', { name: button, exact: true }).click();
+    const path = testInfo.outputPath(name);
+    await (await pending).saveAs(path);
+    return path;
+  }
+  const path = await download(page, 'translated-reading.html');
+  const html = readFileSync(path, 'utf8');
+  for (const privateValue of ['reading-translation-session', 'reading-translation-startup']) expect(html).not.toContain(privateValue);
+  expect(calls.filter(call => call.path === '/api/translate')).toHaveLength(1);
+
+  const offline = await browser.newContext({ offline: true });
+  try {
+    const saved = await offline.newPage();
+    const requests = [], errors = [];
+    saved.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
+    saved.on('pageerror', error => errors.push(error.message));
+    await saved.goto(pathToFileURL(path).href);
+    const savedReading = saved.locator('.model-reading');
+    const savedToolbar = saved.locator('.reading-translation');
+    await expect(savedReading.getByRole('heading', { name: '有限のインベントリ', exact: true })).toBeVisible();
+    await expect(savedToolbar).toContainText('AIによる翻訳');
+    await expect(savedToolbar.locator('.translation-ai-usage')).toHaveCount(0);
+    const snapshot = await saved.locator('#mceg-snapshot').evaluate(node => JSON.parse(node.textContent));
+    expect(snapshot.graph).toEqual(readingGraph());
+    expect(snapshot.readingTranslations.planet.entries).toHaveLength(4);
+    expect(await savedReading.locator('.reading-equation > .math-display .katex-mathml annotation').allTextContents()).toEqual(formulas);
+    await savedReading.locator('.reading-equation').first().getByText('記号の意味と単位', { exact: true }).click();
+    await expect(savedReading.getByRole('cell', { name: '保持された大気の質量。', exact: false })).toBeVisible();
+    await expect(savedReading.getByRole('cell', { name: 'kg', exact: true })).toBeVisible();
+    await savedReading.getByRole('navigation', { name: '目次', exact: true }).getByRole('button', { name: '圧力の閉包', exact: true }).click();
+    await expect(savedReading.getByRole('heading', { name: '圧力の閉包', exact: true })).toBeInViewport();
+    await savedReading.getByRole('button', { name: 'pressure ↗', exact: true }).click();
+    await expect(saved.locator('.reading-inspector .detail h2')).toHaveText('Base pressure');
+    const graphPath = await download(saved, 'original-graph.json', 'グラフJSONに保存');
+    expect(JSON.parse(readFileSync(graphPath, 'utf8'))).toEqual(readingGraph());
+
+    await savedToolbar.getByRole('button', { name: '原文を表示', exact: true }).click();
+    await expect(savedReading.getByRole('heading', { name: 'Finite inventory', exact: true })).toBeVisible();
+    const secondPath = await download(saved, 'translated-reading-original-view.html');
+    await saved.goto(pathToFileURL(secondPath).href);
+    await expect(savedReading.getByRole('heading', { name: 'Finite inventory', exact: true })).toBeVisible();
+    await savedToolbar.getByRole('button', { name: '保存済みの訳文を表示', exact: true }).click();
+    await expect(savedReading.getByRole('heading', { name: '有限のインベントリ', exact: true })).toBeVisible();
+    await saved.goto(pathToFileURL(path).href);
+    await saved.reload();
+    await expect(savedReading.getByRole('heading', { name: '有限のインベントリ', exact: true })).toBeVisible();
+    await load(saved);
+    await expect(savedReading.getByRole('heading', { name: 'Finite inventory', exact: true })).toBeVisible();
+    await expect(savedToolbar.getByRole('button', { name: '保存済みの訳文を表示', exact: true })).toHaveCount(0);
+    expect(requests).toEqual([]);
+    expect(errors).toEqual([]);
+  } finally { await offline.close(); }
 });
 
 test('graph reload aborts a reading request while Structure is visible', async ({ page }) => {

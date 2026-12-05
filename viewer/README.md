@@ -39,10 +39,12 @@ Upload the downloaded `.html` file to your static web server and share its URL.
 Visitors see the saved graph immediately, without choosing a JSON file or
 installing MCEG. The file also opens directly in a browser without a server.
 
-The HTML includes the viewer, its styles, **all records in the loaded graph**
-and the current interface language. A graph with one explicit built-model
-selection opens directly on that model's tree. Other graphs open on Package
-overview; search, filters and the selected record are not saved. Graph navigation, materials,
+The HTML includes the viewer, its styles, **all records in the loaded graph**,
+the current interface language and completed whole-reading translations.
+The selected mathematical model reopens with its original/translation choice;
+otherwise a graph with one explicit built-model selection opens on that model.
+Other graphs open on Package overview; search, filters and the selected record
+are not saved. Graph navigation, materials,
 language switching and PDF printing remain available. External links and
 optional citation lookup and external translation still require an internet connection; linked papers
 and previously fetched citation metadata are not embedded.
@@ -106,7 +108,7 @@ reserves an estimated upper cost before calling OpenAI, disables automatic retri
 and preserves reservations when a request's outcome is unknown. Its limits cover
 this Gateway's ledger, not other API use or a provider-enforced billing cap.
 See the Gateway documentation for prices, limits, and data retention. The API key
-stays in the Gateway process; session tokens and questions/answers are kept in
+stays in the Gateway process; session tokens and analysis questions/answers are kept in
 browser memory and are excluded from saved HTML and Graph JSON.
 
 Failed requests show a fixed diagnostic code and, when available, the provider's
@@ -220,7 +222,15 @@ headings. **Show original** / **Show saved translation** reuse the in-memory
 result without another API call. Individual translation remains available in
 the original view. Switching between **Reading** and **Structure** retains the
 translation, original/translation choice and usage receipt; loading a graph
-again clears them. Translations are excluded from HTML/graph exports.
+again clears them.
+
+Choose **Save as HTML** after a whole-reading translation to keep the body,
+equation descriptions and symbol meanings in the standalone file. It opens
+offline with the saved display choice; original/translation switching and
+re-saving need no API request. Saved translations remain labeled as AI output
+and are stored separately from the unchanged scientific graph. Graph JSON
+exports contain only the original records. Individual paragraph translations,
+usage receipts and Gateway credentials are not included in HTML.
 
 Equations, code and link destinations are protected; symbol notation and units
 are not translated. Protected link destinations keep valid Markdown brackets

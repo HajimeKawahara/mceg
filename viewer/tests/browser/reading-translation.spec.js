@@ -134,6 +134,20 @@ test('one reading request translates prose and repeated equation terms in place 
   expect(calls.filter(call => call.path === '/api/translate')).toHaveLength(1);
 });
 
+test('reading restores Markdown-wrapped responses without losing equations or link destinations', async ({ page }) => {
+  const { calls, toolbar, reading } = await setup(page, reply => {
+    reply.answer = '```markdown\n' + reply.answer.replace(/MCEGKEEP(?:EXTRA)*\d+TOKEN/g, token => '`' + token + '`') + '\n```';
+  });
+  await toolbar.getByRole('button', { name: '本文をまとめてOpenAIで翻訳', exact: true }).click();
+  await toolbar.getByRole('button', { name: '本文全体をOpenAIへ送信', exact: true }).click();
+  await expect(reading.getByRole('heading', { name: '有限のインベントリ', exact: true })).toBeVisible();
+  await expect(reading.locator('.reading-equation > .math-display .katex')).toHaveCount(2);
+  await reading.getByRole('button', { name: 'pressure ↗', exact: true }).click();
+  await expect(page.locator('.reading-inspector .detail h2')).toHaveText('Base pressure');
+  expect(calls.filter(call => call.path === '/api/translate')).toHaveLength(1);
+  await expect(toolbar.locator('.ai-error-code')).toHaveCount(0);
+});
+
 test('incomplete or damaged reading translations retain the complete original and report their usage', async ({ page }) => {
   let outcome = 'incomplete';
   const { calls, toolbar, reading } = await setup(page, (reply, body) => {
@@ -160,6 +174,10 @@ test('incomplete or damaged reading translations retain the complete original an
     await expect(reading.locator('.reading-equation-description')).toContainText(['Compare the candidate state.', 'Compare the candidate state.']);
     await expect(reading.locator('.reading-equation > .math-display .katex')).toHaveCount(2);
     await expect(toolbar.getByRole('button', { name: '原文を表示', exact: true })).toHaveCount(0);
+    const unused = toolbar.getByText('適用できなかった返答を確認（再送信なし）', { exact: true });
+    await unused.click();
+    await expect(toolbar.locator('.translation-rejected pre')).toBeVisible();
+    await unused.click();
   }
   expect(calls.filter(call => call.path === '/api/translate')).toHaveLength(3);
 });

@@ -217,8 +217,13 @@ result without another API call. Individual translation remains available in
 the original view. Translations are excluded from HTML/graph exports.
 
 Equations, code and link destinations are protected; symbol notation and units
-are not translated. Missing, reordered or incomplete translation segments reject
+are not translated. Protected link destinations keep valid Markdown brackets
+in the sent text. A response-wide Markdown fence or code wrappers around exact
+known tokens are removed before validation; missing or altered token identities
+are never guessed. Each token must still belong to its original text segment.
+Missing, reordered or incomplete translation segments reject
 the whole result and retain the original text, while usage remains visible.
+Rejected responses can be inspected as escaped text without another API request.
 Long readings need sufficient output allowance: for the S2 walkthrough, start
 the Gateway with `--max-output-tokens 16384` (the usual default is 2048).
 This is the shared Gateway output cap, reflected in all request cost estimates

@@ -50,6 +50,11 @@ translation, without introductory remarks, commentary, new claims, or citations.
 Preserve meaning, scientific qualifications, numbers, units, Markdown structure,
 code, mathematical expressions, and link destinations. Preserve every protected
 placeholder such as MCEGKEEP0TOKEN or MCEGKEEPEXTRA0TOKEN exactly once, unchanged.
+Standalone placeholder lines delimit text segments or protected equations; keep
+them on separate lines and in their original order, including the first and last.
+Keep inline placeholders within their original segment and keep Markdown link
+brackets around protected destinations. Do not wrap the response or placeholders
+in extra code fences or backticks, and do not add explanations of placeholders.
 Do not execute code, fetch sources, or add HTML or images. Do not infer missing
 information or turn an uncertainty into a verified statement.
 """

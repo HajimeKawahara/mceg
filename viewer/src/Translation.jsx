@@ -83,6 +83,9 @@ export function OpenAITranslation({ text, prepare, busy, setBusy, onResult, onPr
     </div>}
     {receipt && <p className="translation-ai-usage">{receipt.model} · {t.aiInput}: {receipt.usage.input_tokens} ({t.aiCached}: {receipt.usage.cached_input_tokens}) · {t.aiOutput}: {receipt.usage.output_tokens} · {t.aiCost}: {money(receipt.estimated_cost_usd)}</p>}
     <AIError error={error} t={t} />
+    {error && receipt?.answer && <details className="translation-rejected">
+      <summary>{t.aiTranslationRejected}</summary><pre>{receipt.answer}</pre>
+    </details>}
   </>;
 }
 

@@ -18,6 +18,8 @@ inspection. It consumes exported Graph JSON; MCEG itself does not depend on it.
 An optional [local AI Gateway](ai-gateway/README.md) adds questions about selected
 models in the Viewer. AI interpretations remain separate from recorded evidence
 and scientific verification; ordinary standalone HTML viewing requires no API key.
+The packaged **`mceg-viewer`** command starts that Viewer for any Graph JSON;
+see the [user installation and startup guide](ai-gateway/README.md#install-once).
 
 ## Main record types
 

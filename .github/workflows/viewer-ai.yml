@@ -53,6 +53,8 @@ jobs:
         run: |
           python -m venv /tmp/gateway-wheel-check
           /tmp/gateway-wheel-check/bin/python -m pip install ai-gateway/dist/*.whl
+          /tmp/gateway-wheel-check/bin/mceg-viewer --version
+          /tmp/gateway-wheel-check/bin/mceg-viewer --help
           /tmp/gateway-wheel-check/bin/mceg-ai-gateway --help
           /tmp/gateway-wheel-check/bin/python -I -c 'from importlib.metadata import distributions; assert "mceg" not in {d.metadata["Name"] for d in distributions()}'
           /tmp/gateway-wheel-check/bin/python -I -c 'from importlib.resources import files; root = files("mceg_ai_gateway") / "_viewer"; assert (root / "index.html").is_file() and (root / "viewer-export.json").is_file()'

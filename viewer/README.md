@@ -5,7 +5,16 @@ scoped judgments and unfinished investigation work. English and Japanese control
 can be switched in the header. Authored scientific text retains its original
 language, with optional Japanese translation of a selected explanation.
 
-## Run locally
+## Run the packaged Viewer
+
+Install the independent Gateway wheel once, then run **`mceg-viewer`** from any
+directory and open the printed local URL. Choose **Open graph JSON** for any
+model. The standard command supports AI questions and whole-reading translation;
+`mceg-viewer --no-ai` opens the same Viewer without AI. No per-model `start.sh`
+or Node.js installation is needed. Follow the
+[installation, startup and update guide](../ai-gateway/README.md#install-once).
+
+## Run the frontend from source
 
 Requires Node.js 22.12+ and npm. From this directory:
 
@@ -240,8 +249,9 @@ are never guessed. Each token must still belong to its original text segment.
 Missing, reordered or incomplete translation segments reject
 the whole result and retain the original text, while usage remains visible.
 Rejected responses can be inspected as escaped text without another API request.
-Long readings need sufficient output allowance: for the S2 walkthrough, start
-the Gateway with `--max-output-tokens 16384` (the usual default is 2048).
+Long readings need sufficient output allowance. The standard `mceg-viewer`
+command allows 16,384 output tokens; with `mceg-ai-gateway`, add
+`--max-output-tokens 16384` to override its 2,048-token default.
 This is the shared Gateway output cap, reflected in all request cost estimates
 and reservations. No automatic retry or splitting into extra requests occurs.
 

@@ -59,7 +59,7 @@ establish a contradiction. Range inclusion or a completed FollowUp does not
 establish scientific support either. Keep the earlier Assessment when a repair
 changes the Subject, then add a new scoped judgment.
 
-These tables describe the development reader: Equation/EquationBinding require
+These tables describe the current reader: Equation/EquationBinding require
 schema 0.3 or later, Decision requires 0.4, and QuantityDefinition/MathematicalModel
 require 0.5; optional SymPy definitions require 0.6. Older readers reject the new
 `contradicted` value. Frozen v0.1 Claims retain their original status fields.
@@ -273,7 +273,7 @@ review. Installed-package discovery additionally needs a
 
 ## Inspect existing contracts
 
-The development version also supports [equation definitions and code bindings](docs/en/equations.md)
+MCEG also supports [equation definitions and code bindings](docs/en/equations.md)
 in schema `"0.3"`. Record the math, argument units and implementation revision,
 then export a TeX fragment without adding MCEG to the provider's dependencies:
 
@@ -429,9 +429,9 @@ Each repository builds HTML with its own Sphinx configuration and update script.
 | Design questions | [English](https://github.com/HajimeKawahara/mceg/blob/main/docs/en/design_questions.md), [Japanese](https://github.com/HajimeKawahara/mceg/blob/main/docs/ja/design_questions.md) |
 
 Browse [example contracts](https://github.com/HajimeKawahara/mceg/tree/main/contracts) and [saved examples](https://github.com/HajimeKawahara/mceg/tree/main/examples).
-The current package release is **`0.1.1`**. It reads both v0.1 and v0.2 contracts;
+The current package release is **`0.2.0`**. It reads schemas v0.1 through v0.6;
 package versions and schema versions are separate. The frozen `v0.1.0` baseline
-remains unchanged, and the v0.2 schema remains experimental.
+remains unchanged, and schemas v0.2 through v0.6 remain experimental.
 See the [changelog](https://github.com/HajimeKawahara/mceg/blob/main/CHANGELOG.md) for changes and the
 [release guide](https://github.com/HajimeKawahara/mceg/blob/main/docs/en/releasing.md) for publishing instructions.
 

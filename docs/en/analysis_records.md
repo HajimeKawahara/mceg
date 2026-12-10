@@ -49,7 +49,7 @@ or create new scientific support.
 
 ## Embed a reading copy
 
-The development reader accepts optional `Evidence.content` in schemas 0.2–0.6.
+The current reader accepts optional `Evidence.content` in schemas 0.2–0.6.
 It is nonempty Markdown containing a selected passage or complete explanation
 from the identified sources. It may also be an explicitly described authored
 synthesis. Its purpose is to let a reader understand the analysis while keeping

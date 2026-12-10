@@ -23,17 +23,23 @@ publisher. No PyPI API token or GitHub secret is needed. See PyPI's
 ## Publish a release
 
 1. Update the package version, changelog and current-version documentation.
-2. Install `.[test,docs]`, `build` and `twine` in a virtual environment. Run
+2. Install `.[test,docs,symbolic]`, `build` and `twine` in a virtual environment. Run
    `python -m pytest -q` and `./update_doc.sh -W --keep-going` with Graphviz
    installed. For the viewer, run `npm ci`, `npm test` and `npm run build` in
-   `viewer/`.
+   `viewer/`. Run the Viewer browser tests with Chromium installed and test the
+   independent Gateway with `python -m pytest -q ai-gateway/tests` after
+   installing `./ai-gateway[test]`.
 3. Run `python -m build` and `python -m twine check --strict dist/*`. Verify the
    wheel in a clean environment outside the checkout.
-4. Commit the release changes, push the new `v<version>` tag, and publish its
-   GitHub release. Attach the wheel and source distribution.
-5. The `Publish to PyPI` workflow checks the tag, runs tests, builds the
-   distributions and publishes them using the `pypi` environment. Check the
-   workflow result and install the exact version from PyPI to verify it.
+4. Commit and push the release changes, then push the new `v<version>` tag.
+5. The `Publish to PyPI` workflow checks the tag, runs Core tests and builds the
+   distributions. It builds the static Viewer and independent Gateway, creates
+   the GitHub release and attaches both packages, `mceg-viewer.zip` and
+   `SHA256SUMS`. Core is then published to PyPI using the `pypi` environment;
+   the Gateway is distributed as a GitHub release asset. Publishing a GitHub
+   release manually also triggers the workflow. Check the workflow result and
+   install the exact Core version from PyPI to verify it. Install the Gateway
+   wheel separately and check `mceg-viewer --version`.
 
 If the publisher was not configured before the workflow ran, configure it and
 rerun the failed publish job. Keep the original tag and build artifacts.

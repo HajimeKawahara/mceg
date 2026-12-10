@@ -16,14 +16,11 @@ Use Python 3.10 or newer and a **bundled Gateway wheel**. The same installation
 serves any MCEG Graph JSON: no model-specific startup script, Node.js, provider
 package or MCEG Core installation is needed for viewing.
 
-For this development version, download the `mceg-ai-gateway` artifact from a
-successful, trusted run of the
-[Viewer and optional AI Gateway workflow](https://github.com/HajimeKawahara/mceg/actions/workflows/viewer-ai.yml),
-then unzip it. Select a run containing Gateway **0.1.5 or later** for the
-`mceg-viewer` command. Actions artifact downloads require a GitHub sign-in;
-prefer a merged `main` run. The ordinary MCEG Core release and the static
-`mceg-viewer.zip` are different distributions. Do not assume the Gateway is
-published on PyPI.
+Download `mceg_ai_gateway-0.1.5-py3-none-any.whl` from the
+[MCEG 0.2.0 release](https://github.com/HajimeKawahara/mceg/releases/tag/v0.2.0).
+The ordinary MCEG Core wheel and the static `mceg-viewer.zip` are different
+distributions. The Gateway is distributed through GitHub Releases; it does not
+need to be published on PyPI.
 
 Install [pipx](https://pipx.pypa.io/stable/how-to/install-pipx.html) once, then
 install the downloaded wheel into its isolated application environment:

@@ -1,6 +1,26 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-10
+
+- Release the current Core, standalone Viewer and optional Gateway together.
+  Core supports schemas `"0.1"` through `"0.6"`; package and schema versions
+  remain independent. Publish Core to PyPI and attach the independent Gateway
+  `0.1.5` distributions and static Viewer to the GitHub release.
+- Add `mceg build` for explicitly composed mathematical models and a Viewer
+  model tree with quantities, equations, component mappings and scoped analysis.
+- Add scoped record and artifact verification with explicit digest profiles,
+  and fix record-root selection for source snapshots.
+- Add authored model readings with linked equations, optional embedded Evidence
+  explanations and explicit Claim-to-quantity references.
+- Add optional AI questions and complete reading translations through an
+  independent local Gateway. Preserve completed reading translations and the
+  selected model in standalone HTML exports.
+- Provide the installed `mceg-viewer` launcher for any graph, including viewing
+  without AI. Bundle the trusted Viewer in the Gateway wheel.
+- Add scoped Use requirement checks and inspect decorated Python declarations
+  without importing or executing provider code.
+- Build release assets and publish a GitHub release when a version tag is
+  pushed, using the existing Trusted Publishing workflow for Core on PyPI.
 
 - Keep provider `mceg/` directories declarative. `mceg check` reports Python
   source and uninspectable paths as `metadata_layout` failures, independently
@@ -57,6 +77,13 @@
   correspondence tables to generated documentation.
 - Include a standalone continuity example. Matching definitions and code
   declarations do not establish mathematical equivalence or physical validity.
+
+Validation: all 964 Core tests passed against the installed wheel, including
+HTML/SVG link checks, and the documentation built with warnings treated as errors.
+The Viewer passed 72 Node tests, 58 Chromium browser tests and its production
+build. All 153 Gateway tests passed; its installed wheel includes the Viewer
+and provides both launchers without MCEG Core. Both packages' wheels and source
+distributions passed strict Twine checks.
 
 ## 0.1.1 - 2026-11-07
 

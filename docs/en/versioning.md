@@ -1,7 +1,7 @@
 # Versions and compatibility
 
-The current package release is `0.1.1`, with explicit readers for schemas
-`"0.1"` and `"0.2"`. The development version also reads experimental `"0.3"`
+The current package release is `0.2.0`, with explicit readers for schemas
+`"0.1"` and `"0.2"`. It also reads experimental `"0.3"`
 [equation definitions and bindings](equations.md) and `"0.4"`
 [Decision records](decisions.md), plus `"0.5"`
 [mathematical model graphs](mathematical_models.md), and `"0.6"`
@@ -9,7 +9,7 @@ The current package release is `0.1.1`, with explicit readers for schemas
 semantics; older readers reject unsupported versions explicitly.
 Package versions and contract schema versions are separate.
 
-The development reader adds optional [analysis reading fields](analysis_records.md):
+The current reader includes optional [analysis reading fields](analysis_records.md):
 `Evidence.content` in schemas 0.2–0.6 and `Claim.quantities` in schemas 0.5–0.6.
 Embedded content requires explicit source provenance; quantity references must
 resolve to exact local revisions. Absent fields are omitted from canonical
@@ -37,7 +37,7 @@ The `v0.1.0` baseline tag remains unchanged; the v0.2 schema remains experimenta
 The [v0.2 guide](v02.md) defines the common records, limited automatic comparisons
 and migration procedure.
 
-The development reader adds the `contradicted` support-Assessment status to
+The current reader includes the `contradicted` support-Assessment status in
 experimental schemas `"0.2"`, `"0.3"` and `"0.4"`. Existing documents remain
 readable; older readers reject documents using the new enum value. This is an
 explicit experimental-format extension, following the optional-field and
@@ -50,13 +50,13 @@ Schema `"0.4"` adds an optional `decisions` collection to v0.3 and preserves the
 earlier readers. Its basis hashes identify the cited records and their declared
 local dependencies. A stale basis does not rewrite a historical Decision or
 change scientific support. There is no automatic migration of provider-owned
-decision artifacts and no implicit current choice. The package version remains
-`0.1.1` during development; a schema number is not an installable package version.
+decision artifacts and no implicit current choice. A schema number is not an
+installable package version.
 
 Before the first PyPI release, development snapshots used the unpublished
 `0.2.0rc1` and `0.2.0rc2` package labels. Their features are included in `0.1.1`.
-Users with one of those snapshots installed must select `mceg==0.1.1` explicitly,
-because package installers consider `0.2.0rc2` newer than `0.1.1`.
+Users with one of those snapshots installed can upgrade to `mceg==0.2.0`,
+which package installers consider newer than both development candidates.
 
 The second development candidate added optional `follow_up_resolutions` to the
 experimental v0.2 format. Existing v0.2 records remain readable; resolutions default to an

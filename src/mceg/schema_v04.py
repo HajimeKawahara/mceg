@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, model_serializer, model_validator
 
 from .schema import Text
-from .schema_v02 import Digest, Record
+from .schema_v02 import Digest, Record, Review
 from .schema_v03 import ContractV03, Key
 from .fingerprints import DEFAULT_PROFILE, basis_digest
 
@@ -22,6 +22,14 @@ class DecisionOption(Record):
 
     id: Key
     description: Text
+    rejection_reason: Text | None = None
+
+    @model_serializer(mode="wrap")
+    def preserve_legacy_snapshot(self, handler):
+        data = handler(self)
+        if self.rejection_reason is None:
+            data.pop("rejection_reason", None)
+        return data
 
 
 class DecisionBasis(Record):
@@ -46,6 +54,14 @@ class Decision(DecisionRef):
     subject: Text | None = None
     context: Text | None = None
     supersedes: DecisionRef | None = None
+    reviews: list[Review] = Field(default_factory=list)
+
+    @model_serializer(mode="wrap")
+    def preserve_legacy_snapshot(self, handler):
+        data = handler(self)
+        if not self.reviews:
+            data.pop("reviews", None)
+        return data
 
     @model_validator(mode="after")
     def check_options(self):
@@ -54,6 +70,8 @@ class Decision(DecisionRef):
             raise ValueError("Decision option IDs must be unique")
         if self.selected not in options:
             raise ValueError("Selected decision option must be recorded")
+        if any(o.id == self.selected and o.rejection_reason is not None for o in self.options):
+            raise ValueError("The selected option cannot have a rejection reason")
         basis = [(pin.kind, pin.id) for pin in self.basis]
         if len(basis) != len(set(basis)):
             raise ValueError("Duplicate decision basis references")

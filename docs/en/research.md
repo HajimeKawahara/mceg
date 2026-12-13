@@ -40,3 +40,51 @@ The record itself is the supplied reference point. Keep it under version
 control. Matching bytes cannot establish scientific validity or show that
 all required inputs were recorded. To check a Contract's declared Evidence
 ancestry, use [scoped file verification](checks.md#explicit-artifact-locations).
+
+## Record who made a judgment
+
+Add `reviews` to the relevant Evidence or Decision. Use a separate entry for
+each group with the same attribution. In this illustrative excerpt the first
+group has an identified reviewer. The second group only has an individual
+review flag and a method label.
+
+```yaml
+reviews:
+  - scope: First twelve candidates
+    method: visual inspection
+    individual: true
+    actor: ai
+    actor_name: Example assistant
+    source: Initial review log, batch 1
+  - scope: Remaining candidates
+    method: manual
+    individual: true
+```
+
+| Field | What to record |
+| --- | --- |
+| `scope`, `method` | Required text identifying the subset and the procedure. |
+| `individual` | Optional boolean. Omit when item-by-item handling is unknown. |
+| `actor`, `actor_name` | `human`, `ai`, `software` or `unknown` (default). A name requires a known actor type. |
+| `human_verification` | Independent human recheck of this entry's scope. Use `unknown` (default), `none`, `partial` or `full`. |
+| `human_scope` | Required only for `partial`. Specify exactly which rows, columns or decisions were rechecked. |
+| `outcome`, `source` | Optional conclusion and locator for the review log. Use Evidence artifacts for file identity. |
+
+The word `manual` cannot identify the actor. Even a human decision leaves
+independent verification unknown unless explicitly recorded. These fields
+describe work performed. Assessments retain their own scientific judgments.
+
+In a [Decision](decisions.md), keep the rationale for the choice in `reasons`.
+Add `rejection_reason` to an unselected option only if it was explicitly
+rejected. Leaving it absent allows an alternative to remain open. Create a
+new revision with `supersedes` for a later choice and preserve the earlier
+record. Try the [worked example](../../examples/research/review.yaml).
+
+```bash
+mceg explain examples/research/review.yaml --decision columns --investigation --json
+```
+
+Inspect `investigation.evidence` for the two row reviews and
+`investigation.decisions` for the separate column choice. Each item's
+`record` keeps the authored fields. A human recheck of column headings
+has no implications for either row.

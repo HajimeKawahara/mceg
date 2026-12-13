@@ -4,6 +4,8 @@
 
 - Add `mceg audit` to verify selected SHA-256 maps in research records.
   File reports include a machine-readable reason and retain explicit relocations.
+- Record review methods, actors and human verification separately on Evidence
+  and Decisions. Preserve explicit rejection reasons for unselected options.
 
 ## 0.2.0 - 2026-12-10
 

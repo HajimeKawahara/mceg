@@ -32,6 +32,8 @@ The executable definition is [schema_v04.py](../../src/mceg/schema_v04.py).
 | `id`, `revision` | Exact identity of this authored choice |
 | `question`, `scope` | What is being decided and where the choice applies |
 | `options` | Alternatives, each with an `id` and `description` |
+| `options[].rejection_reason` | Optional explanation for explicitly rejecting an unselected alternative |
+| `reviews` | Optional [scoped reviews](research.md#record-who-made-a-judgment) of this particular revision |
 | `selected` | The ID of one recorded option |
 | `reasons` | Nonempty explanation of the choice |
 | `basis` | Evidence or Assessment references, each with `kind`, `id`, `sha256` |

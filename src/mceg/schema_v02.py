@@ -70,11 +70,34 @@ class Artifact(Record):
     sha256: Digest
 
 
+class Review(Record):
+    """One scoped review, with separate attribution and human verification."""
+
+    scope: Text
+    method: Text
+    individual: bool | None = None
+    actor: Literal["human", "ai", "software", "unknown"] = "unknown"
+    actor_name: Text | None = None
+    human_verification: Literal["unknown", "none", "partial", "full"] = "unknown"
+    human_scope: Text | None = None
+    outcome: Text | None = None
+    source: Text | None = None
+
+    @model_validator(mode="after")
+    def check_attribution(self):
+        if self.actor == "unknown" and self.actor_name is not None:
+            raise ValueError("A named reviewer requires an explicit actor type")
+        if (self.human_verification == "partial") != (self.human_scope is not None):
+            raise ValueError("Record human_scope exactly for partial human verification")
+        return self
+
+
 class Evidence(Evidence01):
     subject: Text | None = None
     context: Text | None = None
     artifacts: list[Artifact] = Field(default_factory=list)
     content: Text | None = None
+    reviews: list[Review] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def locate_embedded_content(self):
@@ -87,6 +110,8 @@ class Evidence(Evidence01):
         data = handler(self)
         if self.content is None:
             data.pop("content", None)
+        if not self.reviews:
+            data.pop("reviews", None)
         return data
 
 

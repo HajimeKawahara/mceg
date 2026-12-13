@@ -1,0 +1,71 @@
+schema_version: "0.4"
+model:
+  id: example.table
+  name: Synthetic manuscript table
+  description: Two illustrative white dwarf fits and a historical comparison column.
+  implementation: &implementation
+    repository: https://example.org/synthetic
+    revision: example-1
+    entry_points: [table]
+assumptions: []
+limitations: []
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    description: A table review cannot establish physical validity.
+    conditions: []
+    evidence: [row_review]
+claims:
+  - id: fit_quality
+    revision: "1"
+    kind: physical_validation
+    scope: Synthetic objects A and B
+    statement: The mass model is accurate for both objects.
+subjects:
+  - id: example
+    implementation: *implementation
+contexts:
+  - id: draft
+    scope: First manuscript draft
+evidence:
+  - id: row_review
+    kind: implementation
+    summary: Both rows have individual checks. Only one checker is identified.
+    scope: Row selection in the synthetic table
+    sources: [fit.csv]
+    artifacts:
+      - source: fit.csv
+        sha256: 7235162ff085e496275f3b16e87fc452dbf76f64b33d510c802628aa5637d2d9
+    reviews:
+      - scope: Object A
+        method: visual inspection
+        individual: true
+        actor: ai
+        actor_name: Example assistant
+      - scope: Object B
+        method: manual
+        individual: true
+decisions:
+  - id: columns
+    revision: "1"
+    question: Which columns should the manuscript include?
+    scope: First manuscript draft
+    options:
+      - id: white_dwarfs
+        description: Publish the two white dwarf fits.
+      - id: archive
+        description: Include the legacy neutron star comparison.
+        rejection_reason: The comparison used different selection criteria.
+    selected: white_dwarfs
+    reasons: [Both adopted fits use the same selection criteria.]
+    basis:
+      - kind: evidence
+        id: row_review
+        sha256: "495d7e5f7f31fc90060ad70d0250102bf5e8168d2748a1ed037e7b4de79b3a2b"
+    reviews:
+      - scope: Draft column selection
+        method: comparison with the fit table
+        actor: ai
+        human_verification: partial
+        human_scope: Column headings only
+    reconsider_when: [The comparison is repeated with the same selection criteria.]

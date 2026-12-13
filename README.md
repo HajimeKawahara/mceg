@@ -138,6 +138,16 @@ combine against independent expected identities.
 mceg adoption examples/adoption/adoption.yaml --root examples/adoption
 ```
 
+To keep descriptions current during a study, [track the models](docs/en/tracking.md)
+against the inventory. A publication check reports gaps in the physics,
+observations, likelihood, prior and parameter transform. It also detects
+a removed connection or a stale selection.
+
+```bash
+mceg coverage examples/adoption --inventory models.yaml \
+  --tracking tracking.yaml --stage publication
+```
+
 ## Start with the package you use
 
 After [installing MCEG](#install), start by inspecting your scientific package:

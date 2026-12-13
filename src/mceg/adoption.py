@@ -47,7 +47,7 @@ class Adoption(Record):
         return self
 
 
-def check_adoption(path, *, root, artifact_locations=None):
+def check_adoption(path, *, root, artifact_locations=None, require_connections=False):
     """Detect drift independently of the historical scientific judgment."""
     root = Path(root).resolve()
     if not root.is_dir():
@@ -56,7 +56,10 @@ def check_adoption(path, *, root, artifact_locations=None):
     source = _local(root, selection.contract)
     if not source.is_file():
         raise ValueError(f"Missing local contract: {selection.contract}")
-    contract = load_contract(source)
+    return _check_selection(selection, load_contract(source), root, artifact_locations, require_connections)
+
+
+def _check_selection(selection, contract, root, artifact_locations, require_connections):
     target = selection.model
     model = next((m for m in getattr(contract, "mathematical_models", [])
                   if (m.id, m.revision) == (target.id, target.revision)), None)
@@ -82,6 +85,8 @@ def check_adoption(path, *, root, artifact_locations=None):
                                         root, locations=locations)
     checks.extend(files)
     connections = [check_connection(contract, model, c) for c in selection.connections]
+    if require_connections and not connections:
+        checks.append(result("required_connections", "FAIL", "At least one symbolic check is required"))
     states = {c["status"] for c in [*checks, *connections]}
     status = "FAIL" if "FAIL" in states else "UNKNOWN" if "UNKNOWN" in states else "PASS"
     return {"format": "mceg_adoption_report_v1", "adoption": selection.id,
@@ -97,10 +102,13 @@ def main(argv=None):
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--root", type=Path, required=True, help="Provider root for contract and file pins")
     parser.add_argument("--artifact-locations", type=Path, help="Explicit source/hash storage map")
+    parser.add_argument("--require-connections", action="store_true",
+                        help="Fail an adoption with no symbolic checks")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
-        report = check_adoption(args.manifest, root=args.root, artifact_locations=args.artifact_locations)
+        report = check_adoption(args.manifest, root=args.root, artifact_locations=args.artifact_locations,
+                                require_connections=args.require_connections)
     except (OSError, ValueError, RuntimeError, yaml.YAMLError) as exc:
         parser.error(str(exc))
     if args.json:

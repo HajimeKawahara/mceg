@@ -102,6 +102,33 @@ def _symbols(source: bytes, filename: str) -> set[str]:
     return names
 
 
+def _scan(root, roots, kind, issue):
+    found = set()
+    visited = set()
+
+    def visit(relative):
+        if relative in visited:
+            return
+        visited.add(relative)
+        try:
+            path = _local(root, relative)
+            if path.is_dir():
+                for child in sorted(path.iterdir()):
+                    if child.name == "__pycache__" or child.suffix in {".pyc", ".pyo"}:
+                        continue
+                    visit(child.relative_to(root).as_posix())
+            elif path.is_file():
+                found.add(relative)
+            else:
+                raise ValueError("Missing path or not a regular file/directory")
+        except (OSError, ValueError) as exc:
+            issue(kind, relative, str(exc))
+
+    for relative in sorted(roots):
+        visit(relative)
+    return found
+
+
 def check_coverage(root: str | Path, inventory: Inventory) -> dict:
     """Return deterministic gaps within explicit scan roots; never refresh pins."""
     root = Path(root).resolve()
@@ -112,34 +139,8 @@ def check_coverage(root: str | Path, inventory: Inventory) -> dict:
     def issue(kind, path, message, model=None):
         issues.append({"kind": kind, "path": path, "model": model, "message": message})
 
-    def scan(roots, kind):
-        found = set()
-        visited = set()
-
-        def visit(relative):
-            if relative in visited:
-                return
-            visited.add(relative)
-            try:
-                path = _local(root, relative)
-                if path.is_dir():
-                    for child in sorted(path.iterdir()):
-                        if child.name == "__pycache__" or child.suffix in {".pyc", ".pyo"}:
-                            continue
-                        visit(child.relative_to(root).as_posix())
-                elif path.is_file():
-                    found.add(relative)
-                else:
-                    raise ValueError("Missing path or not a regular file/directory")
-            except (OSError, ValueError) as exc:
-                issue(kind, relative, str(exc))
-
-        for relative in sorted(roots):
-            visit(relative)
-        return found
-
-    sources = scan(inventory.source_roots, "source_scan_error")
-    contracts = {path for path in scan(inventory.contract_roots, "contract_scan_error")
+    sources = _scan(root, inventory.source_roots, "source_scan_error", issue)
+    contracts = {path for path in _scan(root, inventory.contract_roots, "contract_scan_error", issue)
                  if Path(path).suffix.lower() in {".yaml", ".yml", ".json"}}
     file_results = {}
     symbols = {}
@@ -246,20 +247,39 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="mceg coverage",
         description="Check model registration and source-review coverage without importing providers.",
-        epilog="Exit codes: 0 complete within declared scope, 1 gaps, 2 invalid input. "
+        epilog="Exit codes: 0 complete or acknowledged exploration work, 1 gaps, 2 invalid input. "
                "Coverage does not establish scientific validity or infer every implicit model.",
     )
     parser.add_argument("root", nargs="?", type=Path, default=Path.cwd(), help="Provider root (default: cwd)")
     parser.add_argument("--inventory", default="mceg/models.yaml", help="Inventory path relative to root")
+    parser.add_argument("--stage", choices=("exploration", "publication"),
+                        help="Also check mathematical model maintenance at this stage")
+    parser.add_argument("--tracking", help="Tracking file under root (default: mceg/tracking.yaml)")
     parser.add_argument("--json", action="store_true", help="Emit the full JSON report")
     args = parser.parse_args(argv)
+    if args.tracking and not args.stage:
+        parser.error("--tracking requires --stage")
     try:
         path = _local(args.root.resolve(), _relative(args.inventory))
         inventory = Inventory.model_validate(read_document(path))
-        report = check_coverage(args.root, inventory)
+        if args.stage:
+            from .tracking import Tracking, check_tracking, display
+
+            tracking = _local(args.root.resolve(), _relative(args.tracking or "mceg/tracking.yaml"))
+            plan = Tracking.model_validate(read_document(tracking))
+            report = check_tracking(args.root, inventory, plan, stage=args.stage)
+        else:
+            report = check_coverage(args.root, inventory)
     except (OSError, ValueError, yaml.YAMLError) as exc:
-        print(f"INVALID inventory: {exc}", file=sys.stderr)
+        label = "inventory or tracking record" if args.stage else "inventory"
+        print(f"INVALID {label}: {exc}", file=sys.stderr)
         return 2
+    if args.stage:
+        if args.json:
+            print(json.dumps(report, indent=2))
+        else:
+            display(report)
+        return int(report["status"] == "FAIL")
     if args.json:
         print(json.dumps(report, indent=2))
     else:

@@ -68,6 +68,10 @@ exit 2. Python callers can use
 `mceg.adoption.check_adoption(path, root=root)`. Without `connections`, only
 record and file checks run. A LaTeX-only contract then needs no SymPy.
 
+Use `--require-connections` to make an empty selection of symbolic tests
+fail. The [staged coverage checks](tracking.md) also require the expected
+connection IDs and the reviewed adoption hash for each current model.
+
 ## Test a connection independently
 
 For the detector, the offset equation defines `net = raw - dark`. The scaling

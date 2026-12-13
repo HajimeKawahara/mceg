@@ -1,0 +1,17 @@
+format: mceg-tracking-v1
+milestone: Calibration example for the methods section
+adoption_roots: [adoption.yaml]
+models:
+  calibrated_pixel:
+    state: current
+    adoption: adoption.yaml
+    adoption_sha256: 731d39059559eead8157c5dbc60315c138c65701ddaecfe2cb67678bfc939e7f
+    model: {id: detector, revision: '1'}
+    outputs: [observation.csv]
+    required_connections: [gain_after_offset]
+    sections:
+      physics: {relations: [convert]}
+      observation: {relations: [subtract]}
+      likelihood: {not_applicable: Deterministic calibration only.}
+      prior: {not_applicable: No fitted parameters.}
+      transform: {not_applicable: No sampling coordinates.}

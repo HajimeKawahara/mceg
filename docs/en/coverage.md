@@ -21,6 +21,13 @@ duplicate-key checks. Exit codes are **0** for complete registration/review
 within the declared scope, **1** for gaps, and **2** for invalid input. A provider
 with known uncovered models should return 1; do not remove the models to pass CI.
 
+## Keep mathematical descriptions current
+
+Use [model tracking](tracking.md) to connect inventory entries to adopted
+results, record incomplete work and check all five scientific sections.
+Run `mceg coverage . --stage exploration` during development and
+`mceg coverage . --stage publication` before adopting a result.
+
 ## Inventory format
 
 The inventory has its own `inventory_version: '0.1'`, independent of contract

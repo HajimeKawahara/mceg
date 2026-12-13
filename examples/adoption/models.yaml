@@ -1,0 +1,16 @@
+inventory_version: '0.1'
+scope: Calibration of a single detector pixel.
+source_roots: [calibration.py]
+contract_roots: [contract.yaml]
+files:
+  calibration.py:
+    sha256: babd88ec0d4e4e1657867e02da6520ce1a22c1c6a6fecd1baa481ca2d1b43c6d
+    role: model
+    note: Includes background subtraction and amplification.
+models:
+  - id: calibrated_pixel
+    description: Offset and gain for the selected pixel.
+    bindings:
+      - {path: calibration.py, symbol: correct}
+      - {path: calibration.py, symbol: amplify}
+    contracts: [{path: contract.yaml, model_id: detector}]

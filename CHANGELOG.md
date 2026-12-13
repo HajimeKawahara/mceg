@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add exploration and publication stages to `mceg coverage`. Track
+  model state, adopted outputs, the five mathematical sections and required
+  connections. Add `mceg adoption --require-connections`.
 - Add `mceg adoption` to check the reviewed model, implementation and
   Evidence for a selected result. Compare selected scalar SymPy relations
   through explicit quantity maps against independent expectations.

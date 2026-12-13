@@ -27,6 +27,7 @@ en/coverage
 en/checks
 en/readiness
 en/adoption
+en/tracking
 en/research
 en/provenance
 en/evidence_audit

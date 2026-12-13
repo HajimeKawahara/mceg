@@ -107,6 +107,16 @@ type** or a proof that the required physics is complete. Entry-point inspection
 is static; evidence must establish actual model coupling. See
 [readiness for a declared use](docs/en/readiness.md).
 
+### Check the files behind a research result
+
+For a project that keeps dated JSON or YAML records, start with a saved map
+of paths to SHA-256 hashes. This checks the original comparison table in the
+[research example](docs/en/research.md) without copying its values into a Contract.
+
+```bash
+mceg audit examples/research/fit.json --map /products --root examples/research
+```
+
 ## Start with the package you use
 
 After [installing MCEG](#install), start by inspecting your scientific package:

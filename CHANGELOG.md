@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add `mceg audit` to verify selected SHA-256 maps in research records.
+  File reports include a machine-readable reason and retain explicit relocations.
+
 ## 0.2.0 - 2026-12-10
 
 - Release the current Core, standalone Viewer and optional Gateway together.

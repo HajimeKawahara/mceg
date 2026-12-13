@@ -1,0 +1,111 @@
+schema_version: '0.6'
+model:
+  id: detector
+  name: Detector
+  description: Illustrative linear calibration.
+  implementation: &implementation
+    repository: local:example
+    revision: example-1
+    entry_points: [calibration.py:correct, calibration.py:amplify]
+assumptions: []
+limitations: []
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    description: No physical detector was tested.
+    conditions: []
+    evidence: [input]
+claims:
+  - id: accuracy
+    revision: '1'
+    statement: The calibration has adequate accuracy.
+    scope: Actual instruments
+    kind: physical_validation
+    mathematical_models: [{id: detector, revision: '1'}]
+    equations: [{id: offset, revision: '1'}]
+subjects:
+  - id: implementation
+    implementation: *implementation
+    selected_files: {calibration.py: babd88ec0d4e4e1657867e02da6520ce1a22c1c6a6fecd1baa481ca2d1b43c6d}
+contexts:
+  - id: example
+    scope: One illustrative input
+evidence:
+  - id: input
+    kind: observation
+    scope: Example only
+    summary: Illustrative numbers for testing the file pins.
+    sources: [observation.csv]
+    artifacts: [{source: observation.csv, sha256: 38815edf19ee4e1cc33adb8fcfa9b63ff06068c57666e813814e3419b358e2e0}]
+    provenance: {role: primary, location: observation.csv, inspection: inspected, note: Synthetic data.}
+equations:
+  - id: offset
+    revision: '1'
+    description: Remove the offset.
+    scope: Detector counts
+    sympy:
+      expression: "Equality(Symbol('net'), Add(Symbol('raw'), Mul(Integer(-1), Symbol('dark'))))"
+    symbols:
+      raw: &raw {latex: r, description: Raw counts, unit: count}
+      dark: &dark {latex: d, description: Dark counts, unit: count}
+      net: &net {latex: n, description: Net counts, unit: count}
+  - id: scale
+    revision: '1'
+    description: Apply gain.
+    scope: Linear response
+    sympy:
+      expression: "Equality(Symbol('signal'), Mul(Symbol('g'), Symbol('x')))"
+    symbols:
+      x: *net
+      g: &gain {latex: g, description: Detector gain, unit: electron/count}
+      signal: &signal {latex: s, description: Signal, unit: electron}
+quantities:
+  - {id: raw, revision: '1', domain: Scalar, <<: *raw}
+  - {id: dark, revision: '1', domain: Scalar, <<: *dark}
+  - {id: net, revision: '1', domain: Scalar, <<: *net}
+  - {id: gain, revision: '1', domain: Scalar, <<: *gain}
+  - {id: signal, revision: '1', domain: Scalar, <<: *signal}
+mathematical_models:
+  - id: detector
+    revision: '1'
+    description: Apply the gain after offset correction.
+    scope: Single pixel
+    quantities:
+      raw: {role: input, quantity: {id: raw, revision: '1'}}
+      dark: {role: input, quantity: {id: dark, revision: '1'}}
+      net: {role: derived, quantity: {id: net, revision: '1'}}
+      gain: {role: parameter, quantity: {id: gain, revision: '1'}}
+      signal: {role: derived, quantity: {id: signal, revision: '1'}}
+    relations:
+      - id: subtract
+        role: Background
+        equation: {id: offset, revision: '1'}
+        quantities: {raw: raw, dark: dark, net: net}
+      - id: convert
+        role: Response
+        equation: {id: scale, revision: '1'}
+        quantities: {x: net, g: gain, signal: signal}
+bindings:
+  - id: correction
+    equation: {id: offset, revision: '1'}
+    subject: implementation
+    source: calibration.py
+    symbol: correct
+    arguments: {raw: {symbol: raw}, dark: {symbol: dark}}
+    result: net
+    note: Direct scalar interface.
+assessments:
+  - id: illustrative
+    kind: evidence_support
+    claim: accuracy
+    claim_revision: '1'
+    subject: implementation
+    context: example
+    method: {id: scope, revision: '1', description: Review the declared calibration.}
+    evidence: [input]
+    reasons: [A synthetic input cannot establish physical accuracy.]
+    status: unknown
+    origin: reviewed
+    mathematical_model_pins: [{id: detector, revision: '1', sha256: 5a6a653e9a33f1d86a59d051fc5640b388ef58484e6138a069947d6df6be3047}]
+    equation_pins: [{id: offset, revision: '1', sha256: fb510d6d9f884e4311712663ec74080aec33df297f4a1429dbebd8370f63fffc}]
+    binding_pins: [{id: correction, sha256: 16c557592c45237df48917353a35f4fab137b6c8f57d5d6926e7798b335679c6}]

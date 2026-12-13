@@ -1,0 +1,13 @@
+format: mceg-adoption-v1
+id: detector_example
+scope: File and algebra checks for the selected calibration.
+contract: contract.yaml
+model: {id: detector, revision: '1'}
+assessment:
+  id: illustrative
+  sha256: fa13c34dded577dbb59a3d7468de58e19fcf89a038b0033061c27723d7979752
+connections:
+  - id: gain_after_offset
+    relations: [subtract, convert]
+    expected:
+      expression: "Equality(Symbol('signal'), Add(Mul(Symbol('gain'), Symbol('raw')), Mul(Integer(-1), Symbol('dark'), Symbol('gain'))))"

@@ -81,32 +81,32 @@ def check_file(root: Path, source: str, expected: str | None, *,
     record = {"source": source, "stored_path": location,
               "expected_sha256": expected, "actual_sha256": None}
 
-    def outcome(status, message):
-        return {**record, "status": status, "message": message}
+    def outcome(status, reason, message):
+        return {**record, "status": status, "reason": reason, "message": message}
 
     try:
         if stored_path is None and urlsplit(source).scheme:
-            return outcome("UNKNOWN", "URI source is not checked; no source is downloaded")
+            return outcome("UNKNOWN", "external", "URI source is not checked; no source is downloaded")
         if Path(location).is_absolute() or urlsplit(location).scheme or "\\" in location:
-            return outcome("FAIL", "File path must be relative to the supplied root")
+            return outcome("FAIL", "invalid_path", "File path must be relative to the supplied root")
         root = Path(root).resolve()
         path = (root / location).resolve()
         if not path.is_relative_to(root):
-            return outcome("FAIL", "File path resolves outside the supplied root")
+            return outcome("FAIL", "outside_root", "File path resolves outside the supplied root")
         if expected is None:
-            return outcome("UNKNOWN", "No SHA-256 recorded; file bytes are not checked")
+            return outcome("UNKNOWN", "unpinned", "No SHA-256 recorded; file bytes are not checked")
         if not path.is_file():
-            return outcome("FAIL", "File is missing or is not a regular file")
+            return outcome("FAIL", "missing", "File is missing or is not a regular file")
         digest = hashlib.sha256()
         with path.open("rb") as stream:
             for block in iter(lambda: stream.read(1024 * 1024), b""):
                 digest.update(block)
         record["actual_sha256"] = digest.hexdigest()
     except (OSError, ValueError, RuntimeError) as exc:
-        return outcome("FAIL", f"Cannot read file: {exc}")
+        return outcome("FAIL", "unreadable", f"Cannot read file: {exc}")
     if record["actual_sha256"] != expected:
-        return outcome("FAIL", "SHA-256 mismatch")
-    return outcome("PASS", "SHA-256 matches")
+        return outcome("FAIL", "mismatch", "SHA-256 mismatch")
+    return outcome("PASS", "match", "SHA-256 matches")
 
 
 def file_integrity(contract, assessment, evidence_ids, root, *,

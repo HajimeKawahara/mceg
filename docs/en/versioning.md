@@ -9,6 +9,14 @@ The current package release is `0.2.0`, with explicit readers for schemas
 semantics; older readers reject unsupported versions explicitly.
 Package versions and contract schema versions are separate.
 
+The development reader accepts [review attribution](research.md#record-who-made-a-judgment)
+on Evidence (0.2–0.6) and Decisions (0.4–0.6), plus `rejection_reason` on
+unselected Decision options. Empty review lists and absent rejection reasons
+are omitted from serialized records. Existing fingerprints stay unchanged.
+Adding a review to Evidence changes basis pins that cover it. Changing a
+Decision review or option changes the Decision fingerprint. Older readers
+reject these new fields. Frozen schema 0.1 is unchanged.
+
 The current reader includes optional [analysis reading fields](analysis_records.md):
 `Evidence.content` in schemas 0.2–0.6 and `Claim.quantities` in schemas 0.5–0.6.
 Embedded content requires explicit source provenance; quantity references must

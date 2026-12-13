@@ -1,0 +1,19 @@
+format: mceg-product-v1
+id: manuscript_table
+scope: Only the two white dwarf columns from the wider archival comparison.
+references:
+  white_dwarfs:
+    source: fit.csv
+    record: fit.json
+    map: /products
+    record_sha256: b855d8c1802334058612f25389fc86338028d6e367b4c1104e9fce63e55d5828
+  generator:
+    source: table.py
+    sha256: 078e6bbf7e1163897ed132cb399e8719341f419ea5401350b09b4696d31de084
+  legacy:
+    source: comparison.csv
+    sha256: 159ae845977c64e76f901d5c52d41bc9811cd2a399ffca5a8a931a46b53aeaac
+adopted: [white_dwarfs]
+regeneration:
+  command: python table.py --archive
+  requires: [white_dwarfs, generator, legacy]

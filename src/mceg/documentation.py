@@ -332,6 +332,13 @@ def model_page(catalog, entry):
     return "\n".join(out)
 
 
+def review_sections(reviews, level):
+    if not reviews:
+        return []
+    return [heading("Recorded reviews", level),
+            *(values(review.model_dump(exclude_none=True)) for review in reviews)]
+
+
 def decisions_page(entry, *, digest_profile=DEFAULT_PROFILE):
     out = [*model_header(entry, "Decisions"),
            "These are authored choices, with the alternatives and reasons retained. "
@@ -344,11 +351,13 @@ def decisions_page(entry, *, digest_profile=DEFAULT_PROFILE):
                 + heading(text(f"{decision.id} (revision {decision.revision})"), 2),
                 text(decision.question) + "\n", "Scope: " + text(decision.scope) + "\n",
                 f"Recorded choice: **{text(decision.selected)}**\n",
-                table(["Option", "Description", "Recorded selection"],
+                table(["Option", "Description", "Recorded selection", "Rejection reason"],
                       ((text(option.id), text(option.description),
-                        "selected" if option.id == decision.selected else "alternative")
+                        "selected" if option.id == decision.selected else "alternative",
+                        text(option.rejection_reason or "—"))
                        for option in decision.options)),
                 heading("Why this choice", 3), *("- " + text(reason) for reason in decision.reasons), "",
+                *review_sections(decision.reviews, 3),
                 heading("Basis and separate outcomes", 3)]
         rows = []
         for basis in decision.basis:
@@ -590,6 +599,8 @@ def evidence_page(catalog, entry, e):
             ["Artifact", "Recorded SHA-256"],
             ((catalog.source(entry, a.source), text(a.sha256)) for a in e.artifacts),
         )))
+    if isinstance(entry.contract, ContractV02):
+        out += review_sections(e.reviews, 2)
     out.append(heading("Source review", 2))
     if e.provenance:
         out.append(values(e.provenance.model_dump(exclude={"derived_from"})))

@@ -127,6 +127,17 @@ mceg explain examples/research/review.yaml --decision columns --investigation
 mceg audit examples/research/table.yaml --root examples/research
 ```
 
+### Verify the model behind an adopted result
+
+An [adoption manifest](docs/en/adoption.md) selects an exact model revision
+and the reviewed Assessment for a fit. Check for changed definitions, code,
+data and outputs. With the `symbolic` extra, test how selected equations
+combine against independent expected identities.
+
+```bash
+mceg adoption examples/adoption/adoption.yaml --root examples/adoption
+```
+
 ## Start with the package you use
 
 After [installing MCEG](#install), start by inspecting your scientific package:

@@ -26,6 +26,7 @@ en/provider_onboarding
 en/coverage
 en/checks
 en/readiness
+en/adoption
 en/research
 en/provenance
 en/evidence_audit

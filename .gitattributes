@@ -2,3 +2,4 @@
 examples/curated_gas/runs/** -text
 examples/curated_gas/runs/*/*.csv whitespace=cr-at-eol
 examples/research/** text eol=lf
+examples/adoption/** text eol=lf

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `mceg adoption` to check the reviewed model, implementation and
+  Evidence for a selected result. Compare selected scalar SymPy relations
+  through explicit quantity maps against independent expectations.
 - Add `mceg audit` to verify selected SHA-256 maps in research records.
   File reports include a machine-readable reason and retain explicit relocations.
 - Record review methods, actors and human verification separately on Evidence

@@ -19,6 +19,9 @@ def main(argv: list[str] | None = None) -> int:
         if argv[0] == "check":
             from .check import main as command
             return command(argv[1:])
+        if argv[0] == "adoption":
+            from .adoption import main as command
+            return command(argv[1:])
         if argv[0] == "audit":
             from .audit import main as command
             return command(argv[1:])
@@ -61,6 +64,7 @@ def main(argv: list[str] | None = None) -> int:
             "Commands:\n"
             "  init      Start a model contract and register it for review.\n"
             "  check     Discover contracts and summarize available checks.\n"
+            "  adoption  Check an adopted model, its file pins and symbolic connections.\n"
             "  audit     Verify files for research records and manuscript products.\n"
             "  readiness Check pinned requirements for an explicitly declared use.\n"
             "  coverage  Find model registration and source-review gaps.\n"

@@ -145,6 +145,9 @@ is necessary, or establish mathematical consistency or scientific support.
 The [example guide](https://github.com/HajimeKawahara/mceg/blob/main/examples/symbolic/README.md)
 records its editing locations.
 
+For an explicit check across multiple relations, see
+[adopted model connections](adoption.md#test-a-connection-independently).
+
 ## What MCEG checks
 
 Equation and model pins include the selected definition and its semantic

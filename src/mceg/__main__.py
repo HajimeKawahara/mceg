@@ -61,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
             "Commands:\n"
             "  init      Start a model contract and register it for review.\n"
             "  check     Discover contracts and summarize available checks.\n"
-            "  audit     Verify recorded file references in research evidence.\n"
+            "  audit     Verify files for research records and manuscript products.\n"
             "  readiness Check pinned requirements for an explicitly declared use.\n"
             "  coverage  Find model registration and source-review gaps.\n"
             "  docs      Generate RST sources for a repository's Sphinx docs.\n"

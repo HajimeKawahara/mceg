@@ -88,3 +88,67 @@ Inspect `investigation.evidence` for the two row reviews and
 `investigation.decisions` for the separate column choice. Each item's
 `record` keeps the authored fields. A human recheck of column headings
 has no implications for either row.
+
+## Separate adopted data from regeneration requirements
+
+A published table may use two white dwarf fits. Its generator may also read
+an old neutron star comparison to produce a wider archival table. If that
+comparison is absent, readers can still inspect the adopted fits.
+
+List the two sets in a [product manifest](../../examples/research/table.yaml).
+Keep it outside the Contract directory, for example under `mceg/products/`.
+Use one manifest per result and generation procedure. A small project can
+use this manifest and its own evidence records independently of Contracts.
+
+```bash
+mceg audit examples/research/table.yaml --root examples/research
+mceg audit examples/research/table.yaml --root examples/research --only adopted --json
+mceg audit examples/research/table.yaml --root examples/research --only regeneration
+```
+
+| Field | Meaning |
+| --- | --- |
+| `format`, `id`, `scope` | Use `mceg-product-v1`, a local identifier and an explanation of which result or columns are covered. |
+| `references` | Named file references shared by both lists. Each name must occur in at least one list. |
+| `adopted` | IDs of files whose results or data the product uses scientifically. |
+| `regeneration.command` | The recorded command, displayed as text. MCEG never runs it. |
+| `regeneration.requires` | IDs of the implementation and inputs required to regenerate the product by this procedure. |
+| `reviews` | Optional [review entries](#record-who-made-a-judgment) scoped to this product. |
+
+Both lists must be nonempty. Include a shared dependency in both lists.
+MCEG checks each selected ID once. An entry in one list implies nothing
+about the other. A reference can take any of these forms.
+
+- Give `source` and `sha256` directly, as for the example generator.
+- Give `source`, `record` and `map` to reuse a saved digest. The example
+  selects `fit.csv` from `/products` in `fit.json`.
+- Give `source`, `record` and `evidence` to select exactly one matching
+  Contract artifact by source and Evidence ID. For example, replace the
+  `white_dwarfs` reference with
+  `{source: fit.csv, record: review.yaml, evidence: row_review}`.
+
+The record and the selected file are both relative to `--root`. Use a
+normalized local record path without symlinks. Supply `record_sha256` to pin
+the exact record bytes or to relocate the record with `--artifact-locations`.
+Omitting this digest takes the supplied record as the reference point.
+A missing or ambiguous selection reports `invalid_reference` for that file.
+The check never falls back to a hash calculated from the current result.
+
+The JSON report gives each selected list its own `status` under `groups`.
+Join its `requires` IDs to `files[].id` for paths and hash details.
+`--only` limits file access and the exit status to one list. The manifest
+itself must always be structurally valid. The Python entry point is
+`mceg.audit.audit_product(path, root=root, only="adopted")`.
+
+| Example file state | Adopted files | Regeneration files |
+| --- | --- | --- |
+| All files match | PASS | PASS |
+| Legacy comparison missing | PASS | FAIL |
+| Shared fit table changed | FAIL | FAIL |
+
+To generate just the manuscript columns, run `python table.py` from
+`examples/research/`. To record that procedure separately, use the same
+adopted list, remove the `legacy` reference and list only `white_dwarfs`
+and `generator` in `regeneration.requires`. The checks cover the declared
+file identities. A successful run, the completeness of each list and
+agreement with the published table each require separate evidence.

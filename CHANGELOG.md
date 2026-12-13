@@ -6,6 +6,8 @@
   File reports include a machine-readable reason and retain explicit relocations.
 - Record review methods, actors and human verification separately on Evidence
   and Decisions. Preserve explicit rejection reasons for unselected options.
+- Check file identities for adopted results and regeneration inputs separately
+  with a product manifest. Reuse existing evidence maps and Contract artifacts.
 
 ## 0.2.0 - 2026-12-10
 

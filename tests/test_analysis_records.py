@@ -7,6 +7,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
+from mceg import decision_basis_digest, decision_basis_records
+from mceg.fingerprints import DIGEST_PROFILES
 from mceg.graph import build_graph
 from mceg.migration import migrate_contract, restore_v01
 from mceg.schema import Evidence as EvidenceV01
@@ -84,6 +86,23 @@ def test_claim_quantity_links_require_unique_existing_definition_revisions(refer
     data["claims"][0]["quantities"] = references
     with pytest.raises(ValidationError):
         ContractV05.model_validate(data)
+
+
+@pytest.mark.parametrize("profile", DIGEST_PROFILES)
+def test_only_previously_omitted_claim_definitions_change_old_snapshots(profile):
+    # Both values were recorded with a7ce8c8. This fixture has no boolean settings.
+    data = analysis_data()
+    shared = ContractV05.model_validate(data)
+    assert decision_basis_digest(shared, "assessment", "formulation_review", digest_profile=profile) == (
+        "fc25950e4b74660177db880c3161444f5e782499a0677560071578ecde6d2694")
+
+    data["claims"][0].update(equations=[], mathematical_models=[])
+    data["assessments"][0].update(equation_pins=[], binding_pins=[], mathematical_model_pins=[])
+    direct = ContractV05.model_validate(data)
+    records = decision_basis_records(direct, "assessment", "formulation_review")
+    assert [r["id"] for r in records if r["kind"] == "quantity"] == ["n_h", "radius"]
+    assert decision_basis_digest(direct, "assessment", "formulation_review", digest_profile=profile) != (
+        "ace3ea816767dc687c4714f540926b9e799d859c432af6da1385d41cca668c4e")
 
 
 def test_graph_preserves_content_and_links_exact_quantity_revision(tmp_path):

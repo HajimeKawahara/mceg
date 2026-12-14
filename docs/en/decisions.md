@@ -58,8 +58,12 @@ dates, order or revision names.
 
 A basis pin hashes the referenced record **and its declared local dependencies**.
 For an Assessment this includes its target Claim or Condition, Subject, Context,
-Evidence ancestry, and referenced equation and binding definitions. An Evidence
-basis includes its recorded provenance ancestry and any linked Subject/Context.
+Evidence ancestry, pinned bindings and the definitions referenced by the Claim.
+These include Equations, MathematicalModels and [directly discussed
+quantities](analysis_records.md#connect-quantities-to-the-analysis), including
+their coordinate definitions. Each revision appears once even when reached
+through multiple paths. An Evidence basis includes its recorded provenance
+ancestry and any linked Subject/Context.
 This catches a changed premise even when the top-level Assessment text stays the
 same. Unrelated records do not change the pin.
 

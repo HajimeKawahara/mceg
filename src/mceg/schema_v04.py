@@ -12,6 +12,15 @@ from .schema_v03 import ContractV03, Key
 from .fingerprints import DEFAULT_PROFILE, basis_digest
 
 
+# The graph and review snapshots must follow the same versioned Claim links.
+# Each field names the corresponding contract collection in schemas that support it.
+CLAIM_DEFINITION_LINKS = (
+    ("quantities", "quantity", "discusses_quantity"),
+    ("equations", "equation", "refers_to_equation"),
+    ("mathematical_models", "mathematical_model", "refers_to_mathematical_model"),
+)
+
+
 class DecisionRef(Record):
     id: Key
     revision: Key
@@ -82,8 +91,9 @@ def decision_basis_records(contract: ContractV03, kind: str, record_id: str) -> 
     """Resolve recorded dependencies only; never read files or execute a provider.
 
     Assessment targets, subjects, contexts and evidence are included, together
-    with recursively declared provenance, equations and pinned bindings. The
-    resulting snapshot excludes unrelated records and all Decision records.
+    with provenance, pinned bindings and the definitions referenced by the
+    Claim. Quantities include their coordinates, even outside a model.
+    Unrelated records and all Decision records are excluded.
     """
     if kind not in {"evidence", "assessment"}:
         raise ValueError("Decision basis kind must be evidence or assessment")
@@ -128,9 +138,8 @@ def decision_basis_records(contract: ContractV03, kind: str, record_id: str) -> 
             pending.extend(("mathematical_model", pin.id, pin.revision)
                            for pin in getattr(record, "mathematical_model_pins", []))
         elif category == "claim":
-            pending.extend(("equation", ref.id, ref.revision) for ref in getattr(record, "equations", []))
-            pending.extend(("mathematical_model", ref.id, ref.revision)
-                           for ref in getattr(record, "mathematical_models", []))
+            for field, target, _ in CLAIM_DEFINITION_LINKS:
+                pending.extend((target, ref.id, ref.revision) for ref in getattr(record, field, ()))
         elif category == "binding":
             pending.append(("equation", record.equation.id, record.equation.revision))
         elif category == "mathematical_model":

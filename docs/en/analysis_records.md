@@ -120,13 +120,19 @@ quantity's input/unknown role. Preserve the Claim's scope and use its existing
 `mathematical_models` and `equations` references to identify the adopted model
 and relationships. Context records specify the actual path and reference state.
 
-`Claim.quantities` is a discussion and navigation reference, not an evaluated
-definition pin or a declared scientific dependency by itself. When scientific
-support depends on a quantity's meaning, record the evaluated relationships
-through `Claim.equations` or `Claim.mathematical_models` and the corresponding
-Assessment pins. Mathematical model pins include their referenced quantity
-definitions. The existing definition-freshness checks continue to use those
-pins; adding a navigation reference does not add a new quantity-pin check.
+The [Assessment snapshot](decisions.md#preserve-what-the-reviewer-used)
+includes the definition of each quantity the Claim discusses, along with
+its coordinates at every level. For example, a detector Claim might discuss
+an absolute error in electrons that the calibration model never computes.
+Changing that definition to a dimensionless relative error invalidates the
+reviewed snapshot even if the model and all symbolic checks still match.
+
+Discussion alone makes no assertion that a quantity was evaluated. Record
+the evaluated relationships through `Claim.equations` or
+`Claim.mathematical_models` and the corresponding Assessment pins. A direct
+reference adds no standalone quantity pin to the Assessment. Checking the
+Assessment alone cannot detect a change outside its pinned definitions
+without a saved snapshot to compare.
 
 Graph export emits `discusses_quantity` from the Claim to the referenced
 quantity definition. This provides an explicit route from a selected model

@@ -46,7 +46,9 @@ print(decision_basis_digest(contract, "assessment", "illustrative"))
 This is the [reviewed basis digest](decisions.md#deterministic-fingerprint-profiles)
 using `mceg-json-v1`. The Assessment already stores the model digest. The
 outer snapshot includes the Assessment, Claim, Subject, Context, reviewed
-model definitions, pinned bindings and declared Evidence ancestry. Pin
+model definitions, pinned bindings and declared Evidence ancestry. It also
+covers [quantities discussed by the Claim](analysis_records.md#connect-quantities-to-the-analysis)
+and their coordinates, even outside the selected model. Pin
 implementation and configuration files in the Subject and the actual
 adopted outputs in Evidence artifacts. Updating a hash in the Contract alone
 leaves the old selection stale. A new fit needs a reviewed selection and

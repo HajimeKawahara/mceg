@@ -6,6 +6,7 @@ import shutil
 
 import pytest
 
+from mceg import decision_basis_digest, load_contract
 from mceg.__main__ import main
 from mceg.adoption import Adoption, check_adoption
 from mceg.connections import check_connection
@@ -84,13 +85,42 @@ def test_adopted_snapshot_tracks_more_than_equation_text(selection, collection):
     assert report["connections"][0]["status"] == "PASS"
 
 
+@pytest.mark.parametrize("field,value", [
+    ("description", "Relative error of the calibrated signal."),
+    ("unit", "dimensionless"),
+    ("coordinates", [{"id": "raw", "revision": "1"}]),
+])
+def test_adoption_tracks_a_quantity_outside_the_adopted_model(selection, field, value):
+    root, manifest, path = selection
+    data = read_document(path)
+    ref = {"id": "error", "revision": "1"}
+    data["claims"][0]["quantities"] = [ref]
+    error = {**ref, "latex": "e", "description": "Absolute error of the calibrated signal.",
+             "unit": "electron", "domain": "Single pixel"}
+    data["quantities"].append(error)
+    path.write_text(json.dumps(data))
+    adoption = read_document(manifest)
+    pin = adoption["assessment"]
+    pin["sha256"] = decision_basis_digest(load_contract(path), "assessment", pin["id"])
+    manifest.write_text(json.dumps(adoption))
+    assert check_adoption(manifest, root=root)["status"] == "PASS"
+
+    error[field] = value
+    path.write_text(json.dumps(data))
+    report = check_adoption(manifest, root=root)
+    assert report["status"] == "FAIL"
+    assert [c["name"] for c in report["checks"] if c["status"] != "PASS"] == ["assessment_snapshot"]
+    assert report["connections"][0]["status"] == "PASS"
+    assert report["recorded_support"] == "unknown"
+    assert read_document(manifest) == adoption
+
+
 def test_an_unverified_file_never_passes(selection, capsys):
     root, manifest, path = selection
     data = read_document(path)
     data["subjects"][0]["selected_files"]["calibration.py"] = None
     data["evidence"][0]["artifacts"] = []
     path.write_text(json.dumps(data))
-    from mceg import decision_basis_digest, load_contract
     d = read_document(manifest)
     d["assessment"]["sha256"] = decision_basis_digest(load_contract(path), "assessment", "illustrative")
     d["connections"] = []

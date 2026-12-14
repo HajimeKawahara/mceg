@@ -25,6 +25,26 @@ serialization, preserving existing identities. Older readers reject documents
 using these fields. Frozen schema 0.1 is unchanged; prose and navigation never
 promote scientific support.
 
+## Reviewing older Assessment snapshots
+
+Earlier readers, including package `0.2.0`, stored the IDs and revisions in
+`Claim.quantities` but omitted the referenced definitions unless a model
+already included them. The development reader follows those references and
+their coordinates recursively. Both digest profiles use the same set of
+records. Snapshots that already included every referenced definition keep
+their hashes. Model digests and Evidence-only pins are unchanged.
+
+An older snapshot that omitted definitions now fails comparison even if the
+Contract file is unchanged. Recover the reviewed Contract, compare the exact
+quantity and coordinate revisions with today's definitions, and review their
+meaning, units and domains. The old hash alone cannot establish what those
+definitions were. Preserve the earlier records and issue a new
+[Decision basis](decisions.md#preserve-what-the-reviewer-used),
+[Use requirement](readiness.md) or [adoption selection](adoption.md) after
+review. If [tracking](tracking.md) pins the selection, review its hash too.
+
+## Experimental schema versions
+
 Schema `"0.6"` lets an Equation supply a serialized SymPy expression. When
 present, it is authoritative and any supplied `latex` is ignored in canonical
 serialization, rendering and definition pins. Without a symbolic definition,

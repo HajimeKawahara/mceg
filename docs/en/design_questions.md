@@ -1,8 +1,19 @@
-# Design questions for experimental v0.1
+# Design questions and current capabilities
 
-MCEG v0.1 tests whether existing scientific models can be described honestly
-with a small contract. It is not a final standard or a scientific approval.
-The initial examples are the residual Helmholtz models `IdealEOS`,
+To resume a review, start with [the investigation example](#investigations-by-human-and-llm-reviewers).
+The early trials below explain why MCEG separates observations, judgments and
+model choices. The [version guide](versioning.md) lists the supported schemas.
+
+| Status | What a reviewer can use |
+| --- | --- |
+| Implemented | [Assessments and Conditions](v02.md) from schema 0.2, [Decisions](decisions.md) from 0.4 and [mathematical models](mathematical_models.md) from 0.5. The [investigation view](checks.md#resume-an-investigation) follows recorded links. |
+| Historical proposals | The H2 interval prototype and the ExoEOS decision file illustrate earlier workflows. The original records retain their formats. |
+| Open questions | How to find every affected use of a changed file and how to measure whether reviewers resume investigations accurately. |
+
+## The original v0.1 experiment
+
+MCEG v0.1 tested whether a small contract could describe an existing scientific
+model and its limits. The initial examples were the residual Helmholtz models `IdealEOS`,
 `SecondVirialEOS`, and `PengRobinsonEOS` in ExoEOS. `IdealEOS` supplies zero
 residual energy; the separate caloric `IdealGas` supplies additional ideal
 thermodynamics. A residual EOS alone does not specify total heat capacities,
@@ -18,7 +29,7 @@ absolute enthalpy, or entropy. These capabilities must not be conflated.
 - Attach evidence and its scope to claims; do not invent bounds, results, or citations.
 - State missing knowledge as `unknown`, with an explanation of what is missing.
 - Prefer the smallest useful structure. Defer databases, inference engines, and provider execution in the core.
-- Treat v0.1 as an experiment that can change when real descriptions expose shortcomings.
+- Preserve the [frozen v0.1 baseline](versioning.md) and use later schemas for extensions.
 
 ### Separability of providers and records
 
@@ -77,20 +88,20 @@ actually entails the claim, covers its scope, or is independent.
 Numerical evidence records `passed`, `failed`, `not_run`, or `unknown`.
 `not_run` describes a known test with no execution result supplied in that record;
 `unknown` means the result is not established. Test source is not a passing
-result. `unknown` is not a synonym for false, safe, or inapplicable. The current
-claim statuses cannot express conflicting evidence or partial support precisely.
+result. `unknown` is not a synonym for false, safe, or inapplicable. The frozen
+v0.1 Claim statuses cannot express conflicting evidence or partial support precisely.
 
 ## Claim, Evidence, and Assessment separation
 
 The [H2 range experiment](h2_solubility.md#partial-automatic-range-assessment)
-tested a small step toward separating assertions from their assessment. The
-[v0.2 candidate](v02.md) now implements the common records and migration described
-below; v0.1 fields and meanings remain frozen. The original example and its
-source-specific conditions remain available as historical artifacts.
+tested how to separate assertions from their assessment.
+[Schema 0.2](v02.md) introduced the common records and migration described
+below. The original example and its source-specific conditions remain
+available as historical artifacts.
 
 | Concept | Responsibility | H2 example |
 | --- | --- | --- |
-| Claim | State the proposition, subject, assumptions and scope | Implementation reproduces specified formula values within the declared numerical tolerance |
+| Claim | State the proposition and its scope | Implementation reproduces specified formula values within the declared numerical tolerance |
 | Evidence | Record the inspected source or observation, including execution outcome and scope | A saved test execution against a particular implementation revision |
 | Assessment | Record a judgment with its target, evidence, method, context and rationale | That execution supports the numerical Claim for the tested revision and points |
 
@@ -100,27 +111,29 @@ Assessment. Updating an assessment must not rewrite the earlier outcome.
 Claim statements should describe propositions rather than contain their current
 evaluation, such as "passed" or "accuracy is unknown".
 
-Two assessment kinds have different targets and result vocabularies:
+The three Assessment kinds have different targets and result vocabularies.
 
 - `evidence_support` targets a Claim and relates supporting evidence to that
-  Claim's scope. The proposed initial outcomes are `supported` and `unknown`.
-  Source relevance and coverage still require review; merely finding a passed
-  test or an experimental citation cannot establish support. `unknown` is not
-  a rejection or a declaration of contradictory evidence.
+  Claim's scope. The outcomes are `supported`, `contradicted` and `unknown`.
+  A contradiction requires an explicit scoped review. A failed test on its
+  own cannot establish which proposition it contradicts.
 - `range_membership` targets a recorded Condition and uses a supplied Context.
   The example computes `within_reported_range`, `outside_reported_range`, or
   `unknown` for missing input. Invalid or unsupported inputs raise errors.
   It never promotes an `evidence_support` assessment.
+- `sample_membership` compares a Context with recorded joint samples. It
+  reports `at_recorded_sample`, `not_sampled` or `unknown`. The comparison
+  makes no claim about interpolation between samples.
 
-Conditions hold quantities, units, endpoints, boundary rules, marginal coverage,
-source references and scope. They remain distinct from the claim that a model
+Range Conditions record a quantity, a closed interval with units, coverage,
+evidence and scope. They remain distinct from the claim that a model
 is physically accurate over a joint domain. At 1750 K the metadata and Seo
 conditions give different outcomes; both are retained. Their difference alone
 does not establish contradictory experimental evidence, since their material
 scopes may differ. Composition matching remains unevaluated even when the
 temperature lies inside a basalt-specific reported interval.
 
-The prototype records context, rule and evaluator identities, the contract hash,
+The original H2 prototype records context, rule and evaluator identities, the contract hash,
 its implementation revision, and individual reasons. It requires a condition
 review if the contract changes. These identities make a result reproducible;
 they do not prove that the chosen interval was transcribed or scoped correctly.
@@ -169,11 +182,10 @@ Continuous evaluation bounds and discrete sampled coverage have separate
 assessments. Source-adoption preferences remain separate decisions. This is an
 example-specific reviewed policy, not a v0.2 reader or generic support inference.
 
-The two experiments now supply concrete migration requirements: preserve
-historical outcomes, identify the target implementation and context, keep
-range/sample membership separate from support, and require explicit review when
-the contract or recorded run changes. The core now accepts v0.1 and v0.2
-explicitly, while these scientific review questions remain open.
+These experiments motivated the migration rules above. The following questions
+describe limits of the v0.1 examples. Later schemas address some narrower cases,
+including [quantity identity](mathematical_models.md) and
+[file verification](checks.md#verify-local-file-hashes).
 
 1. **What identifies a model?** A class, coefficient set, component ordering,
    mixing rule, root selector, and software revision can each change its
@@ -269,17 +281,18 @@ judgments visible without assigning one overall applicability flag.
   remain relevant scientific conditions. An API signature cannot fully specify
   a scientific contract, and an unspecified composition is not a matching one.
 - **How should revised evidence be represented?** The 2025 recalibration raises
-  a problem for the retained older concentration scale. The present claim
-  statuses cannot encode a scoped challenge or supersession. It also does not
+  a problem for the retained older concentration scale. The v0.1 Claim
+  statuses could not encode a scoped challenge. A later reviewer can record a
+  separate Assessment with its own scope and evidence. Recalibration alone does not
   justify dividing this calculation by ten without further evidence.
 - **Where should calculations live?** Each model fits the existing contract.
   The connection, exact inputs, manual classifications, and execution receipt
   need another object. This example keeps them in separate YAML/JSON files,
   linked by references and hashes, rather than designing a general workflow graph.
 
-The next useful refinement is a small source-scoped bound record and explicit
-unknown inputs. Automatic inference and global compatibility decisions should
-wait until more manually reviewed calculations establish the required semantics.
+[Range conditions](v02.md) now support source-specific bounds and report
+`unknown` for missing inputs. Joint applicability across these models
+remains a scientific review question.
 
 ## Returning to original sources
 
@@ -359,7 +372,8 @@ They expose operational gaps rather than a need for immediate schema expansion:
   trial preserves the old `passed`, records current tests as `not_run`, and marks
   current numerical support `unknown`. Algebraic support survives only after
   manual review, and source-formula agreement changes to a scoped discrepancy.
-  No automatic dependency or affected-claim analysis is implemented.
+  The trial used manual review. Current checks detect changes along explicit
+  links, including [adopted result snapshots](adoption.md).
 - **Implementation and contract revisions are different.** A contract may describe
   code from commit A while being published in commit B. Requiring its own future
   commit hash creates a circular requirement. A whole-repository HEAD change can
@@ -389,7 +403,7 @@ change or an explicit unresolved question, even when an offline check continues
 to report `UNKNOWN`. Design success therefore includes the quality of the
 investigation that the records enable.
 
-### Concrete case: the ExoEOS oxygen coefficient
+### Historical case of the ExoEOS oxygen coefficient
 
 The 2026-10-29 review led to the provisional change proposed in
 [ExoEOS PR #92](https://github.com/HajimeKawahara/exoeos/pull/92).
@@ -409,79 +423,64 @@ reviewed transitions and a separate numerical receipt while retaining history.
 Source interpretation and adoption were review judgments, not automatic MCEG
 inferences.
 
-### Use the existing records as durable investigation context
+### Current workflow for resuming a review
 
-Store the conclusions and their support so that another reviewer can continue
-without the original conversation. The current format already supplies most
-of the necessary pieces:
+The original proposal kept the choice in a provider-owned file and called
+for a compact view of selected records. Today a provider can keep that file
+as an Evidence artifact or record the choice in a [Decision](decisions.md)
+in schema 0.4 or later. MCEG does not convert external decisions automatically.
 
-| Investigation need | Existing record and authoring practice |
+Try the [illustrative oxygen Contract](../../examples/decisions/oxygen.yaml)
+from the repository root.
+
+```bash
+mceg explain examples/decisions/oxygen.yaml --decision oxygen_self_interaction --investigation
+mceg check examples/decisions/oxygen.yaml --decision oxygen_self_interaction
+```
+
+The first command shows why the reviewer chose `badro_code` and when to
+reconsider it. The second reports two matching basis snapshots. The source
+audit remains `UNKNOWN` and `author_intent_review` still records `unknown`.
+The example records an earlier interpretation without repeating the original
+source comparison.
+
+Use [`explain --investigation`](checks.md#resume-an-investigation) with one
+Claim, Evidence, Assessment or Decision selector. The report separates
+completed work, pending instructions and generated suggestions. Add `--json`
+for the selection, traversal scope, excluded Evidence and navigation commands.
+Related records in this view do not expand the file checks for a selected
+Assessment.
+
+| Investigation need | Current record or check |
 | --- | --- |
 | State the question and when it is answered | A targeted FollowUp with required material and a concrete completion criterion |
 | Locate and compare the evidence | Evidence scope, exact source location, inspection state, artifact identity and `derived_from` comparisons |
-| Separate observations, interpretation and adoption | Inspection/comparison Evidence, scoped Assessment reasons, and a linked provider decision artifact recording alternatives and the selected implementation |
+| Separate observations, interpretation and adoption | Inspection and comparison Evidence, scoped Assessment reasons, and a Decision with options, selection and basis pins |
 | Resume completed and pending work | FollowUpResolution links to the actual completion evidence; separate FollowUps for remaining questions |
-| Reconsider a provisional choice | An explicit future trigger and required evidence, such as an attributable reply or correction |
-| Identify what must be checked after a change | Subject file pins, inventory bindings, affected Assessments and fresh provider receipts |
+| Reconsider a provisional choice | `Decision.reconsider_when` names triggers such as an attributable reply or correction. A later revision can link back with `supersedes`. |
+| Check an adopted result | [Adoption](adoption.md) verifies a selected model, Assessment snapshot, files and requested connection checks. [Tracking](tracking.md) records which selections are current. |
 
-A decision artifact should explain which uncertainty matters to the choice,
-which findings support it, what remains unknown and what would change the
-decision. It is a small provider-owned record, as in the ExoEOS example; this
-proposal adds no generic Decision schema. Scope a FollowUp to the actual decision
-so that its completion does not require resolving every physical-validation gap.
-Keep new hypotheses distinguishable from inspected source statements and reviewed
-support. Preserve dated access outcomes so a failed retrieval can be resumed
-without presenting that old outcome as current availability.
+A reviewer still obtains and interprets sources and runs provider tests.
+Record a separate FollowUp for each remaining question, targeting its Claim,
+Evidence, Condition or Assessment. An unresolved question about author
+intent can coexist with a completed provisional selection.
 
-### First implementation candidate: improve the selected `explain` view
+### Open proposal for a change impact report
 
-`explain --json` already returns authored FollowUps, resolved work, generated
-suggestions, comparisons and navigation commands. The next small increment to
-evaluate is a compact investigation view assembled from those existing records,
-starting from a selected Claim, Evidence or Assessment. This is proposed work,
-not an existing additional CLI mode.
+[`coverage`](coverage.md) identifies changed inventory files.
+[Scoped checks](checks.md) can verify selected records against local bytes,
+and [Graph JSON](graph.md) records declared component dependencies. There is
+no general command that starts from a changed file and lists all the Subjects,
+Assessments and downstream uses that need review.
 
-The selected view should bring together the question, Subject/Context, relevant
-source excerpts or locators, comparison outcomes, completion records, decision
-artifact links and remaining tasks. Include relevant agreeing evidence as well
-as gaps. Distinguish authored tasks from generated suggestions, and preserve
-record IDs and source locations so every summary can be checked. If a decision
-has not been recorded, say so; do not infer the preferred coefficient from the
-number of agreeing citations or from publication order.
+Such a report could show each candidate with the links used to find it.
+For the oxygen example, a reviewer would inspect the dry model, ideal-H
+wrapper and corresponding standard-state shifts. File overlap alone cannot
+establish a scientific dependency. Unregistered callers remain outside the
+graph, and cross-provider compatibility still needs review of units,
+composition basis and standard-state conversions.
 
-Present completed work and its outcome before suggesting that the same question
-be investigated again. Keep an unresolved discrepancy visible, with a link to
-the recorded adoption decision and any separately scoped remaining question.
-An unresolved author-intent claim does not itself reopen a completed provisional
-selection. Any blocker or priority label must come from an explicit scoped
-review instruction; it cannot be inferred from `UNKNOWN` alone. A compact view
-must state its selection boundary and leave the complete records accessible.
-
-Pilot this with existing JSON output and provider authoring conventions before
-adding fields or flags. The core continues to assemble records and check explicit
-relationships. The surrounding reviewer obtains sources, interprets them,
-proposes changes and executes provider tests, then records the resulting evidence
-and judgments. This workflow requires no LLM dependency or provider execution in
-the core.
-
-### Subsequent candidate: show the declared impact of a change
-
-Within one provider, an initial impact report could follow a changed selected
-file to its Subjects and Assessments and use inventory bindings to locate the
-models requiring review. Report a candidate review set, with the exact links used.
-File overlap does not establish a scientific dependency, and the declared graph
-does not cover unregistered callers. In the oxygen example, review must include
-the dry model, ideal-H wrapper and corresponding standard-state shifts; the
-coefficient and standard convention must describe the same selected model.
-
-Cross-provider connections can later record the consumed quantity, units,
-composition basis, standard-state conversion, implementation selection and
-supporting evidence. Those links would help a reviewer examine ExoEOS-to-ExoGibbs
-or ExoInventory use. They require their own reviewed scope; source agreement
-within ExoEOS does not establish a downstream connection's validity. Start with
-the actual affected connection before introducing general compatibility rules.
-
-### Evaluate investigation outcomes
+### Proposed evaluation of investigation outcomes
 
 Use frozen records from the oxygen review and the existing evidence-reuse trial
 as small evaluation cases. A reviewer starting a new session should be able to:
@@ -496,6 +495,5 @@ as small evaluation cases. A reviewer starting a new session should be able to:
 Measure source-location accuracy, unsupported assertions, missed discrepancies
 and repeated completed work, alongside commands or tokens needed to answer the
 question. Faster summaries are useful only when scope and uncertainty survive.
-Implement the selected-view improvement first if these cases show a navigation
-or handoff gap; broaden the schema only when a concrete record cannot express
-the required distinction.
+Compare reviewers using the current investigation view with reviewers using
+the same frozen source records directly. This evaluation remains open.

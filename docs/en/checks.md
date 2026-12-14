@@ -112,7 +112,7 @@ separate checks.
 
 ### Assessment selection
 
-For v0.2, select the Assessment being reviewed explicitly:
+For schema 0.2 and later, select the Assessment being reviewed explicitly.
 
 ```bash
 mceg check contract.yaml --assessment imported:physical_accuracy
@@ -137,11 +137,13 @@ use `mceg assess` to create a new v0.2 Context/Assessment instead.
 
 | Check | Scope |
 | --- | --- |
-| `structure` | Declared v0.1/v0.2 schema and local reference consistency |
+| `structure` | Consistency with the declared [schema](versioning.md) and its local references |
 | `source_audit` | Whether supplied records declare complete primary-source inspection and comparison; unresolved traces are `UNKNOWN` |
 | `recorded_support` | With `--assessment`, the selected support Assessment's stored status and origin; no new support evaluation |
-| `selected_files` | Curated receipt hashes, or the selected v0.2 Subject's file hashes when `--root` is supplied |
+| `selected_files` | Curated receipt hashes, or the selected Subjects' file hashes when `--root` is supplied |
 | `artifact_hashes` | With `--root`, artifact hashes in the selected Assessment, Evidence or Decision dependency closure |
+| `decision_basis` | Whether the cited Evidence and Assessment snapshots match the pins in the [Decision](decisions.md) |
+| `mathematical_model_definitions` | Whether the selected [model definitions](mathematical_models.md) match the Assessment's model pins |
 | `temperature_range` | Whether the requested temperature is within the reviewed 1500--4000 K numerical interval |
 | `sample_coverage` | Whether T/P/network matches an archived curated sample; interpolation is not assessed |
 | `evidence_reuse` | Whether the explicitly reviewed numerical declaration is reusable for the selected files and requested context |
@@ -303,8 +305,9 @@ mceg explain /path/to/mceg/examples/v02/h2_solubility.yaml --claim physical_accu
 The overview lists unresolved checks and Evidence IDs. Selecting `--evidence ID`
 shows its source, scope, stored inspection/access notes, upstream gaps, and
 copyable navigation commands. `--claim ID` lists its revisions and associated
-Assessments; `--assessment ID` shows the precise v0.2 Subject, Context, method,
-evidence and reason for that judgment. `--json` includes the complete records;
+Assessments. `--assessment ID` shows the precise Subject, Context, method,
+evidence and reason for that judgment. `--decision ID` shows the recorded
+choices and their basis checks. `--json` includes the complete records.
 `--plain` retains the original record layout and previews large joint-sample
 lists. `mceg -h` lists commands and examples; `mceg explain -h` lists its selectors,
 context options, language and output modes.
@@ -350,20 +353,23 @@ error without attempting evidence inspection.
 
 ## Resume an investigation
 
-Add `--investigation` to a selected Evidence, Claim or Assessment view to gather
-the related records for a human or LLM reviewer in one read-only report:
+Add `--investigation` to gather related records for a human or LLM reviewer
+in one read-only report. Choose exactly one selector.
 
 ```bash
 mceg explain examples/v02/h2_solubility.yaml --evidence implementation --investigation
 mceg explain examples/v02/h2_solubility.yaml --claim physical_accuracy --investigation --json
 mceg explain examples/v02/h2_solubility.yaml --assessment imported:physical_accuracy --investigation --root .
+mceg explain examples/decisions/oxygen.yaml --decision oxygen_self_interaction --investigation
 ```
 
 Run these examples from the MCEG checkout. In a provider, use its contract path
 and recorded IDs. Package/catalog lookup supplies those locators; investigation
-requires the contract itself. The flag requires exactly one of the existing
-selectors. It supports v0.1 and v0.2, with completion and Assessment records
-available only when supplied by v0.2. Ordinary `explain` output is unchanged.
+requires the contract itself. All supported schemas allow `--evidence` and
+`--claim`. Schema 0.2 adds `--assessment` and follow-up records. Schema 0.4
+adds `--decision`. A selected [Decision](decisions.md) includes its recorded
+basis. Use `--decision-revision REV` to select one revision or omit it to
+inspect all revisions of the chosen ID.
 
 The text view presents completed follow-ups before pending authored tasks, then
 the related judgments, implementation/context records and evidence. It retains
@@ -380,6 +386,7 @@ JSON adds an `investigation` object to each selected contract's existing report:
 | `completed_follow_ups`, `pending_follow_ups` | Explicit completion records and outstanding authored tasks |
 | `handling` | Scoped unresolved Assessments and their recorded open tasks or qualifying Decisions; support remains unchanged |
 | `evidence`, `assessments` | Related records with their original scopes, source locations, reasons and judgments |
+| `decisions` | Selected or related choices, their basis checks and links to other revisions |
 | `subjects`, `contexts` | Bindings from included Evidence and Assessments |
 | `suggested_steps` | Generated guidance labeled with its target record |
 | `excluded_evidence` | Evidence IDs outside this selected investigation |
@@ -409,9 +416,9 @@ records are not implicitly covered by the selected hash check. JSON retains
 the original `audit_scope`, `audited_evidence` and `integrity` alongside the new
 investigation. Use a record's normal `explain` command for its full detail.
 
-## Checking v0.2 artifacts
+## Checking Assessment records and artifacts
 
-Discovery also accepts `schema_version: "0.2"`. `check` compares every stored
+For schema 0.2 and later, `check` compares every selected
 membership Assessment with its own Condition revision and Context, and fails
 if its recorded classification disagrees. A reported interval exclusion is a
 failed range check, not proof of physical invalidity. Historical assessments
@@ -426,16 +433,17 @@ rejected for v0.2 artifacts: use `mceg assess CONTRACT --context FILE --subject 
 
 ### Verify local file hashes
 
-Add `--root DIR` to verify the files for an explicitly selected v0.2 Assessment:
+Add `--root DIR` to verify the files for an explicitly selected Assessment.
 
 ```bash
 mceg check contract.yaml --assessment current-review --root /path/to/provider
 mceg explain contract.yaml --assessment current-review --root /path/to/provider
 ```
 
-`--root` requires `--assessment ID`. It checks only that Assessment's Subject's
-`selected_files` and the `artifacts` on its Evidence and transitive provenance
-dependencies. Other Subjects' manifests and unrelated Evidence are not checked.
+With `--assessment ID`, file verification covers the selected Subject's
+`selected_files` and the `artifacts` on the Assessment's Evidence and transitive
+provenance dependencies. [Evidence and Decision selectors](#explicit-artifact-locations)
+have their own scopes.
 This permits a current implementation and an archived implementation to coexist
 without comparing all historical hashes against the current checkout. Free-text
 `sources`, source-inspection declarations and installed providers are not verified.

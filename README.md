@@ -8,7 +8,8 @@ Rather than automatically guaranteeing the correctness of scientific models, MCE
 
 Human and LLM reviewers also use these records to resume investigations, compare
 sources and justify model changes. The [investigation design](https://github.com/HajimeKawahara/mceg/blob/main/docs/en/design_questions.md#investigations-by-human-and-llm-reviewers)
-describes this workflow and the proposed next improvements.
+walks through an oxygen coefficient choice with `mceg explain --investigation`
+and separates the current checks from open design questions.
 
 Two design commitments guide that workflow: an LLM without the previous
 conversation must be able to follow the evidence and resume an investigation;

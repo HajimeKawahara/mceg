@@ -25,7 +25,7 @@ serialization, preserving existing identities. Older readers reject documents
 using these fields. Frozen schema 0.1 is unchanged; prose and navigation never
 promote scientific support.
 
-### Reviewing older Assessment snapshots
+## Reviewing older Assessment snapshots
 
 Earlier readers, including package `0.2.0`, stored the IDs and revisions in
 `Claim.quantities` but omitted the referenced definitions unless a model
@@ -43,7 +43,7 @@ definitions were. Preserve the earlier records and issue a new
 [Use requirement](readiness.md) or [adoption selection](adoption.md) after
 review. If [tracking](tracking.md) pins the selection, review its hash too.
 
-### Experimental schema versions
+## Experimental schema versions
 
 Schema `"0.6"` lets an Equation supply a serialized SymPy expression. When
 present, it is authoritative and any supplied `latex` is ignored in canonical

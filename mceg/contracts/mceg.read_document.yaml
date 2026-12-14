@@ -6,7 +6,7 @@ model:
     Schema validation and other MCEG features are outside this pilot.'
   implementation:
     repository: https://github.com/HajimeKawahara/mceg
-    revision: 48912543002e02af51d4cc1b19c9e5260508916a
+    revision: 16c6da6572ba66af604068ae57c30f6109f32e60
     entry_points:
     - src/mceg/validator.py:read_document
 assumptions:
@@ -145,6 +145,36 @@ evidence:
     inspection: inspected
     note: Executed the selected cases and inspected their assertions and captured output. Selected source bytes
       match the frozen commit and did not change during execution.
+- id: regression_run_20261214
+  kind: numerical_test
+  result: passed
+  summary: All seven loader cases passed with the same parser source as in the November run.
+  sources:
+  - tests/test_validator.py::test_ambiguous_or_unsafe_yaml_is_rejected
+  - tests/test_v02.py::test_json_exponents_and_duplicate_keys_are_handled_consistently
+  - mceg/evidence/read_document_20261214/receipt.json
+  - mceg/evidence/read_document_20261214/pytest.txt
+  scope: Six rejected YAML inputs, one JSON exponent and duplicate-key case. Limited to the selected loader
+    tests. Parser security and schema completeness remain outside this review.
+  subject: source_20261214
+  context: environment_20261214
+  artifacts:
+  - source: mceg/evidence/read_document_20261214/receipt.json
+    sha256: 076d8280d3c83ff8d8200566633848c616691a8ad6acff97db6c059884efedd8
+  - source: mceg/evidence/read_document_20261214/pytest.txt
+    sha256: 2b097a827890edea87e568af0ca855016c4fd0a75fa0335018aaef97a93007d7
+  provenance:
+    role: primary
+    location: mceg/evidence/read_document_20261214/receipt.json
+    inspection: inspected
+    note: The command ran against the recorded commit. Selected files matched that revision before and
+      after the run.
+  reviews:
+  - scope: Selected regression run and its file pins.
+    method: Inspected the test output and compared selected file hashes against the implementation commit.
+    actor: ai
+    actor_name: Codex
+    human_verification: none
 limitations:
 - statement: Finite regression cases do not establish exhaustive input safety, resource limits,
     schema correctness or scientific truth.
@@ -188,6 +218,20 @@ subjects:
     src/mceg/validator.py: bec90f90ed14ed8dd2b42ce2a2b15d5e1f5aca6bac48769fac25ad67c8668b0a
     tests/test_v02.py: b16aea57536b242ad312ee007da6f0b9eba7aae3c9414a8082baa66ea5cdd7f7
     tests/test_validator.py: 6c02689784ee8ce7ebfe23ccb22f93f564f566b68fb6ce94e4a56485b46296bc
+- id: source_20261214
+  implementation:
+    repository: https://github.com/HajimeKawahara/mceg
+    revision: 16c6da6572ba66af604068ae57c30f6109f32e60
+    entry_points:
+    - src/mceg/validator.py:read_document
+  selected_files:
+    pyproject.toml: 01c5e105fbadadf40f612794cd19c5e4f7a64ddff95452f716fe373cc26e8244
+    src/mceg/schema_v02.py: 2a93adbe77a68e3e5b5e146f5188a66a42adad0687189f92a3fd199b2d44fb40
+    src/mceg/schema_v06.py: 1ed49264923e4bf478275f3970cdc1580ed0220f8f423b6f78fe621a7c3f9804
+    src/mceg/symbolic.py: c43c3c72367894bd19d17f134cac3aaaa631c15c5f61b2174425c39ae60cb6f4
+    src/mceg/validator.py: bec90f90ed14ed8dd2b42ce2a2b15d5e1f5aca6bac48769fac25ad67c8668b0a
+    tests/test_v02.py: b16aea57536b242ad312ee007da6f0b9eba7aae3c9414a8082baa66ea5cdd7f7
+    tests/test_validator.py: 6c02689784ee8ce7ebfe23ccb22f93f564f566b68fb6ce94e4a56485b46296bc
 contexts:
 - id: recorded_environment
   scope: Local regression execution recorded by the receipt, not a user calculation.
@@ -211,6 +255,16 @@ contexts:
     python: 3.12.2
     pytest: 8.3.3
     pydantic: 2.13.3
+    PyYAML: 6.0.2
+    sympy: 1.14.0
+    pytest_plugin_autoload: false
+- id: environment_20261214
+  scope: Local execution of the selected software regression tests.
+  settings:
+    python: 3.12.2
+    pytest: 8.3.3
+    pydantic: 2.13.3
+    pydantic-core: 2.46.3
     PyYAML: 6.0.2
     sympy: 1.14.0
     pytest_plugin_autoload: false
@@ -274,6 +328,24 @@ assessments:
   - All selected finite regression cases passed on the pinned source.
   - Earlier Subjects, evidence and assessments remain historical records; this review does not infer package-wide
     correctness or physical validity.
+- id: regression_review_20261214
+  kind: evidence_support
+  claim: document_loading_regressions
+  claim_revision: '1'
+  subject: source_20261214
+  context: environment_20261214
+  method:
+    id: existing_pytest_regressions
+    revision: '1'
+    description: Run and inspect the named finite regression tests; retain source hashes and captured
+      output.
+  status: supported
+  origin: reviewed
+  evidence:
+  - regression_run_20261214
+  reasons:
+  - All seven loader cases passed with the same parser source as in the November run.
+  - Duplicate keys and the tested invalid YAML inputs were rejected. The JSON exponent retained its value.
 follow_ups:
 - id: review_boundary
   target_kind: evidence
@@ -285,5 +357,7 @@ follow_ups:
   - mceg/models.yaml
   - src/mceg/validator.py
   - The selected test definitions and saved receipt.
+  - mceg/evidence/read_document_20261214/receipt.json
+  - mceg/evidence/read_document_20261214/pytest.txt
   completion: A maintainer records the boundary/link review and a FollowUpResolution with
     review evidence; only then clear the inventory review_pending flag.

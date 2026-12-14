@@ -24,50 +24,45 @@ files:
     note: Inspected selected document-loading and schema-dispatch paths; finite tests do not establish full
       parser or schema correctness.
   src/mceg/schema_v05.py:
-    sha256: 02ba2fbd6abfebe72eced1cde219e971d41f15148c58e78aa2d5eb7db7bf2fe3
+    sha256: c4e8d7b4efe8767c68cc5e8763f227e12a405488143d5bc6c821f1e6264c3bf7
     role: model
-    note: Selected mathematical model definitions, export or review-identity integration; the whole-file pin
-      is a change detector, not complete function coverage.
+    note: Checked exact Claim quantity revisions, model mappings, coordinates and definition snapshots.
   src/mceg/mathematical.py:
     sha256: 23339ee1e894452072882cb65ffb8c4838111092e7c074d4cb8faaa438d9a2f1
     role: model
     note: Selected mathematical model definitions, export or review-identity integration; the whole-file pin
       is a change detector, not complete function coverage.
   src/mceg/schema_v04.py:
-    sha256: e3a0557579d5b287d02f0934ddd3c6c5252c52d80bd17f9597e4d3b4b3992883
+    sha256: 34099bcd95bf178b27a90835f29424293dff24b204419e88ac8f3b2694b964f6
     role: support
-    note: Selected mathematical model definitions, export or review-identity integration; the whole-file pin
-      is a change detector, not complete function coverage.
+    note: Reviewed how Assessment snapshots follow direct Claim references, model definitions and coordinates
+      under both digest profiles.
   src/mceg/equation_checks.py:
     sha256: c7f4cc3b1a57963dc06e0dfe003909dd37b112ff8ce7fd40cfa597cba162ba55
     role: support
     note: Selected mathematical model definitions, export or review-identity integration; the whole-file pin
       is a change detector, not complete function coverage.
   src/mceg/graph.py:
-    sha256: d612db3158f2a557e335b0d1b0c6785fbbad81f4785ddc25f3aa248015b7fadf
+    sha256: 216088c94c59b683dc6cc585cb164a5e687452b02d59979dd3c50f0bf73fc237
     role: support
-    note: Selected mathematical model definitions, export or review-identity integration; the whole-file pin
-      is a change detector, not complete function coverage.
+    note: Compared Claim links with the snapshot traversal and checked graph targets and source pointers.
   src/mceg/documentation.py:
-    sha256: c2ee8bb2d28bf9ce0f589aad7ca2775f4eb0c26f16334f6fc75d0ef1403c1619
+    sha256: 836e345d073b37384db06a20338a28ae0ca725926d8d76fb0e50374c4e6ac3ba
     role: support
-    note: Selected mathematical model definitions, export or review-identity integration; the whole-file pin
-      is a change detector, not complete function coverage.
+    note: Reviewed quantity and model references and how Decision pages report the selected digest profile.
   src/mceg/check.py:
-    sha256: 92eb6abeedf422b003ae297bb1eabc109539e14aa7627450b17a7260a2e2be57
+    sha256: 16972a0da13297fca52edfc770cf56c9f6588a9385d0a93d65ef90a449e9b594
     role: support
-    note: Selected mathematical model definitions, export or review-identity integration; the whole-file pin
-      is a change detector, not complete function coverage.
+    note: Reviewed scoped file checks, Decision basis checks and the separation of definition changes from
+      stored support.
   src/mceg/explain.py:
-    sha256: b2d26cbaad86feee56ad96e615d06278c13dd4cd66bfc9abe53b39c307ed10a1
+    sha256: 1a8ea2b792f26c6372f14834a1944d932bbe3e0d27908bffc8f33ea91523810e
     role: support
-    note: Selected mathematical model definitions, export or review-identity integration; the whole-file pin
-      is a change detector, not complete function coverage.
+    note: Checked reporting of stale model definitions and the digest profile used in Decision investigations.
   src/mceg/readiness.py:
-    sha256: 41707017d11143e6170ef4ed73a2e18abd1dd6e7cdf2b535155a5ec119c9ce3c
+    sha256: 1dbb6c2bdfb19b802369e8880267024a166c03f62801885576dfd6542505f89a
     role: support
-    note: Selected mathematical model definitions, export or review-identity integration; the whole-file pin
-      is a change detector, not complete function coverage.
+    note: Reviewed how Use requirements compare Assessment snapshots independently of model and support checks.
   src/mceg/schema_v06.py:
     role: model
     note: Selected source-priority, expression codec and rendering behavior; whole-file pins do not imply complete

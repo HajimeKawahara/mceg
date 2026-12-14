@@ -26,7 +26,7 @@ These are design commitments, not three automatically verified guarantees.
 | Contract | What the recorded tests check | What they do not establish |
 | --- | --- | --- |
 | [Document loading](contracts/mceg.read_document.yaml) | Seven existing cases reject duplicate or unsafe inputs and retain a JSON exponent value. | Exhaustive parser security, input limits or all schema behavior. |
-| [Mathematical models](contracts/mceg.mathematical_model.yaml) | Explicit quantity references and mappings, incidence export, definition snapshots, and stale Assessment/Decision/Use dependencies. | Physical completeness, a unique solution, algebraic equivalence, or general MCEG correctness. |
+| [Mathematical models](contracts/mceg.mathematical_model.yaml) | Quantity references, incidence export, definition snapshots and stale Decision, Use and adoption pins, including quantities discussed outside the model. | Physical completeness, a unique solution, algebraic equivalence, or general MCEG correctness. |
 | [Symbolic equations](contracts/mceg.symbolic_equations.yaml) | SymPy source priority, supported round trips, tested input rejection, missing-backend errors, derived displays, legacy digests and review staleness. | Complete SymPy support, exhaustive parser security, algebraic/code equivalence or physical validity. |
 
 The mathematical self-model records software quantities: a validated record
@@ -38,17 +38,46 @@ software Claim; merely declaring this graph does not validate its implementation
 
 ## Inspect the records
 
-From the repository root, using the development environment described in the
-[main README](../README.md#install):
+From the repository root, use the development environment described in the
+[main README](../README.md#install). Set `PYTHONPATH` to inspect this checkout
+even when a release is also installed.
 
 ```bash
-python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_sympy_20261126 --root .
-python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_sympy_20261126 --root .
-python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review --root .
-python -m mceg explain mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review --investigation
+export PYTHONPATH=src
+python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_20261214 --root .
+python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_20261214 --root .
+python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_20261214 --root .
+python -m mceg audit mceg/evidence/mathematical_model_20261214/receipt.json --map /selected_files --map /artifacts --root .
+python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_20261214 --investigation
 python -m mceg model mceg/contracts/mceg.mathematical_model.yaml --model declared_model_identity --format mermaid
 python -m mceg coverage .
 ```
+
+## Verification on 2026-12-14
+
+The three runs used implementation `16c6da6`. Each Contract records a new
+Subject, Context, Evidence and Assessment. The mathematical model also has
+three new bindings to that Subject. Each receipt links the command and
+selected file hashes to the captured pytest output.
+
+| Receipt | Passed | Scope |
+| --- | ---: | --- |
+| [Document loading](evidence/read_document_20261214/receipt.json) | 7 | Rerun of the same loader cases with unchanged parser source |
+| [Mathematical models](evidence/mathematical_model_20261214/receipt.json) | 115 | Schema, lifecycle, export, analysis records, fingerprint profiles and detector adoption |
+| [Symbolic equations](evidence/symbolic_20261214/receipt.json) | 52 | Codec and source lifecycle, including stale review pins |
+
+In the detector regression a change to the error definition invalidates
+the Assessment snapshot while the model digest and symbolic connection
+still match. The [lifecycle test](../tests/test_mathematical_lifecycle.py)
+follows the Claim through `n_h@2` and `radius@2` to `time@1`. Changing
+`time@1` invalidates the Decision and Use pins. Editing `time@2` leaves
+the snapshot unchanged.
+
+The runs cover selected behavior in the 13 inventory files. The AI review
+of the results leaves all three maintainer boundary reviews open. See the
+`review_boundary` tasks and the receipts above when reviewing the links.
+
+## Earlier verification
 
 The original [document-loading receipt](evidence/read_document/receipt.json) and
 assessment are preserved. Adding schema 0.5 changed `validator.py`, so the same
@@ -74,6 +103,8 @@ definition takes priority over LaTeX, while absence of a symbolic definition
 preserves LaTeX behavior. A missing backend never selects the old display.
 The receipt uses the optional `symbolic` extra; installing that extra alone
 does not change any Equation's chosen source.
+
+## Scope and maintenance
 
 The finite software assessments use the existing
 `numerical_verification` / `numerical_test` record types; they make no physical

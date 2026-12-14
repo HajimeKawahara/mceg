@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Include quantities referenced directly by a Claim and their coordinate
+  definitions in Assessment snapshots. Older Decision, Use and adoption
+  pins need review if they omitted these definitions. Model digests and
+  recorded support stay unchanged.
 - Add exploration and publication stages to `mceg coverage`. Track
   model state, adopted outputs, the five mathematical sections and required
   connections. Add `mceg adoption --require-connections`.

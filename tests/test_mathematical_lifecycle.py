@@ -13,13 +13,14 @@ from mceg.decisions import decision_basis_checks
 from mceg.explain import explain_contract
 from mceg.graph import build_graph
 from mceg.readiness import check_readiness
-from mceg.schema_v04 import decision_basis_digest
+from mceg.schema_v04 import decision_basis_digest, decision_basis_records
 from mceg.schema_v05 import ContractV05, mathematical_model_digest
 from test_mathematical_schema import mathematical_data
 
 
-def write_model(tmp_path):
-    data = mathematical_data()
+def write_model(tmp_path, data=None):
+    if data is None:
+        data = mathematical_data()
     source = tmp_path / "src/provider.py"
     source.parent.mkdir()
     source.write_text(
@@ -103,6 +104,37 @@ def test_model_only_claim_is_checked_and_unknown_review_stays_unknown(tmp_path):
     report = check_contract(path, {}, "formulation_review", root=tmp_path)
     assert statuses(report, "checks")["mathematical_model_definitions"] == "UNKNOWN"
     assert statuses(report, "checks")["recorded_support"] == "UNKNOWN"
+
+
+def test_decision_and_use_track_transitive_claim_coordinates_by_revision(tmp_path):
+    data = mathematical_data()
+    # The model uses n_h@1. The Claim also discusses a diagnostic on a different grid.
+    time = {"id": "time", "revision": "1", "latex": "t", "description": "Epoch",
+            "unit": "s", "domain": "Since launch."}
+    radius = dict(data["quantities"][2], revision="2", coordinates=[{"id": "time", "revision": "1"}])
+    density = dict(data["quantities"][0], revision="2", coordinates=[{"id": "radius", "revision": "2"}])
+    other_time = dict(time, revision="2")
+    data["quantities"].extend([time, radius, density, other_time])
+    data["claims"][0]["quantities"] = [{"id": "n_h", "revision": "2"}, {"id": "n_h", "revision": "1"}]
+    path, use_path, data = write_model(tmp_path, data)
+    records = decision_basis_records(load_contract(path), "assessment", "formulation_review")
+    selected = [(r["id"], r["revision"]) for r in records if r["kind"] == "quantity"]
+    assert selected.count(("n_h", "1")) == 1
+    assert {("n_h", "2"), ("radius", "2"), ("time", "1")} <= set(selected)
+    assert ("time", "2") not in selected
+
+    other_time["unit"] = "d"
+    path.write_text(json.dumps(data))
+    assert check_readiness(use_path, root=tmp_path)["ready"]
+    time["domain"] = "Since the first observation."
+    path.write_text(json.dumps(data))
+    contract = load_contract(path)
+    assert decision_basis_checks(contract, contract.decisions[0])[0]["status"] == "FAIL"
+    readiness = check_readiness(use_path, root=tmp_path)
+    assert not readiness["ready"]
+    checks = statuses(readiness["requirements"][0], "checks")
+    assert checks["assessment_pin"] == "FAIL"
+    assert checks["mathematical_model_definitions"] == checks["recorded_support"] == "PASS"
 
 
 def test_assurance_graph_retains_model_quantity_instances_and_review_links(tmp_path):

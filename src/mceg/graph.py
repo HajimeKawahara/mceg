@@ -11,6 +11,7 @@ from ._sources import SourceCatalog, SourceEntry, digest, load_case
 from .catalog import Catalog, _normalized_distribution, load_record, package_catalog
 from .coverage import _local, _relative
 from .equations import equation_latex
+from .schema_v04 import CLAIM_DEFINITION_LINKS
 from .validator import read_document
 
 
@@ -163,15 +164,9 @@ class _Graph:
                     if record.get(target_kind) is not None:
                         link(start, target_kind, record[target_kind], "has_" + target_kind, field(target_kind))
                 if kind == "claim":
-                    for j, quantity in enumerate(record.get("quantities", [])):
-                        link(start, "quantity", quantity["id"], "discusses_quantity",
-                             field("quantities", j), quantity["revision"])
-                    for j, equation in enumerate(record.get("equations", [])):
-                        link(start, "equation", equation["id"], "refers_to_equation",
-                             field("equations", j), equation["revision"])
-                    for j, ref in enumerate(record.get("mathematical_models", [])):
-                        link(start, "mathematical_model", ref["id"], "refers_to_mathematical_model",
-                             field("mathematical_models", j), ref["revision"])
+                    for name, target_kind, relation in CLAIM_DEFINITION_LINKS:
+                        for j, ref in enumerate(record.get(name, [])):
+                            link(start, target_kind, ref["id"], relation, field(name, j), ref["revision"])
                 elif kind == "quantity":
                     for j, ref in enumerate(record["coordinates"]):
                         link(start, "quantity", ref["id"], "has_coordinate",

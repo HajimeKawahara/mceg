@@ -46,6 +46,18 @@ evidence:
   - src/mceg/schema_v06.py
   - src/mceg/symbolic.py
   scope: Software intent; presence of a definition does not establish scientific support.
+  provenance:
+    role: primary
+    location: docs/en/symbolic.md, source selection table and A bounded expression format
+    inspection: inspected
+    note: Equation.serialize_authoritative_definition omits LaTeX when SymPy is supplied.
+      to_sympy checks tree size and depth before decoding allowed constructors.
+  reviews:
+  - scope: Source priority and decoder limits.
+    method: Compared the documented rules with Equation and to_sympy.
+    actor: ai
+    actor_name: Codex
+    human_verification: none
 - id: regression_run
   kind: numerical_test
   result: passed

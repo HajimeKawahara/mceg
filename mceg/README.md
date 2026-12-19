@@ -48,10 +48,18 @@ python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regress
 python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_20261214 --root .
 python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_20261214 --root .
 python -m mceg audit mceg/evidence/mathematical_model_20261214/receipt.json --map /selected_files --map /artifacts --root .
-python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_20261214 --investigation
+python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_20261214 --investigation --root .
 python -m mceg model mceg/contracts/mceg.mathematical_model.yaml --model declared_model_identity --format mermaid
+python -m mceg adoption mceg/adoptions/mathematical_model.yaml --root .
+python -m mceg coverage . --stage exploration
 python -m mceg coverage .
 ```
+
+The [adoption](adoptions/mathematical_model.yaml) pins the graph model and its
+reviewed Assessment. Run it separately while [tracking](tracking.yaml) reports
+all three maintainer reviews as pending. Exploration returns `PENDING` (exit 0)
+and publication returns `FAIL` (exit 1). The graph describes software operations,
+so the adoption checks records and files without requesting SymPy identities.
 
 ## Verification on 2026-12-14
 

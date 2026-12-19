@@ -22,6 +22,7 @@ en/package_evidence
 :caption: Author and review
 
 en/initialization
+en/records
 en/provider_onboarding
 en/coverage
 en/checks

@@ -63,7 +63,7 @@ directly. Choose **Save as HTML** to keep an interactive offline copy.
 ## Inspect the records
 
 From the repository root, use the development environment described in the
-[main README](../README.md#install). Set `PYTHONPATH` to inspect this checkout
+[contributing guide](../CONTRIBUTING.md#run-the-checks). Set `PYTHONPATH` to inspect this checkout
 even when a release is also installed.
 
 ```bash

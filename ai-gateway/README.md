@@ -17,7 +17,7 @@ serves any MCEG Graph JSON: no model-specific startup script, Node.js, provider
 package or MCEG Core installation is needed for viewing.
 
 Download `mceg_ai_gateway-0.1.5-py3-none-any.whl` from the
-[MCEG 0.2.0 release](https://github.com/HajimeKawahara/mceg/releases/tag/v0.2.0).
+[MCEG 0.2.1 release](https://github.com/HajimeKawahara/mceg/releases/tag/v0.2.1).
 The ordinary MCEG Core wheel and the static `mceg-viewer.zip` are different
 distributions. The Gateway is distributed through GitHub Releases; it does not
 need to be published on PyPI.

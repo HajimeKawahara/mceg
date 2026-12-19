@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.1 - 2026-12-19
+
 - Include quantities referenced directly by a Claim and their coordinate
   definitions in Assessment snapshots. Older Decision, Use and adoption
   pins need review if they omitted these definitions. Model digests and
@@ -18,6 +20,10 @@
   and Decisions. Preserve explicit rejection reasons for unselected options.
 - Check file identities for adopted results and regeneration inputs separately
   with a product manifest. Reuse existing evidence maps and Contract artifacts.
+- Show MCEG's own model tree in the Viewer guide and track the three
+  software features awaiting maintainer review.
+- Shorten the README and move the record tables to the documentation.
+  Add a contributor guide and run CI on both `develop` and `main`.
 
 ## 0.2.0 - 2026-12-10
 

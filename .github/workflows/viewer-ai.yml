@@ -7,7 +7,7 @@ on:
       - 'ai-gateway/**'
       - '.github/workflows/viewer-ai.yml'
   push:
-    branches: [main]
+    branches: [main, develop]
     paths:
       - 'viewer/**'
       - 'ai-gateway/**'

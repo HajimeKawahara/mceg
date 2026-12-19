@@ -1,0 +1,25 @@
+format: mceg-tracking-v1
+milestone: Maintainer review of the 2026-12-14 software regressions
+adoption_roots: [mceg/adoptions]
+models:
+  mceg.read_document:
+    state: incomplete
+    reason: The loader boundary and contract links await maintainer review.
+    next_review: Compare the seven cases with read_document and its inventory entry.
+    sections: &software
+      physics: {not_applicable: The tests describe software behavior.}
+      observation: {not_applicable: No observation model.}
+      likelihood: {not_applicable: No likelihood.}
+      prior: {not_applicable: No fitted parameters.}
+      transform: {not_applicable: No sampling coordinates.}
+  mceg.mathematical_model:
+    state: incomplete
+    reason: The graph relations and bindings await maintainer review.
+    next_review: Check the incidence, definition closure and digest against the bound functions.
+    adoption: mceg/adoptions/mathematical_model.yaml
+    sections: *software
+  mceg.symbolic_equations:
+    state: incomplete
+    reason: The symbolic codec boundary and contract links await maintainer review.
+    next_review: Check the source priority rules and codec tests against the inventory.
+    sections: *software

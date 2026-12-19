@@ -8,6 +8,12 @@ import unicodedata
 
 # Only application-owned messages are translated. Unknown/free-form text is retained.
 JA = {
+    "Trial store": "試行記録の保存先",
+    "Cannot inspect the trial store. Check --trial-store.": "試行記録を読み取れません。--trial-store の指定を確認してください。",
+    "No trials found here. Use mceg trial begin before a run and mceg trial finish afterwards.": "ここには試行記録がありません。実行前に mceg trial begin、終了後に mceg trial finish で記録できます。",
+    "Open trials lack a finish record. Check the job before using mceg trial finish with its ticket.": "終了記録のない試行があります。ジョブの状態を確認し、終了していれば保存したチケットで mceg trial finish を実行してください。",
+    "Inspect trial records and capture errors with mceg trial list.": "試行記録や保存時のエラーは mceg trial list で確認できます。",
+    "Use mceg trial list with --since to review changes.": "mceg trial list に --since を指定して前回からの差分を確認できます。",
     "MCEG checks: recorded structure, source audits and scoped evidence reuse": "MCEG確認：記録の構造、出典の確認、条件を指定した証拠の再利用",
     "Structure": "構造",
     "Source audit": "出典の確認",
@@ -179,6 +185,7 @@ JA = {
 
 # Match complete application messages, preserving interpolated IDs, paths and values.
 TEMPLATES = {
+    "{opened} open, {closed} closed ({partial} partial), {invalid} invalid": "終了記録なし {opened}件、終了記録あり {closed}件（うち保存不完全 {partial}件）、不正な記録 {invalid}件",
     "Collected {count} contracts; selected {selected}": "{count}件の契約を検出、{selected}件を選択",
     "v{version} structure and local references are consistent": "v{version}の構造と内部の参照先は整合しています",
     "{count} recorded input/output hashes match": "記録された入出力ハッシュの{count}件が一致しています",

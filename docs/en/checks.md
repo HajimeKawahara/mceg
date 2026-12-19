@@ -19,6 +19,10 @@ No Python snippet, JAX installation, or provider import is needed. These checks
 read contracts and saved evidence; they do not execute numerical tests or modify
 provider files. A `PASS` describes the named check's scope.
 
+The [trial guidance](trials.md#discover-trials-during-routine-checks) shows
+unfinished records and a suggested command. Choose a store with
+`--trial-store PATH` or skip the lookup with `--no-trial-guidance`.
+
 ## Terminal display
 
 By default, terminal output marks each result with green `✓ PASS`, red `✗ FAIL`,

@@ -29,6 +29,7 @@ en/checks
 en/readiness
 en/adoption
 en/tracking
+en/trials
 en/research
 en/provenance
 en/evidence_audit

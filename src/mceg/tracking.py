@@ -9,13 +9,13 @@ from typing import Literal, get_args
 from pydantic import Field, model_validator
 import yaml
 
-from .adoption import Adoption, _check_selection
+from .adoption import TrialAdoption, _check_selection, load_selection
 from .coverage import Inventory, LocalPath, _local, _scan, check_coverage
 from .schema import Text
 from .schema_v02 import Digest, Record
 from .schema_v03 import Key
 from .schema_v05 import MathematicalModelRef
-from .validator import load_contract, read_document
+from .validator import load_contract
 
 
 SectionName = Literal["physics", "observation", "likelihood", "prior", "transform"]
@@ -119,21 +119,27 @@ def _section_report(record, model, connections, issue):
     return rows
 
 
-def _inspect(root, record, model_entry, row, issue):
+def _inspect(root, record, model_entry, row, issue, artifact_locations):
     path = _local(root, record.adoption)
     if not path.is_file():
         issue("missing_adoption", f"Missing adoption {record.adoption}")
         return
     if sha256(path.read_bytes()).hexdigest() != record.adoption_sha256:
         issue("changed_adoption", "The adoption differs from its reviewed SHA-256", stale=True)
-    selection = Adoption.model_validate(read_document(path))
+    selection = load_selection(path)
     if selection.model != record.model:
         issue("model_mismatch", "Selection does not reference the required model revision", stale=True)
     if selection.contract not in {c.path for c in model_entry.contracts}:
         issue("contract_mismatch", "Selection is outside the inventory model's contract links")
         return
     contract = load_contract(_local(root, selection.contract))
-    report = _check_selection(selection, contract, root, None, require_connections=True)
+    locations = artifact_locations if isinstance(selection, TrialAdoption) else None
+    report = _check_selection(selection, contract, root, locations, require_connections=True)
+    if "products" in report:
+        row["products"] = report["products"]
+        for product in row["products"]:
+            if product["source"] not in record.outputs:
+                issue("untracked_product", f"Missing adopted trial output {product['source']}", stale=True)
     row["model"] = report["model"]
     row["outputs"] = record.outputs
     row["adoption_status"] = report["status"]
@@ -163,7 +169,7 @@ def _inspect(root, record, model_entry, row, issue):
     row["sections"] = _section_report(record, target, report["connections"], issue)
 
 
-def check_tracking(root, inventory: Inventory, plan: Tracking, *, stage: str) -> dict:
+def check_tracking(root, inventory: Inventory, plan: Tracking, *, stage: str, artifact_locations=None) -> dict:
     """Combine registration and the independent tracking record without writing either."""
     if stage not in {"exploration", "publication"}:
         raise ValueError("Choose exploration or publication")
@@ -241,7 +247,7 @@ def check_tracking(root, inventory: Inventory, plan: Tracking, *, stage: str) ->
             issue("incomplete_selection", "Provide the model revision, adoption and reviewed hash")
             continue
         try:
-            _inspect(root, record, entry, row, issue)
+            _inspect(root, record, entry, row, issue, artifact_locations)
         except (ValueError, OSError, yaml.YAMLError) as exc:
             issue("invalid_adoption", str(exc), stale=True)
 
@@ -259,6 +265,9 @@ def display(report):
         print(f"  {row['id']}  {row['state']}  " + " ".join(parts))
         if "adoption_status" in row:
             print(f"    Symbolic connections {tested}/{len(row['connections'])} passed")
+        for product in row.get("products", []):
+            groups = "  ".join(f"{name}={data['status']}" for name, data in product["groups"].items())
+            print(f"    {product['path']}  {groups}")
         for key in ("reason", "next_review", "superseded_by"):
             if row.get(key):
                 print(f"    {key}  {row[key]}")

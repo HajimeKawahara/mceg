@@ -24,6 +24,7 @@ from .equation_checks import equation_checks
 from .decisions import decision_basis_checks, decision_records, select_decisions
 from .handling import assessment_handling, handling_check
 from .layout import check_layout
+from .trial_guidance import add_trial_guidance, add_trial_options, display_trial_guidance
 from ._display import (add_language_argument, check_message, detail, language_command,
                        translate, wrap)
 
@@ -418,6 +419,7 @@ def main(argv=None):
     output.add_argument("--json", action="store_true", help="Write the full check report as JSON to stdout")
     add_context_arguments(parser)
     add_language_argument(parser)
+    add_trial_options(parser)
     args = parser.parse_args(argv)
     try:
         if args.decision_revision is not None and args.decision is None:
@@ -471,10 +473,12 @@ def main(argv=None):
                                              *(["--artifact-locations", str(args.artifact_locations)] if args.artifact_locations is not None else []),
                                              "--digest-profile", args.digest_profile,
                                              *context_options(args)])}
+    add_trial_guidance(report, args, root=root, inputs=inputs)
     if args.json:
         print(json.dumps(report, indent=2, allow_nan=False))
     else:
         display(report, args.verbose, args.plain, args.lang)
         if not selected:
             print(translate("No contracts selected. Use a contract file or a directory containing YAML contracts.", args.lang))
+        display_trial_guidance(report, args.lang)
     return 1 if counts["FAIL"] else 5 if not selected else 0

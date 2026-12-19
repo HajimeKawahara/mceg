@@ -2,6 +2,8 @@
 
 **Model Contracts and Evidence Graphs (MCEG)** is a framework for making the claims, assumptions, applicability domains, and supporting evidence of computational scientific models explicit, traceable, and auditable by both humans and AI systems.
 
+[Presentation at Tohoku univ (Dec 17, 2926)](https://github.com/user-attachments/files/36577792/MCEG_20261217_tohoku_univ.pdf)
+
 By systematically representing what a scientific model claims, under which conditions those claims hold, and what evidence supports them, MCEG facilitates scientifically informed decisions throughout model development, validation, and use.
 
 Rather than automatically guaranteeing the correctness of scientific models, MCEG provides a transparent foundation for humans and AI systems to continuously examine their scientific validity, limitations, and supporting evidence.

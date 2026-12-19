@@ -11,6 +11,10 @@ mceg coverage /path/to/provider --json
 mceg coverage . --inventory mceg/models.yaml
 ```
 
+[Trial guidance](trials.md#discover-trials-during-routine-checks) is
+independent of registration and staged coverage. Use `--trial-store PATH`
+to inspect a shared store or `--no-trial-guidance` to skip the lookup.
+
 To start a contract and its pending inventory entry, use
 [`mceg init`](initialization.md). It leaves source files unclassified and model
 review pending until a human records the review.

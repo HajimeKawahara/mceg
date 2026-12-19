@@ -17,6 +17,7 @@ import yaml
 
 from .schema import Text
 from .schema_v02 import Digest, Record
+from .trial_guidance import add_trial_guidance, add_trial_options, display_trial_guidance
 from .validator import load_contract, read_document
 
 
@@ -256,6 +257,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="Also check mathematical model maintenance at this stage")
     parser.add_argument("--tracking", help="Tracking file under root (default: mceg/tracking.yaml)")
     parser.add_argument("--artifact-locations", type=Path, help="File locations for staged trial adoptions")
+    add_trial_options(parser)
     parser.add_argument("--json", action="store_true", help="Emit the full JSON report")
     args = parser.parse_args(argv)
     if args.tracking and not args.stage:
@@ -278,14 +280,11 @@ def main(argv: list[str] | None = None) -> int:
         label = "inventory or tracking record" if args.stage else "inventory"
         print(f"INVALID {label}: {exc}", file=sys.stderr)
         return 2
-    if args.stage:
-        if args.json:
-            print(json.dumps(report, indent=2))
-        else:
-            display(report)
-        return int(report["status"] == "FAIL")
+    add_trial_guidance(report, args, root=args.root)
     if args.json:
         print(json.dumps(report, indent=2))
+    elif args.stage:
+        display(report)
     else:
         summary = report["summary"]
         print(f"Coverage: {report['status'].upper()} (registration and review only)")
@@ -297,4 +296,6 @@ def main(argv: list[str] | None = None) -> int:
         for item in report["issues"]:
             location = ": ".join(filter(None, [item["model"], item["path"]]))
             print(f"  {item['kind']} {location}: {item['message']}")
-    return int(report["status"] != "complete")
+    if not args.json:
+        display_trial_guidance(report)
+    return int(report["status"] == "FAIL" if args.stage else report["status"] != "complete")

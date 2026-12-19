@@ -51,10 +51,10 @@ files:
     role: support
     note: Reviewed quantity and model references and how Decision pages report the selected digest profile.
   src/mceg/check.py:
-    sha256: 16972a0da13297fca52edfc770cf56c9f6588a9385d0a93d65ef90a449e9b594
+    sha256: 18042eebf381e2209e14912d84eb2c56bfc59885f7fc32a387320edcf6f2fa94
     role: support
-    note: Reviewed scoped file checks, Decision basis checks and the separation of definition changes from
-      stored support.
+    note: Reviewed scoped file checks, Decision basis checks and the separation of trial guidance from
+      check counts and stored support.
   src/mceg/explain.py:
     sha256: 1a8ea2b792f26c6372f14834a1944d932bbe3e0d27908bffc8f33ea91523810e
     role: support

@@ -14,11 +14,24 @@ from .validator import read_document
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="mceg trial", description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
-    start = sub.add_parser("begin", help="Snapshot the inputs and print an ID.digest ticket")
-    start.add_argument("plan", type=Path)
+    start = sub.add_parser("begin", help="Snapshot the inputs and print an ID.digest ticket",
+                           formatter_class=argparse.RawDescriptionHelpFormatter)
+    start.add_argument("plan", type=Path, help="YAML or JSON plan for the next calculation")
+    start.epilog = (
+        "Example plan.yaml with paths relative to --work\n"
+        "  study: example.sort\n"
+        "  scope: Sort synthetic rows.\n"
+        "  command: LC_ALL=C sort raw > rows\n"
+        "  settings: {locale: C}\n"
+        "  inputs: [raw]\n"
+        "  expected_outputs: [rows]\n\n"
+        "Save the printed ticket. Run the job separately, then see mceg trial finish --help."
+    )
     end = sub.add_parser("finish", help="Capture outputs and close a trial once")
-    end.add_argument("ticket")
-    end.add_argument("result", type=Path)
+    end.add_argument("ticket", help="Full ID.digest ticket returned by mceg trial begin")
+    end.add_argument("result", type=Path,
+                     help="YAML or JSON with execution (completed, failed or interrupted) and summary")
+    end.epilog = 'Example result.json  {"execution": "completed", "summary": "Sorted two rows."}'
     listing = sub.add_parser("list", help="Show trial events without reading the stored objects")
     listing.add_argument("--study")
     listing.add_argument("--since", help="Inclusive UTC timestamp ending in Z")
@@ -29,7 +42,8 @@ def main(argv=None):
     bundle.add_argument("--product", required=True)
     bundle.add_argument("--adopt", metavar="KEY=OUTPUT", action="append", required=True)
     for command in (start, end, listing, check, bundle):
-        command.add_argument("--store", type=Path, required=True, help="Persistent trial directory")
+        command.add_argument("--store", type=Path, required=True,
+                             help="Trial directory, usually results/trial-store")
     for command in (start, end):
         command.add_argument("--work", type=Path, required=True, help="Provider work directory")
     for command in (check, bundle):

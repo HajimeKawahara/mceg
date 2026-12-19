@@ -21,7 +21,7 @@ settings: {locale: C}
 inputs: [raw]
 expected_outputs: [rows]
 YAML
-ticket=$(mceg trial begin plan.yaml --work work --store store) || exit 1
+ticket=$(mceg trial begin plan.yaml --work work --store results/trial-store) || exit 1
 id=${ticket%%.*}
 ```
 
@@ -45,9 +45,9 @@ cat > result.json <<'JSON'
   "metrics": {"rows": {"value": 2, "unit": "1"}}
 }
 JSON
-mceg trial finish "$ticket" result.json --work work --store store
-mceg trial list --study example.sort --store store --json
-mceg trial verify "$id" --store store --json
+mceg trial finish "$ticket" result.json --work work --store results/trial-store
+mceg trial list --study example.sort --store results/trial-store --json
+mceg trial verify "$id" --store results/trial-store --json
 ```
 
 Only `execution` and `summary` are required in the result. Execution is
@@ -57,10 +57,32 @@ may have failed a scientific criterion. From Python, pass dictionaries to
 `mceg.trial.begin(plan, work=..., store=...)` and
 `mceg.trial.finish(ticket, result, work=..., store=...)`.
 
+## Discover trials during routine checks
+
+`mceg check` and `mceg coverage` (including `--stage`) look for trial
+metadata under the provider's `results/trial-store`. For `check`, an explicit
+`--root` takes precedence. Otherwise a conventional `mceg/` or `contracts/`
+directory identifies its provider. For other inputs the starting directory
+or the file's parent is used. To inspect a shared store elsewhere, pass
+`--trial-store PATH` relative to the working directory or as an absolute path.
+
+The human output suggests a command. For agents, `--json` adds a
+`trial_guidance` array with one entry per store. Read its `state`, `message`
+and optional `command`. A `recorded` entry counts open, closed and invalid
+records, including how many closed trials have partial output capture.
+It includes up to three open trial IDs. Use the suggested list command
+for details. Confirm the job's outcome before recording a finish.
+
+An `empty` entry means no local trial records were found there. Experiments
+may have run elsewhere. An `unavailable` entry signals a store access problem.
+Hints read metadata only, create no files and leave check counts, coverage
+and exit status unchanged. Use `--no-trial-guidance` to skip the lookup
+and omit the extra field. Use `trial verify` for file integrity.
+
 ## Inspect changes from another session
 
 ```bash
-mceg trial list --store store --study example.sort --since 2026-12-19T00:00:00Z --json
+mceg trial list --store results/trial-store --study example.sort --since 2026-12-19T00:00:00Z --json
 ```
 
 The inclusive UTC filter applies to start and finish events separately.
@@ -105,7 +127,7 @@ Export a product into a fresh directory. Repeat `--adopt` to include several
 outputs. The names `input_1`, `input_2` and so on identify regeneration inputs.
 
 ```bash
-mceg trial export "$id" --store store --root review --product sorted --adopt table=rows --json
+mceg trial export "$id" --store results/trial-store --root review --product sorted --adopt table=rows --json
 mceg audit review/mceg/products/sorted.json --root review --artifact-locations review/locations.json
 ```
 

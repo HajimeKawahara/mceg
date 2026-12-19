@@ -205,12 +205,13 @@ def finish(ticket, result, *, work, store):
     return end
 
 
-def list_trials(*, store, study=None, since=None):
-    """List metadata only. A finish may fall in the window even for an older start."""
+def _iter_trials(store, invalid):
+    """Read one record pair at a time, without opening any archived objects."""
     store = directory(store)
-    cutoff = _utc(since) if since else None
-    events, opened, invalid = [], [], []
-    for folder in sorted(_local(store, "trials").glob("*")):
+    trials = _local(store, "trials")
+    if not trials.exists():
+        return
+    for folder in sorted(trials.iterdir()):
         try:
             if not folder.is_symlink() and folder.is_dir() and not any(folder.iterdir()):
                 continue  # A writer has created the directory but has not committed its start.
@@ -218,6 +219,14 @@ def list_trials(*, store, study=None, since=None):
         except (OSError, ValueError, yaml.YAMLError) as exc:
             invalid.append(dict(trial_id=folder.name, error=str(exc)))
             continue
+        yield start, end, terminal
+
+
+def list_trials(*, store, study=None, since=None):
+    """List metadata only. A finish may fall in the window even for an older start."""
+    cutoff = _utc(since) if since else None
+    events, opened, invalid = [], [], []
+    for start, end, terminal in _iter_trials(store, invalid):
         if study and study != start.study:
             continue
         info = start.model_dump(include={"study", "trial_id", "scope", "settings", "parent", "started_at",

@@ -144,6 +144,11 @@ def audit_product(path, *, root, only=None, artifact_locations=None):
     """Verify adopted and regeneration dependencies independently, without execution."""
     product = ProductManifest.model_validate(read_document(path))
     locations = load_artifact_locations(artifact_locations) if artifact_locations else None
+    return _audit_product(path, product, root, locations, only)
+
+
+def _audit_product(path, product, root, locations, only=None):
+    """Audit a validated manifest, including one read against a reviewed digest."""
     report = _report(path, root, locations)
     root = Path(report["root"])
     groups = {"adopted": {"requires": product.adopted},

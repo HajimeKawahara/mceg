@@ -20,6 +20,9 @@ files pass the adoption check. The accuracy question stays open.
 
 ## Select a reviewed model
 
+For preserved trial inputs and outputs, see the [version 2 selection](trials.md#select-results-for-review).
+It adds a pinned product list to the fields below.
+
 The `mceg-adoption-v1` format is a standalone YAML or JSON selection. It
 uses the existing Contract readers. Put the selection under version control
 alongside the analysis. The provider chooses the scope and the completeness

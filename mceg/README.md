@@ -68,11 +68,11 @@ even when a release is also installed.
 
 ```bash
 export PYTHONPATH=src
-python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_20261214 --root .
-python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_20261214 --root .
-python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_20261214 --root .
-python -m mceg audit mceg/evidence/mathematical_model_20261214/receipt.json --map /selected_files --map /artifacts --root .
-python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_20261214 --investigation --root .
+python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_20261219 --root .
+python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_20261219 --root .
+python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_20261219 --root .
+python -m mceg audit mceg/evidence/mathematical_model_20261219/receipt.json --map /selected_files --map /artifacts --root .
+python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_20261219 --investigation --root .
 python -m mceg model mceg/contracts/mceg.mathematical_model.yaml --model declared_model_identity --format mermaid
 python -m mceg adoption mceg/adoptions/mathematical_model.yaml --root .
 python -m mceg coverage . --stage exploration
@@ -85,18 +85,19 @@ all three maintainer reviews as pending. Exploration returns `PENDING` (exit 0)
 and publication returns `FAIL` (exit 1). The graph describes software operations,
 so the adoption checks records and files without requesting SymPy identities.
 
-## Verification on 2026-12-14
+## Verification on 2026-12-19
 
-The three runs used implementation `16c6da6`. Each Contract records a new
+The three runs used `8870550` for Core 0.2.1. Only `pyproject.toml` changed
+among the selected files since the December 14 runs. Each Contract records a new
 Subject, Context, Evidence and Assessment. The mathematical model also has
 three new bindings to that Subject. Each receipt links the command and
 selected file hashes to the captured pytest output.
 
 | Receipt | Passed | Scope |
 | --- | ---: | --- |
-| [Document loading](evidence/read_document_20261214/receipt.json) | 7 | Rerun of the same loader cases with unchanged parser source |
-| [Mathematical models](evidence/mathematical_model_20261214/receipt.json) | 115 | Schema, lifecycle, export, analysis records, fingerprint profiles and detector adoption |
-| [Symbolic equations](evidence/symbolic_20261214/receipt.json) | 52 | Codec and source lifecycle, including stale review pins |
+| [Document loading](evidence/read_document_20261219/receipt.json) | 7 | Rerun of the same loader cases with unchanged parser source |
+| [Mathematical models](evidence/mathematical_model_20261219/receipt.json) | 115 | Schema, lifecycle, export, analysis records, fingerprint profiles and detector adoption |
+| [Symbolic equations](evidence/symbolic_20261219/receipt.json) | 52 | Codec and source lifecycle, including stale review pins |
 
 In the detector regression a change to the error definition invalidates
 the Assessment snapshot while the model digest and symbolic connection
@@ -110,6 +111,13 @@ of the results leaves all three maintainer boundary reviews open. See the
 `review_boundary` tasks and the receipts above when reviewing the links.
 
 ## Earlier verification
+
+The December 14 runs against `16c6da6` retain their
+[loader](evidence/read_document_20261214/receipt.json),
+[model](evidence/mathematical_model_20261214/receipt.json) and
+[symbolic](evidence/symbolic_20261214/receipt.json) receipts.
+The [previous adoption](https://github.com/HajimeKawahara/mceg/blob/b214a520735e13ff6ed24dfd8bfb28324c693bc0/mceg/adoptions/mathematical_model.yaml)
+selects the model assessment from those runs.
 
 The original [document-loading receipt](evidence/read_document/receipt.json) and
 assessment are preserved. Adding schema 0.5 changed `validator.py`, so the same

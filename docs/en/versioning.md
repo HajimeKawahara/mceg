@@ -1,6 +1,6 @@
 # Versions and compatibility
 
-The current package release is `0.2.0`, with explicit readers for schemas
+The current package release is `0.2.1`, with explicit readers for schemas
 `"0.1"` and `"0.2"`. It also reads experimental `"0.3"`
 [equation definitions and bindings](equations.md) and `"0.4"`
 [Decision records](decisions.md), plus `"0.5"`
@@ -9,7 +9,7 @@ The current package release is `0.2.0`, with explicit readers for schemas
 semantics; older readers reject unsupported versions explicitly.
 Package versions and contract schema versions are separate.
 
-The development reader accepts [review attribution](research.md#record-who-made-a-judgment)
+Version `0.2.1` accepts [review attribution](research.md#record-who-made-a-judgment)
 on Evidence (0.2–0.6) and Decisions (0.4–0.6), plus `rejection_reason` on
 unselected Decision options. Empty review lists and absent rejection reasons
 are omitted from serialized records. Existing fingerprints stay unchanged.
@@ -29,7 +29,7 @@ promote scientific support.
 
 Earlier readers, including package `0.2.0`, stored the IDs and revisions in
 `Claim.quantities` but omitted the referenced definitions unless a model
-already included them. The development reader follows those references and
+already included them. Version `0.2.1` follows those references and
 their coordinates recursively. Both digest profiles use the same set of
 records. Snapshots that already included every referenced definition keep
 their hashes. Model digests and Evidence-only pins are unchanged.
@@ -83,7 +83,7 @@ installable package version.
 
 Before the first PyPI release, development snapshots used the unpublished
 `0.2.0rc1` and `0.2.0rc2` package labels. Their features are included in `0.1.1`.
-Users with one of those snapshots installed can upgrade to `mceg==0.2.0`,
+Users with one of those snapshots installed can upgrade to `mceg==0.2.1`,
 which package installers consider newer than both development candidates.
 
 The second development candidate added optional `follow_up_resolutions` to the

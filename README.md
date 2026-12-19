@@ -481,10 +481,10 @@ See the [changelog](https://github.com/HajimeKawahara/mceg/blob/main/CHANGELOG.m
 
 ## Development
 
-MCEG's own [minimal self-description](mceg/README.md) records three design
-principles and selected document-loading, mathematical-graph and symbolic-source
-features under `mceg/`. These are
-optional development records; package execution does not depend on them.
+MCEG's [self-description](mceg/README.md) records three design principles.
+[Open its model tree in the Viewer](mceg/README.md#open-the-model-tree) to see
+how document loading, model graphs and equation display share contract data.
+MCEG runs independently of these records.
 
 ```bash
 python -m pip install -e '.[test,symbolic]'

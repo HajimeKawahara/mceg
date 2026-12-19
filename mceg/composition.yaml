@@ -1,0 +1,44 @@
+id: mceg_model_tree
+revision: '1'
+description: MCEG from contract file to model graph
+scope: Three software features on a valid contract. The graph illustrates shared records and carries no new assessment.
+quantities:
+  path: {quantity: {id: path, revision: '1'}, role: input}
+  document: {quantity: {id: document, revision: '1'}, role: derived}
+  catalog: {quantity: {id: catalog, revision: '1'}, role: derived}
+  model_id: {quantity: {id: model_id, revision: '1'}, role: input}
+  revision: {quantity: {id: revision, revision: '1'}, role: input}
+  graph: {quantity: {id: graph, revision: '1'}, role: derived}
+  closure: {quantity: {id: closure, revision: '1'}, role: derived}
+  digest: {quantity: {id: digest, revision: '1'}, role: derived}
+  display: {quantity: {id: display, revision: '1'}, role: derived}
+components:
+  read_document:
+    model:
+      id: document_loading
+      revision: '1'
+      sha256: 2572dd7335e8f504cdd5b9c75f206f83b7de86387f9b212282237f45841dd72d
+    quantities: {path: path, document: document}
+  mathematical_model:
+    model:
+      id: declared_model_identity
+      revision: '1'
+      sha256: cda8de5ff1923843271183ea36d2a4ab738d746570f3adc1f9f7fc108f5dc8c6
+    quantities:
+      catalog: catalog
+      model_id: model_id
+      revision: revision
+      graph: graph
+      closure: closure
+      digest: digest
+  symbolic_equations:
+    model:
+      id: equation_display
+      revision: '1'
+      sha256: 32084e4c992a232b3f42ca4904ccffac671dca272115453c19c17240b6a6d7a0
+    quantities: {catalog: catalog, display: display}
+relations:
+  - id: validate
+    equation: {id: validate, revision: '1'}
+    role: Validate the parsed document to obtain the shared catalog.
+    quantities: {document: document, catalog: catalog}

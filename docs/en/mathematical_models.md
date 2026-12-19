@@ -127,6 +127,38 @@ the selected mathematical model while retaining existing evidence inspection.
 Without the map, the flat model remains fully usable. Display state never enters
 the composition or model digest.
 
+## Inspect MCEG's own model tree
+
+MCEG's [composition](../../mceg/composition.yaml) connects three software
+features in one model. From the repository root, build the model and include
+its component origins in the graph export.
+
+```{literalinclude} ../../mceg/README.md
+:language: bash
+:start-at: export PYTHONPATH=src
+:end-at: --build-map build-map.json >
+```
+
+In [MCEG Viewer](https://github.com/HajimeKawahara/mceg/blob/main/viewer/README.md),
+choose **Open graph JSON** and select `build/mceg/mceg-model-tree.json`.
+The Viewer opens `mceg_model_tree@1` automatically. Start with **read_document**
+and follow the two shared quantities.
+
+![MCEG Viewer showing read_document connected to validation through the parsed document, and mathematical_model and symbolic_equations sharing the validated catalog.](mceg-model-tree.png)
+
+1. **document** is the parsed YAML or JSON mapping. Select **validate** under
+   **Added relations** to see how the declared schema turns it into **catalog**.
+2. **mathematical_model** uses that catalog, a model ID and a revision to
+   describe the incidence graph, the referenced definitions and their digest.
+3. **symbolic_equations** uses the same catalog to display equations. A supplied
+   SymPy expression determines the display. Otherwise the authored LaTeX is used.
+
+**Full quantity–relation graph** shows all nine quantities and six relations.
+Each line connects a relation to a quantity it uses. The tree preserves the
+regression Assessments for `declared_model_identity@1`. The loader and display
+tests remain in their own contracts in the [model catalog](../_generated/catalog.rst).
+The combined workflow has no Assessment.
+
 ## Inspect a model
 
 ```bash

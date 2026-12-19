@@ -36,6 +36,30 @@ connected. Equation Bindings point to `model_graph`, `mathematical_model_records
 and `mathematical_model_digest`. Finite regression results support the separate
 software Claim; merely declaring this graph does not validate its implementation.
 
+## Open the model tree
+
+The [composition](composition.yaml) connects the three features through the
+parsed document and the validated catalog. It reuses `declared_model_identity@1`
+with its reviewed digest. The loader and display components describe interfaces
+in the same contract. Their regression evidence stays in the separate contracts
+listed above.
+
+From the repository root, export the tree with the checkout's CLI.
+
+```bash
+export PYTHONPATH=src
+python -m mceg build mceg/contracts/mceg.mathematical_model.yaml \
+  --composition mceg/composition.yaml \
+  --output build/mceg/contract.yaml --build-map build/mceg/build-map.json
+python -m mceg graph contract.yaml --root build/mceg --provider mceg \
+  --build-map build-map.json > build/mceg/mceg-model-tree.json
+```
+
+In [MCEG Viewer](../viewer/README.md), choose **Open graph JSON** and open
+`build/mceg/mceg-model-tree.json`. The build map lets the Viewer open the
+[model tree](../docs/en/mathematical_models.md#inspect-mcegs-own-model-tree)
+directly. Choose **Save as HTML** to keep an interactive offline copy.
+
 ## Inspect the records
 
 From the repository root, use the development environment described in the

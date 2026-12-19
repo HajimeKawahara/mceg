@@ -22,7 +22,10 @@ publisher. No PyPI API token or GitHub secret is needed. See PyPI's
 
 ## Publish a release
 
-1. Update the package version, changelog and current-version documentation.
+1. Branch from `develop`. Update the package version, changelog and
+   current-version documentation. Rerun the
+   [self-checks](https://github.com/HajimeKawahara/mceg/blob/main/mceg/README.md)
+   that pin `pyproject.toml` and record the new results.
 2. Install `.[test,docs,symbolic]`, `build` and `twine` in a virtual environment. Run
    `python -m pytest -q` and `./update_doc.sh -W --keep-going` with Graphviz
    installed. For the viewer, run `npm ci`, `npm test` and `npm run build` in
@@ -31,7 +34,10 @@ publisher. No PyPI API token or GitHub secret is needed. See PyPI's
    installing `./ai-gateway[test]`.
 3. Run `python -m build` and `python -m twine check --strict dist/*`. Verify the
    wheel in a clean environment outside the checkout.
-4. Commit and push the release changes, then push the new `v<version>` tag.
+4. Merge the preparation PR into `develop`, then open a release PR from
+   `develop` to `main`. After CI passes, merge with a merge commit. Wait for
+   CI on `main` and push a new `v<version>` tag on that tested merge commit.
+   Fast-forward `develop` to the merge commit if it has no new work.
 5. The `Publish to PyPI` workflow checks the tag, runs Core tests and builds the
    distributions. It builds the static Viewer and independent Gateway, creates
    the GitHub release and attaches both packages, `mceg-viewer.zip` and

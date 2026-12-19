@@ -11,5 +11,6 @@ contracts:
       - examples/mathematical_models/isothermal.yaml
       - examples/symbolic/atmosphere.yaml
       - examples/decisions/*.yaml
+      - mceg/contracts/*.yaml
 cases:
   - ../examples/html/case.yaml

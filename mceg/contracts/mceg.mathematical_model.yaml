@@ -2,8 +2,8 @@ schema_version: '0.5'
 model:
   id: mceg.mathematical_model
   name: Declared mathematical model graphs and identity
-  description: Scoped software self-description for quantity connections, incidence graphs and review snapshots;
-    MCEG can run without these records.
+  description: MCEG parses a document and validates its records. The same catalog supplies the
+    equations for display and the definitions used to build a model graph and its digest.
   implementation:
     repository: https://github.com/HajimeKawahara/mceg
     revision: 16c6da6572ba66af604068ae57c30f6109f32e60
@@ -150,6 +150,26 @@ evidence:
   reviews:
   - scope: Selected regression run and its file pins.
     method: Inspected the test output and compared selected file hashes against the implementation commit.
+    actor: ai
+    actor_name: Codex
+    human_verification: none
+- id: document_and_display
+  kind: implementation
+  summary: Contract validation connects the parsed document to model selection and equation display.
+  sources:
+  - src/mceg/validator.py
+  - src/mceg/equations.py
+  - mceg/contracts/mceg.read_document.yaml#implementation
+  - mceg/contracts/mceg.symbolic_equations.yaml#design
+  scope: Successful loading and rendering only. The separate feature assessments retain their original scopes.
+  provenance:
+    role: primary
+    location: read_document and load_contract in validator.py, equation_latex in equations.py
+    inspection: inspected
+    note: Checked schema dispatch and the choice between a supplied SymPy expression and authored LaTeX.
+  reviews:
+  - scope: Document parsing, schema validation and equation display.
+    method: Inspected the function definitions and their inputs.
     actor: ai
     actor_name: Codex
     human_verification: none
@@ -353,6 +373,24 @@ quantities:
   description: Hexadecimal SHA-256 of the canonical JSON definition snapshot.
   unit: '1'
   domain: Finite validated software records and their serialized representations.
+- id: path
+  revision: '1'
+  latex: p
+  description: Local contract path.
+  unit: '1'
+  domain: Readable UTF-8 YAML or JSON files.
+- id: document
+  revision: '1'
+  latex: X
+  description: Parsed document before schema validation.
+  unit: '1'
+  domain: Mappings accepted by the document loader.
+- id: display
+  revision: '1'
+  latex: L
+  description: LaTeX for each equation in the contract.
+  unit: '1'
+  domain: Sequences of display strings in declaration order.
 equations:
 - id: incidence
   revision: '1'
@@ -424,6 +462,33 @@ equations:
       unit: '1'
   evidence:
   - formulation
+- id: parse
+  revision: '1'
+  latex: X=\operatorname{read}(p)
+  description: Read a local YAML or JSON document with duplicate-key checks.
+  scope: Successful reads of contract mappings.
+  symbols:
+    path: {latex: p, description: Local contract path., unit: '1'}
+    document: {latex: X, description: Parsed document., unit: '1'}
+  evidence: [document_and_display]
+- id: validate
+  revision: '1'
+  latex: D=\operatorname{validate}(X)
+  description: Validate the parsed document against its declared schema.
+  scope: Contracts with mathematical models in schema 0.5 or 0.6.
+  symbols:
+    document: {latex: X, description: Parsed document., unit: '1'}
+    catalog: {latex: D, description: Validated contract records., unit: '1'}
+  evidence: [document_and_display]
+- id: render
+  revision: '1'
+  latex: L=\left(\operatorname{LaTeX}(e)\right)_{e\in\operatorname{Equations}(D)}
+  description: Derive LaTeX from SymPy when supplied and use authored LaTeX otherwise.
+  scope: Successful rendering of each declared equation. SymPy definitions require the optional backend.
+  symbols:
+    catalog: {latex: D, description: Validated contract records., unit: '1'}
+    display: {latex: L, description: Equation displays in declaration order., unit: '1'}
+  evidence: [document_and_display]
 mathematical_models:
 - id: declared_model_identity
   revision: '1'
@@ -490,6 +555,30 @@ mathematical_models:
     quantities:
       closure: closure
       digest: digest
+- id: document_loading
+  revision: '1'
+  description: Document loading
+  scope: Parsing ends before schema validation.
+  quantities:
+    path: {quantity: {id: path, revision: '1'}, role: input}
+    document: {quantity: {id: document, revision: '1'}, role: derived}
+  relations:
+  - id: parse
+    equation: {id: parse, revision: '1'}
+    role: Parse the selected contract file.
+    quantities: {path: path, document: document}
+- id: equation_display
+  revision: '1'
+  description: Equation display
+  scope: Display uses the authoritative source of each equation.
+  quantities:
+    catalog: {quantity: {id: catalog, revision: '1'}, role: input}
+    display: {quantity: {id: display, revision: '1'}, role: derived}
+  relations:
+  - id: render
+    equation: {id: render, revision: '1'}
+    role: Render each equation from its selected source.
+    quantities: {catalog: catalog, display: display}
 bindings:
 - id: incidence_export
   equation:

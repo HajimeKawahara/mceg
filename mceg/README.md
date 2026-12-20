@@ -69,10 +69,10 @@ even when a release is also installed.
 ```bash
 export PYTHONPATH=src
 python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_20261219 --root .
-python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_trial_dependencies_20261220 --root .
-python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_trial_guidance_20261219 --root .
-python -m mceg audit mceg/evidence/mathematical_model_trial_dependencies_20261220.json --map /selected_files --root .
-python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_trial_dependencies_20261220 --investigation --root .
+python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_trial_decision_integration_20261220 --root .
+python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_decision_support_20261220 --root .
+python -m mceg audit mceg/evidence/mathematical_model_trial_decision_integration_20261220.json --map /selected_files --root .
+python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_trial_decision_integration_20261220 --investigation --root .
 python -m mceg model mceg/contracts/mceg.mathematical_model.yaml --model declared_model_identity --format mermaid
 python -m mceg adoption mceg/adoptions/mathematical_model.yaml --root .
 python -m mceg coverage . --stage exploration
@@ -84,6 +84,25 @@ reviewed Assessment. Run it separately while [tracking](tracking.yaml) reports
 all three maintainer reviews as pending. Exploration returns `PENDING` (exit 0)
 and publication returns `FAIL` (exit 1). The graph describes software operations,
 so the adoption checks records and files without requesting SymPy identities.
+
+## Combined trial and Decision checks on 2026-12-20
+
+After integrating the trial reader and Decision reporting at `7d07032`,
+all 115 [mathematical regression cases](evidence/mathematical_model_trial_decision_integration_20261220.json)
+passed. The symbolic and loader selections were unchanged. The
+[previous adoption](https://github.com/HajimeKawahara/mceg/blob/f309a5ad3ef4b52ee33a6de8b1d7d3f47c3c6c47/mceg/adoptions/mathematical_model.yaml)
+retains the trial reader review before integration.
+
+## Decision support reporting on 2026-12-20
+
+`check.py` and `decisions.py` changed in two selected file sets.
+At `7ec47ac` the scoped commands passed all 115
+[mathematical model cases](evidence/mathematical_model_decision_support_20261220.json)
+and 52 [symbolic cases](evidence/symbolic_decision_support_20261220.json).
+The [support summary tests](../tests/test_decision_support.py) cover the
+new output separately. The loader selection was unchanged. See the
+[previous adoption](https://github.com/HajimeKawahara/mceg/blob/832c939696aa06c2070d97dbd6db9496c21eebf0/mceg/adoptions/mathematical_model.yaml)
+for the earlier source.
 
 ## Trial dependencies on 2026-12-20
 

@@ -13,6 +13,25 @@ def select_decisions(contract, decision_id=None, revision=None):
             and (revision is None or d.revision == revision)]
 
 
+def _assessment_support(contract, pins):
+    """Count only support records whose snapshots match this Decision revision."""
+    assessments = {a.id: a for a in contract.assessments}
+    counts = {"supported": 0, "unknown": 0, "contradicted": 0}
+    matched, stale, membership = [], [], []
+    for pin in pins:
+        if pin["kind"] != "assessment":
+            continue
+        assessment = assessments[pin["id"]]
+        if pin["status"] != "PASS":
+            stale.append(assessment.id)
+        elif assessment.kind != "evidence_support":
+            membership.append(assessment.id)
+        else:
+            counts[assessment.status] += 1
+            matched.append({"id": assessment.id, "status": assessment.status, "origin": assessment.origin})
+    return {"counts": counts, "matched": matched, "stale": stale, "membership": membership}
+
+
 def decision_basis_checks(contract, decision, *, digest_profile=DEFAULT_PROFILE):
     """Compare stored record fingerprints, preserving the historical choice."""
     validate_profile(digest_profile)
@@ -33,6 +52,7 @@ def decision_basis_checks(contract, decision, *, digest_profile=DEFAULT_PROFILE)
                          *(f"{p['kind']} {p['id']}: recorded basis changed; review this choice without overwriting its history."
                            for p in changed)],
              "decision": {"id": decision.id, "revision": decision.revision},
+             "assessment_support": _assessment_support(contract, pins),
              "digest_profile": digest_profile, "pins": pins}]
 
 

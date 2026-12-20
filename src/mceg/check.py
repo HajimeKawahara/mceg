@@ -306,6 +306,7 @@ def display(report, verbose, plain=False, lang="en"):
               f"{context.get('backend', '?')}/{context.get('dtype', '?')}, "
               f"epsilon={context.get('epsilon_crit', '?')}")
         write(t("  Context describes the requested target; the installed numerical environment is not inspected."))
+    show_support = False
     for contract in [*report.get("layout", []), *report["contracts"]]:
         path = Path(contract["path"])
         try:
@@ -335,6 +336,18 @@ def display(report, verbose, plain=False, lang="en"):
             else:
                 label = name if lang == "ja" else check["name"]
                 print(f"  {check['status']:<7} {label:<22} {message}")
+            if support := check.get("assessment_support"):
+                show_support = True
+                values = "  ".join(f"{key}={n}" for key, n in support["counts"].items())
+                write("          Recorded assessment support  " +
+                      (values if support["matched"] else "no matching support assessments"),
+                      indent="          ")
+                for assessment in support["matched"]:
+                    if verbose or assessment["status"] != "supported":
+                        write(f"            {assessment['status']}  {assessment['id']}", indent="            ")
+                for kind in ("stale", "membership"):
+                    if support[kind]:
+                        write(f"            {kind}  {', '.join(support[kind])}", indent="            ")
             if verbose or check["status"] == "FAIL":
                 for item in check["details"]:
                     write("          " + detail(item, lang), indent="          ")
@@ -355,6 +368,8 @@ def display(report, verbose, plain=False, lang="en"):
                       "(recorded choice; implementation and scientific support are separate)")
     counts = report["summary"]
     print()
+    if show_support:
+        write("Check totals (assessment support is listed separately)")
     if terminal:
         write("-" * min(width, 72), "2")
         print(", ".join(paint(f"{counts[status]} {t(label)}", "1;" + colors[status] if counts[status] else "2")

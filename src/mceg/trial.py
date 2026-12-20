@@ -60,9 +60,18 @@ class _Description(Record):
     external_inputs: dict[str, Digest] = Field(default_factory=dict)
     revision: Text | None = None
     parent: Parent | None = None
+    parents: list[Parent] | None = Field(default=None, min_length=1)
+
+    @property
+    def lineage(self):
+        return self.parents or ([self.parent] if self.parent else [])
 
     @model_validator(mode="after")
     def distinct_paths(self):
+        if self.parent and self.parents:
+            raise ValueError("Specify either parent or parents")
+        if len({p.trial_id for p in self.lineage}) != len(self.lineage):
+            raise ValueError("Specify distinct parent trial IDs")
         paths = [*self.inputs, *self.expected_outputs]
         if len(paths) != len(set(paths)):
             raise ValueError("Use distinct input and output paths")
@@ -77,10 +86,18 @@ class Plan(_Description):
 
 
 class Start(_Description):
-    format: Literal["mceg-trial-start-v1"]
+    format: Literal["mceg-trial-start-v1", "mceg-trial-start-v2"]
     trial_id: TrialID
     started_at: Timestamp
     inputs: dict[FileName, Digest] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def parent_format(self):
+        if (self.format == "mceg-trial-start-v2") != bool(self.parents):
+            raise ValueError("A parents list requires trial start v2, single parent uses v1")
+        if any(p.trial_id == self.trial_id for p in self.lineage):
+            raise ValueError("A trial cannot be its own parent")
+        return self
 
 
 class Metric(Record):
@@ -128,21 +145,26 @@ def validate_pair(start, start_sha256, end):
         raise ValueError("Inconsistent input check")
 
 
+def _check_parent(store, parent):
+    _, _, prior, data = _records(store, parent.trial_id)
+    if not prior or sha256(data).hexdigest() != parent.finish_sha256:
+        raise ValueError("Expected a closed parent trial with the recorded finish digest")
+
+
 def begin(plan, *, work, store):
     """Capture all inputs or return no ticket. The caller owns execution."""
     plan = Plan.model_validate(plan)
     work, store = directory(work), directory(store, create=True)
-    if plan.parent:
-        _, _, prior, data = _records(store, plan.parent.trial_id)
-        if not prior or sha256(data).hexdigest() != plan.parent.finish_sha256:
-            raise ValueError("Expected a closed parent trial with the recorded finish digest")
+    for parent in plan.lineage:
+        _check_parent(store, parent)
     for name in plan.expected_outputs:
         if _local(work, name).exists():
             raise ValueError(f"Output already exists: {name}")
     inputs = {name: capture(work, name, store) for name in plan.inputs}
     trial_id = uuid4().hex
     start = Start(**plan.model_dump(exclude={"inputs"}), inputs=inputs, trial_id=trial_id,
-                  format="mceg-trial-start-v1", started_at=_now())
+                  format="mceg-trial-start-v2" if plan.parents else "mceg-trial-start-v1",
+                  started_at=_now())
     data = encode(start.model_dump(exclude_none=True))
     if not publish(store, f"trials/{trial_id}/start.json", data):
         raise ValueError("Trial already exists")
@@ -229,7 +251,7 @@ def list_trials(*, store, study=None, since=None):
     for start, end, terminal in _iter_trials(store, invalid):
         if study and study != start.study:
             continue
-        info = start.model_dump(include={"study", "trial_id", "scope", "settings", "parent", "started_at",
+        info = start.model_dump(include={"study", "trial_id", "scope", "settings", "parent", "parents", "started_at",
                                          "revision", "command", "expected_outputs"},
                                 exclude_none=True)
         if not end:
@@ -260,9 +282,17 @@ def verify(trial_id, *, store, artifact_locations=None):
         path = locations.paths.get((uri, pin)) if locations else None
         files.append(dict(check_file(store, uri, pin, stored_path=path), group="external_inputs"))
     states = [row["status"] for row in files]
+    parent_issues = {}
+    for parent in start.lineage:
+        try:
+            _check_parent(store, parent)
+        except (OSError, ValueError, yaml.YAMLError) as exc:
+            parent_issues[parent.trial_id] = str(exc)
+            states.append("FAIL")
     if not end:
         states.append("UNKNOWN")
     elif end.capture == "partial":
         states.append("FAIL")
     return dict(trial_id=trial_id, state="closed" if end else "open", status=_status(states),
-                finish=end.model_dump(exclude_none=True) if end else None, files=files)
+                finish=end.model_dump(exclude_none=True) if end else None, files=files,
+                parent_issues=parent_issues)

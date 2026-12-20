@@ -2,8 +2,8 @@
 
 Use one trial for a calculation or batch that can be interpreted independently.
 A trial records declared files, what the provider says happened, and optional
-metrics. The provider runs the job. MCEG never executes the command, discovers
-implicit dependencies, or updates scientific support.
+metrics. The provider runs the job. MCEG can suggest local Python inputs.
+It never executes the command or updates scientific support.
 
 ## Record an attempt
 
@@ -56,6 +56,36 @@ finite metrics with units describe the outcome. A completed calculation
 may have failed a scientific criterion. From Python, pass dictionaries to
 `mceg.trial.begin(plan, work=..., store=...)` and
 `mceg.trial.finish(ticket, result, work=..., store=...)`.
+
+## Check local Python imports before recording
+
+Include the Python entry points in the plan, even when a shell script
+launches them. Inspect a plan that declares `scripts/run.py` as an input
+and imports a package under `src`.
+
+```bash
+mceg trial imports plan.yaml --work work --source-root src --json
+mceg trial begin plan.yaml --work work --store results/trial-store --check-imports --source-root src
+```
+
+`imports` parses the declared `.py` files and follows local absolute and
+relative imports, including package `__init__.py` files. It searches
+`--work` and each optional `--source-root` below it. For a Python file
+run directly, add its script directory if it imports siblings by name.
+The scan reads source without importing modules or running the command.
+It leaves the plan and store unchanged.
+
+Review `missing` and `imported_by` in the JSON. The proposed `inputs` list
+keeps all declared files and appends the candidates. Both `imports` and
+`begin --check-imports` return 1 for omissions. A checked `begin` then
+creates no trial. Supplying `--source-root` to `begin` also enables this
+check. Ordinary `begin` still records only the declared files.
+
+The scan includes conditional imports and can find several local files
+for the same name. Check the list against the actual execution environment.
+Some dynamic import calls produce warnings. Generated files, runtime path
+changes, installed packages, shell commands and data access require manual
+review.
 
 ## Discover trials during routine checks
 

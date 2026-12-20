@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+import sys
 
 import yaml
 
@@ -17,6 +18,15 @@ def main(argv=None):
     start = sub.add_parser("begin", help="Snapshot the inputs and print an ID.digest ticket",
                            formatter_class=argparse.RawDescriptionHelpFormatter)
     start.add_argument("plan", type=Path, help="YAML or JSON plan for the next calculation")
+    start.add_argument("--check-imports", action="store_true",
+                       help="Check for omitted local Python inputs before starting")
+    imports = sub.add_parser("imports", help="Find local Python imports missing from a plan")
+    imports.add_argument("plan", type=Path)
+    imports.add_argument("--work", type=Path, required=True)
+    imports.add_argument("--json", action="store_true")
+    for command in (imports, start):
+        command.add_argument("--source-root", action="append", default=[], metavar="DIR",
+                             help="Additional Python import directory under --work (repeatable)")
     start.epilog = (
         "Example plan.yaml with paths relative to --work\n"
         "  study: example.sort\n"
@@ -52,8 +62,25 @@ def main(argv=None):
         command.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
-        if args.action == "begin":
-            print(begin(read_document(args.plan), work=args.work, store=args.store))
+        if args.action in ("begin", "imports"):
+            plan = read_document(args.plan)
+            if args.action == "imports" or args.check_imports or args.source_root:
+                from .trial_imports import inspect_imports
+
+                report = inspect_imports(plan, work=args.work, source_roots=args.source_root)
+                missing = report["missing"]
+                lines = [f"Scanned {len(report['scanned'])} Python files, {len(missing)} missing inputs"]
+                lines.extend(f"  MISSING  {path}  from {', '.join(report['imported_by'][path])}"
+                             for path in missing)
+                lines.extend(f"  WARNING  {message}" for message in report["warnings"])
+                if args.action == "imports":
+                    print(json.dumps(report, indent=2) if args.json else "\n".join(lines))
+                    return int(bool(missing))
+                if missing or report["warnings"]:
+                    print("\n".join(lines), file=sys.stderr)
+                if missing:
+                    return 1
+            print(begin(plan, work=args.work, store=args.store))
             return 0
         if args.action == "finish":
             closed = finish(args.ticket, read_document(args.result), work=args.work, store=args.store)

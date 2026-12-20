@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import replace
 import json
 from pathlib import Path
 from typing import Literal
@@ -21,6 +22,7 @@ from .schema_v02 import Digest, Record
 from .schema_v03 import Key
 from .schema_v04 import decision_basis_digest
 from .schema_v05 import MathematicalModelRef
+from .trial_product import ProductPin, check_product
 from .validator import load_contract, read_document
 
 
@@ -47,12 +49,30 @@ class Adoption(Record):
         return self
 
 
+class TrialAdoption(Adoption):
+    format: Literal["mceg-adoption-v2"]
+    products: list[ProductPin] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def distinct_products(self):
+        if len({p.path for p in self.products}) != len(self.products):
+            raise ValueError("Duplicate product path")
+        return self
+
+
+def load_selection(path):
+    data = read_document(path)
+    if isinstance(data, dict) and data.get("format") == "mceg-adoption-v2":
+        return TrialAdoption.model_validate(data)
+    return Adoption.model_validate(data)
+
+
 def check_adoption(path, *, root, artifact_locations=None, require_connections=False):
     """Detect drift independently of the historical scientific judgment."""
     root = Path(root).resolve()
     if not root.is_dir():
         raise ValueError(f"Invalid file root: {root}")
-    selection = Adoption.model_validate(read_document(path))
+    selection = load_selection(path)
     source = _local(root, selection.contract)
     if not source.is_file():
         raise ValueError(f"Missing local contract: {selection.contract}")
@@ -81,15 +101,35 @@ def _check_selection(selection, contract, root, artifact_locations, require_conn
     checks.extend(equation_checks(contract, review, root))
     audit, traces = source_audit(contract, review.evidence)
     locations = load_artifact_locations(artifact_locations) if artifact_locations else None
+    product_locations = locations
+    if isinstance(selection, TrialAdoption) and locations:
+        # Regeneration may use a snapshot. The selected implementation must be live.
+        live = next(s.selected_files for s in contract.subjects if s.id == review.subject)
+        locations = replace(locations, paths={k: v for k, v in locations.paths.items()
+                                              if live.get(k[0]) != k[1]})
     files, integrity = integrity_checks(contract, review, [t["evidence"] for t in traces],
                                         root, locations=locations)
     checks.extend(files)
+    products = []
+    if isinstance(selection, TrialAdoption):
+        for product in selection.products:
+            try:
+                checked = check_product(product, root, integrity, product_locations)
+            except (OSError, ValueError, RuntimeError, yaml.YAMLError) as exc:
+                checks.append(result("trial_product", "FAIL", product.path, [str(exc)]))
+                continue
+            products.append(checked)
+            for group, data in checked["groups"].items():
+                details = [f"{row['source']} {row['message']}" for row in checked["files"]
+                           if row["id"] in data["requires"] and row["status"] != "PASS"]
+                checks.append(result(f"product_{group}", data["status"], product.path, details))
     connections = [check_connection(contract, model, c) for c in selection.connections]
     if require_connections and not connections:
         checks.append(result("required_connections", "FAIL", "At least one symbolic check is required"))
     states = {c["status"] for c in [*checks, *connections]}
     status = "FAIL" if "FAIL" in states else "UNKNOWN" if "UNKNOWN" in states else "PASS"
-    return {"format": "mceg_adoption_report_v1", "adoption": selection.id,
+    extra = {"products": products} if isinstance(selection, TrialAdoption) else {}
+    return {"format": "mceg_adoption_report_v1", "adoption": selection.id, **extra,
             "scope": selection.scope, "contract": selection.contract, "model": target.model_dump(),
             "assessment": pin.id, "subject": review.subject, "context": review.context,
             "digest_profile": DEFAULT_PROFILE, "recorded_support": review.status,

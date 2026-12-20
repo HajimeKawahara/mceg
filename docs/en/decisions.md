@@ -98,6 +98,30 @@ Decision basis, plus an explicitly named Decision Subject. Basis fingerprints
 compare record content; file checks compare stored bytes. Neither executes
 provider code. See [scoped file verification](checks.md#explicit-artifact-locations).
 
+## Read support alongside the checks
+
+For each Decision revision, `mceg check` shows the recorded support of
+the `evidence_support` Assessments pinned directly in its basis. For example,
+a matching basis can still leave a scientific question open.
+
+```text
+PASS    decision_basis    Decision example@1: 2/2 basis snapshots match
+        Recorded assessment support  supported=1  unknown=1  contradicted=0
+          unknown  physical_interpretation
+```
+
+The check totals and exit status retain their existing meaning. Each
+`decision_basis` check in the JSON has an `assessment_support` object.
+`counts` groups the matching support records by status. `matched` lists
+their IDs, statuses and origins. `stale` lists changed Assessment pins
+whose historical status cannot be inferred. `membership` lists matching
+range or sample classifications. Neither list contributes to the counts.
+Evidence references carry no support status. When `matched` is empty,
+there is no matching support Assessment to summarize.
+
+Use `mceg explain --decision ID` to inspect the cited records. A Decision
+selects an option and receives no aggregate scientific verdict.
+
 [Graph JSON](graph.md) exports Decisions, their options, basis pins and explicit
 supersession. Generated [Sphinx documentation](html.md) separates the chosen
 option, reasons, cited Assessment outcomes, remaining limitations and review

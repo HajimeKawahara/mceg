@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Record trial inputs and outputs, inspect progress and export selected
+  products with `mceg trial`. Version 2 adoptions and staged coverage check
+  the trial records, selected Evidence and regeneration inputs together.
+  Both `check` and `coverage` suggest next steps for recording and inspecting
+  trials, including machine-readable guidance in JSON reports.
+
 ## 0.2.1 - 2026-12-19
 
 - Include quantities referenced directly by a Claim and their coordinate

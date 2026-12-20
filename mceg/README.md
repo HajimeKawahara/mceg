@@ -69,10 +69,10 @@ even when a release is also installed.
 ```bash
 export PYTHONPATH=src
 python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_20261219 --root .
-python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_20261219 --root .
-python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_20261219 --root .
-python -m mceg audit mceg/evidence/mathematical_model_20261219/receipt.json --map /selected_files --map /artifacts --root .
-python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_20261219 --investigation --root .
+python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_trial_decision_integration_20261220 --root .
+python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_decision_support_20261220 --root .
+python -m mceg audit mceg/evidence/mathematical_model_trial_decision_integration_20261220.json --map /selected_files --root .
+python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_trial_decision_integration_20261220 --investigation --root .
 python -m mceg model mceg/contracts/mceg.mathematical_model.yaml --model declared_model_identity --format mermaid
 python -m mceg adoption mceg/adoptions/mathematical_model.yaml --root .
 python -m mceg coverage . --stage exploration
@@ -85,7 +85,49 @@ all three maintainer reviews as pending. Exploration returns `PENDING` (exit 0)
 and publication returns `FAIL` (exit 1). The graph describes software operations,
 so the adoption checks records and files without requesting SymPy identities.
 
-## Verification on 2026-12-19
+## Combined trial and Decision checks on 2026-12-20
+
+After integrating the trial reader and Decision reporting at `7d07032`,
+all 115 [mathematical regression cases](evidence/mathematical_model_trial_decision_integration_20261220.json)
+passed. The symbolic and loader selections were unchanged. The
+[previous adoption](https://github.com/HajimeKawahara/mceg/blob/f309a5ad3ef4b52ee33a6de8b1d7d3f47c3c6c47/mceg/adoptions/mathematical_model.yaml)
+retains the trial reader review before integration.
+
+## Decision support reporting on 2026-12-20
+
+`check.py` and `decisions.py` changed in two selected file sets.
+At `7ec47ac` the scoped commands passed all 115
+[mathematical model cases](evidence/mathematical_model_decision_support_20261220.json)
+and 52 [symbolic cases](evidence/symbolic_decision_support_20261220.json).
+The [support summary tests](../tests/test_decision_support.py) cover the
+new output separately. The loader selection was unchanged. See the
+[previous adoption](https://github.com/HajimeKawahara/mceg/blob/832c939696aa06c2070d97dbd6db9496c21eebf0/mceg/adoptions/mathematical_model.yaml)
+for the earlier source.
+
+## Trial dependencies on 2026-12-20
+
+Adding parent lists changed `src/mceg/trial.py` in the mathematical model
+selection. At `1a615a3` all 115 [selected regression cases](evidence/mathematical_model_trial_dependencies_20261220.json)
+passed. The loader and symbolic selections were unchanged. The
+[lineage tests](../tests/test_trial_graph.py) cover the new behavior
+separately. The [previous adoption](https://github.com/HajimeKawahara/mceg/blob/832c939696aa06c2070d97dbd6db9496c21eebf0/mceg/adoptions/mathematical_model.yaml)
+remains available for the earlier source.
+
+## Trial recording regressions on 2026-12-19
+
+Changes to CLI dispatch, coverage and adoption affect two selected file sets.
+At `7b3fac6` the same scoped commands passed all 115
+[mathematical model cases](evidence/mathematical_model_trial_guidance_20261219.json)
+and 52 [symbolic cases](evidence/symbolic_trial_guidance_20261219.json).
+Each receipt includes the captured test output. The recorder checked the
+selected inputs at both ends of each run. The loader selection was unchanged.
+The [prior selection](https://github.com/HajimeKawahara/mceg/blob/10f9ef14563cec6c9497685170bde249cadb90bd/mceg/adoptions/mathematical_model.yaml)
+still identifies the earlier model assessment. The [intermediate PR checks](https://github.com/HajimeKawahara/mceg/tree/8fdee1d50d10640de312a31dd32e22598f1e8b94/mceg)
+cover the implementation before trial guidance was added. The separate
+trial lifecycle, guidance and version 2 adoption tests are outside these
+two scoped assessments.
+
+## Release verification on 2026-12-19
 
 The three runs used `8870550` for Core 0.2.1. Only `pyproject.toml` changed
 among the selected files since the December 14 runs. Each Contract records a new

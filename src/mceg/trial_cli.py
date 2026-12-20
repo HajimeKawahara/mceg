@@ -32,6 +32,13 @@ def main(argv=None):
     end.add_argument("result", type=Path,
                      help="YAML or JSON with execution (completed, failed or interrupted) and summary")
     end.epilog = 'Example result.json  {"execution": "completed", "summary": "Sorted two rows."}'
+    restore_cmd = sub.add_parser("restore", help="Copy verified local files into a new work directory")
+    restore_cmd.add_argument("trial_id")
+    restore_cmd.add_argument("--store", type=Path, required=True, help="Directory containing objects/")
+    restore_cmd.add_argument("--root", type=Path, required=True, help="New destination with an existing parent")
+    restore_cmd.add_argument("--records", type=Path, help="Directory containing trials/ (default: the store)")
+    restore_cmd.add_argument("--outputs", action="store_true", help="Restore outputs instead of inputs")
+    restore_cmd.add_argument("--json", action="store_true")
     listing = sub.add_parser("list", help="Show trial events without reading the stored objects")
     listing.add_argument("--study")
     listing.add_argument("--since", help="Inclusive UTC timestamp ending in Z")
@@ -62,6 +69,17 @@ def main(argv=None):
             for issues in (closed.input_issues, closed.capture_errors):
                 lines.extend(f"  {name}  {error}" for name, error in issues.items())
             failed = bool(closed.input_issues or closed.capture_errors)
+        elif args.action == "restore":
+            from .trial_restore import restore
+
+            report = restore(args.trial_id, store=args.store, root=args.root,
+                             outputs=args.outputs, records=args.records)
+            lines = [f"Restored {report['group']} to {report['root']} (files={len(report['files'])})",
+                     f"Execution={report['execution'] or 'open'}  inputs={report['input_check'] or 'pending'}",
+                     f"Recorded command (not run): {report['command']}"]
+            lines.extend(f"  External input required separately: {uri}  {pin}"
+                         for uri, pin in report["external_inputs"].items())
+            failed = False
         elif args.action == "list":
             report = list_trials(store=args.store, study=args.study, since=args.since)
             lines = [f"{row['at']}  {row['trial_id']}  {row['study']}  {row['event']}  "

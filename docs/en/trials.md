@@ -94,6 +94,45 @@ The list reads metadata only. A follow-up plan can identify an earlier
 closed trial in this store with `parent: {trial_id: ..., finish_sha256: ...}`
 from the finish event.
 
+## Trace several upstream trials
+
+When a calculation combines several results, put their closed trial IDs
+and finish digests in the plan. Copy each pair from `trial list --json`.
+
+```yaml
+parents:
+  - trial_id: "00000000000000000000000000000001"
+    finish_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  - trial_id: "00000000000000000000000000000002"
+    finish_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+```
+
+`begin` checks every finish pin before capturing inputs. The nonempty
+`parents` list uses `mceg-trial-start-v2`. Plans with no parent or the
+original `parent` field keep the v1 format. Use distinct IDs and one form
+per plan. A parent records research lineage and can include a failed attempt.
+Continue to declare every actual input separately.
+
+```bash
+mceg trial graph --store results/trial-store --study example.sort --json
+```
+
+The graph reads metadata only. By default it shows only declared links
+from each pinned parent to its child.
+Explicit ancestors of a selected study remain visible across studies.
+Missing, open or changed parents appear in `invalid` and cause exit 1.
+`trial verify` checks archived bytes and the direct parent pins. To verify
+the parents' own artifacts, run it separately on each parent ID.
+
+Add `--match-files` to explore possible file reuse. The JSON field
+`match_files` shows whether this search ran. The `files` list includes
+exact relative path and SHA-256 matches for trials in the same study
+that finished before the consumer started. Tied times are excluded.
+Multiple producers can match. Edges with `declared: false` are candidates
+only. File matches never create or change parent pins.
+
+## Inspect the stored records
+
 Each `trials/<id>/start.json` records `inputs` and expected outputs.
 Each `finish.json` pins the exact start bytes and records `outputs`,
 `capture` and `input_check`. A matching retry returns the first finish.
@@ -120,6 +159,32 @@ working files. Repeated content shares a stored object. Keep independent
 backups and reviewed digests. Anyone with write access can still modify
 the store. An interrupted writer may leave unreferenced objects or temporary
 files. There is no automatic deletion.
+
+## Restore a working copy
+
+Copy the local inputs to a **new** directory under an existing parent.
+Use a second directory for the recorded outputs when comparing a rerun.
+
+```bash
+mceg trial restore "$id" --store results/trial-store --root replay --json
+mceg trial restore "$id" --store results/trial-store --root reference --outputs
+```
+
+Restore validates the record pair when a finish exists, checks each selected
+object and its copy against the recorded SHA-256 and preserves relative paths.
+Copies are independent of the store. A failed copy removes the newly created
+directory. Keep the destination outside the store. An open or partial trial
+can supply inputs. Output restoration requires complete capture.
+
+Inspect the recorded command and environment before running anything.
+Restore never executes the command, downloads data or reconstructs permissions.
+It lists external input URIs and their pins separately. The JSON report
+includes the recorded execution and input check so that a failed experiment
+can also be investigated.
+
+For a review export, pass `--records review/mceg` together with
+`--store review/results/trial-store`. An export includes only selected
+outputs, so `--outputs` needs all output objects to be present.
 
 ## Select results for review
 

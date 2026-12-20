@@ -96,6 +96,15 @@ new output separately. The loader selection was unchanged. See the
 [previous adoption](https://github.com/HajimeKawahara/mceg/blob/832c939696aa06c2070d97dbd6db9496c21eebf0/mceg/adoptions/mathematical_model.yaml)
 for the earlier source.
 
+## Trial dependencies on 2026-12-20
+
+Adding parent lists changed `src/mceg/trial.py` in the mathematical model
+selection. At `1a615a3` all 115 [selected regression cases](evidence/mathematical_model_trial_dependencies_20261220.json)
+passed. The loader and symbolic selections were unchanged. The
+[lineage tests](../tests/test_trial_graph.py) cover the new behavior
+separately. The [previous adoption](https://github.com/HajimeKawahara/mceg/blob/832c939696aa06c2070d97dbd6db9496c21eebf0/mceg/adoptions/mathematical_model.yaml)
+remains available for the earlier source.
+
 ## Trial recording regressions on 2026-12-19
 
 Changes to CLI dispatch, coverage and adoption affect two selected file sets.

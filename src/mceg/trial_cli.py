@@ -32,23 +32,34 @@ def main(argv=None):
     end.add_argument("result", type=Path,
                      help="YAML or JSON with execution (completed, failed or interrupted) and summary")
     end.epilog = 'Example result.json  {"execution": "completed", "summary": "Sorted two rows."}'
+    restore_cmd = sub.add_parser("restore", help="Copy verified local files into a new work directory")
+    restore_cmd.add_argument("trial_id")
+    restore_cmd.add_argument("--store", type=Path, required=True, help="Directory containing objects/")
+    restore_cmd.add_argument("--root", type=Path, required=True, help="New destination with an existing parent")
+    restore_cmd.add_argument("--records", type=Path, help="Directory containing trials/ (default: the store)")
+    restore_cmd.add_argument("--outputs", action="store_true", help="Restore outputs instead of inputs")
+    restore_cmd.add_argument("--json", action="store_true")
     listing = sub.add_parser("list", help="Show trial events without reading the stored objects")
     listing.add_argument("--study")
     listing.add_argument("--since", help="Inclusive UTC timestamp ending in Z")
+    graph = sub.add_parser("graph", help="Show declared trial parents")
+    graph.add_argument("--study", help="Keep this study and its upstream trials")
+    graph.add_argument("--match-files", action="store_true",
+                       help="Include possible file reuse within each study")
     check = sub.add_parser("verify", help="Check archived bytes, including optional external inputs")
     check.add_argument("--artifact-locations", type=Path, help="External input map relative to the store")
     bundle = sub.add_parser("export", help="Prepare a review directory for one product")
     bundle.add_argument("--root", type=Path, required=True)
     bundle.add_argument("--product", required=True)
     bundle.add_argument("--adopt", metavar="KEY=OUTPUT", action="append", required=True)
-    for command in (start, end, listing, check, bundle):
+    for command in (start, end, listing, graph, check, bundle):
         command.add_argument("--store", type=Path, required=True,
                              help="Trial directory, usually results/trial-store")
     for command in (start, end):
         command.add_argument("--work", type=Path, required=True, help="Provider work directory")
     for command in (check, bundle):
         command.add_argument("trial_id")
-    for command in (end, listing, check, bundle):
+    for command in (end, listing, graph, check, bundle):
         command.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
@@ -62,6 +73,17 @@ def main(argv=None):
             for issues in (closed.input_issues, closed.capture_errors):
                 lines.extend(f"  {name}  {error}" for name, error in issues.items())
             failed = bool(closed.input_issues or closed.capture_errors)
+        elif args.action == "restore":
+            from .trial_restore import restore
+
+            report = restore(args.trial_id, store=args.store, root=args.root,
+                             outputs=args.outputs, records=args.records)
+            lines = [f"Restored {report['group']} to {report['root']} (files={len(report['files'])})",
+                     f"Execution={report['execution'] or 'open'}  inputs={report['input_check'] or 'pending'}",
+                     f"Recorded command (not run): {report['command']}"]
+            lines.extend(f"  External input required separately: {uri}  {pin}"
+                         for uri, pin in report["external_inputs"].items())
+            failed = False
         elif args.action == "list":
             report = list_trials(store=args.store, study=args.study, since=args.since)
             lines = [f"{row['at']}  {row['trial_id']}  {row['study']}  {row['event']}  "
@@ -70,9 +92,23 @@ def main(argv=None):
             lines.extend(f"OPEN  {row['trial_id']}  {row['scope']}" for row in report["open"])
             lines.extend(f"INVALID  {row['trial_id']}  {row['error']}" for row in report["invalid"])
             failed = bool(report["invalid"])
+        elif args.action == "graph":
+            from .trial_graph import trial_graph
+
+            report = trial_graph(store=args.store, study=args.study, match_files=args.match_files)
+            lines = [f"{n['trial_id']}  {n['study']}  {n['execution'] or 'open'}  {n['scope']}"
+                     for n in report["nodes"]]
+            for edge in report["edges"]:
+                kind = "declared parent" if edge["declared"] else "candidate file reuse"
+                count = f"  matches={len(edge['files'])}" if args.match_files else ""
+                lines.append(f"{edge['source']} -> {edge['target']}  {kind}{count}")
+                lines.extend(f"  {item['path']}" for item in edge["files"])
+            lines.extend(f"INVALID  {row['trial_id']}  {row['error']}" for row in report["invalid"])
+            failed = bool(report["invalid"])
         elif args.action == "verify":
             report = verify(args.trial_id, store=args.store, artifact_locations=args.artifact_locations)
             lines = [f"{report['status']}  {args.trial_id}  {report['state']}"]
+            lines.extend(f"  FAIL parent {key}  {error}" for key, error in report["parent_issues"].items())
             lines.extend(f"  {row['status']}  {row['source']}  {row['message']}" for row in report["files"])
             if terminal := report["finish"]:
                 lines.append(f"  execution={terminal['execution']}  capture={terminal['capture']}  "

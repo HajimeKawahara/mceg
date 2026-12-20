@@ -6,15 +6,15 @@ from hashlib import sha256
 from .trial import _iter_trials, _utc
 
 
-def trial_graph(*, store, study=None):
-    """Include explicit ancestors across studies. Infer matches within a study only."""
+def trial_graph(*, store, study=None, match_files=False):
+    """Follow pinned parents across studies and optionally match files within a study."""
     invalid = []
     records = {}
     producers = defaultdict(list)
     for start, end, terminal in _iter_trials(store, invalid):
         key = start.trial_id
         records[key] = (start, end, sha256(terminal).hexdigest() if end else None)
-        if end:
+        if match_files and end:
             for path, digest in end.outputs.items():
                 producers[start.study, path, digest].append(key)
 
@@ -34,8 +34,9 @@ def trial_graph(*, store, study=None):
                             input_check=end.input_check if end else None)
         declared = {p.trial_id: p.finish_sha256 for p in start.lineage}
         matches = defaultdict(list)
-        for path, digest in sorted(start.inputs.items()):
-            for source in producers[start.study, path, digest]:
+        inputs = sorted(start.inputs.items()) if match_files else ()
+        for path, digest in inputs:
+            for source in producers.get((start.study, path, digest), ()):
                 previous = records[source][1]
                 if _utc(previous.finished_at) < _utc(start.started_at):
                     matches[source].append(dict(path=path, sha256=digest))
@@ -48,4 +49,5 @@ def trial_graph(*, store, study=None):
             edges.append(dict(source=source, target=child, declared=source in declared,
                               finish_sha256=records[source][2], files=matches[source]))
     edges.sort(key=lambda edge: (edge["target"], edge["source"]))
-    return dict(nodes=[nodes[key] for key in sorted(nodes)], edges=edges, invalid=invalid)
+    return dict(nodes=[nodes[key] for key in sorted(nodes)], edges=edges, invalid=invalid,
+                match_files=match_files)

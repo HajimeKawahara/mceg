@@ -35,8 +35,10 @@ def main(argv=None):
     listing = sub.add_parser("list", help="Show trial events without reading the stored objects")
     listing.add_argument("--study")
     listing.add_argument("--since", help="Inclusive UTC timestamp ending in Z")
-    graph = sub.add_parser("graph", help="Show declared lineage and same-study file matches")
+    graph = sub.add_parser("graph", help="Show declared trial parents")
     graph.add_argument("--study", help="Keep this study and its upstream trials")
+    graph.add_argument("--match-files", action="store_true",
+                       help="Include possible file reuse within each study")
     check = sub.add_parser("verify", help="Check archived bytes, including optional external inputs")
     check.add_argument("--artifact-locations", type=Path, help="External input map relative to the store")
     bundle = sub.add_parser("export", help="Prepare a review directory for one product")
@@ -75,12 +77,13 @@ def main(argv=None):
         elif args.action == "graph":
             from .trial_graph import trial_graph
 
-            report = trial_graph(store=args.store, study=args.study)
+            report = trial_graph(store=args.store, study=args.study, match_files=args.match_files)
             lines = [f"{n['trial_id']}  {n['study']}  {n['execution'] or 'open'}  {n['scope']}"
                      for n in report["nodes"]]
             for edge in report["edges"]:
                 kind = "declared parent" if edge["declared"] else "candidate file reuse"
-                lines.append(f"{edge['source']} -> {edge['target']}  {kind}  matches={len(edge['files'])}")
+                count = f"  matches={len(edge['files'])}" if args.match_files else ""
+                lines.append(f"{edge['source']} -> {edge['target']}  {kind}{count}")
                 lines.extend(f"  {item['path']}" for item in edge["files"])
             lines.extend(f"INVALID  {row['trial_id']}  {row['error']}" for row in report["invalid"])
             failed = bool(report["invalid"])

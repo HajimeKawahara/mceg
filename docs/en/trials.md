@@ -117,16 +117,19 @@ Continue to declare every actual input separately.
 mceg trial graph --store results/trial-store --study example.sort --json
 ```
 
-The graph reads metadata only. Edges point from producer to consumer.
-`declared` distinguishes pinned lineage from possible file reuse. The
-`files` list includes exact relative path and SHA-256 matches for trials
-in the same study that finished before the consumer started. Tied times
-cannot establish ordering and are excluded from file matching. Multiple
-producers can match. A match alone cannot establish how a file was used.
+The graph reads metadata only. By default it shows only declared links
+from each pinned parent to its child.
 Explicit ancestors of a selected study remain visible across studies.
 Missing, open or changed parents appear in `invalid` and cause exit 1.
 `trial verify` checks archived bytes and the direct parent pins. To verify
 the parents' own artifacts, run it separately on each parent ID.
+
+Add `--match-files` to explore possible file reuse. The JSON field
+`match_files` shows whether this search ran. The `files` list includes
+exact relative path and SHA-256 matches for trials in the same study
+that finished before the consumer started. Tied times are excluded.
+Multiple producers can match. Edges with `declared: false` are candidates
+only. File matches never create or change parent pins.
 
 ## Inspect the stored records
 

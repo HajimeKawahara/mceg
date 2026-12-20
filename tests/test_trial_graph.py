@@ -77,7 +77,7 @@ def test_tied_times_do_not_imply_reuse(tmp_path, monkeypatch):
     store = tmp_path / "archive"
     record(store, "producer")
     record(store, "consumer", inputs=["table"], expected_outputs=["raw"])
-    assert not trial_graph(store=store)["edges"]
+    assert not trial_graph(store=store, match_files=True)["edges"]
 
 
 def test_graph_distinguishes_declared_and_possible_producers(tmp_path, capsys):
@@ -95,8 +95,19 @@ def test_graph_distinguishes_declared_and_possible_producers(tmp_path, capsys):
     (store / "objects").rename(tmp_path / "offline")
     cmd = ["trial", "graph", "--store", str(store), "--study", "sample"]
     assert main([*cmd, "--json"]) == 0
+    declared = json.loads(capsys.readouterr().out)
+    assert declared == trial_graph(store=store, study="sample")
+    assert not declared["match_files"]
+    assert {e["source"] for e in declared["edges"]} == {first["trial_id"], external["trial_id"]}
+    assert all(e["declared"] and not e["files"] for e in declared["edges"])
+    assert main(cmd) == 0
+    output = capsys.readouterr().out
+    assert "declared parent" in output and "matches=" not in output
+    cmd.append("--match-files")
+    assert main([*cmd, "--json"]) == 0
     report = json.loads(capsys.readouterr().out)
-    assert report == trial_graph(store=store, study="sample")
+    assert report["match_files"]
+    assert report == trial_graph(store=store, study="sample", match_files=True)
     nodes = {item["trial_id"]: item for item in report["nodes"]}
     assert nodes[child]["execution"] is None
     assert nodes[external["trial_id"]]["execution"] == "interrupted"

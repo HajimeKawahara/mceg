@@ -168,3 +168,59 @@ Use `--artifact-locations` with both `adoption` and `coverage --stage` for
 archived products. Version 2 still checks the selected implementation at
 its working path. Version 1 selections keep their existing behavior.
 Unselected trials have no effect on coverage or scientific judgments.
+
+## Compare a rerun with a recorded trial
+
+Run the provider independently in a fresh directory. Compare all
+recorded output paths with their counterparts in the new directory.
+
+```bash
+mceg trial compare "$id" --store results/trial-store --work rerun
+```
+
+By default every file must match its archived SHA-256. To allow numerical
+roundoff or changes in figure metadata, choose rules for individual paths
+**before** inspecting the differences. For example, save these rules in
+`comparison.yaml` for a trial with the corresponding outputs.
+
+```yaml
+files:
+  tables/fit.csv: {kind: numeric, atol: 1.0e-10, rtol: 1.0e-7}
+  samples.npz: {kind: numeric, atol: 1.0e-9}
+  figures/phase.png: {kind: image, max_channel_delta: 1}
+  report.pdf: {kind: image}
+```
+
+```bash
+mceg trial compare "$id" --store results/trial-store --work rerun \
+  --rules comparison.yaml --json > comparison.json
+```
+
+- **Exact** is the default for every unlisted output. A misspelled or
+  unrecorded path in the rules is an error. Extra files in `rerun` are ignored.
+- **Numeric** requires finite values. Each difference must satisfy
+  `abs(actual - reference) <= atol + rtol * abs(reference)`. Both tolerances
+  default to zero. JSON objects must have identical keys. List and table
+  order, row lengths and nonnumeric values must match. CSV and TSV cells
+  that parse as decimal numbers are treated as numbers, including numeric
+  labels. Choose exact comparison when the spelling of identifiers matters.
+  NPY and NPZ require NumPy, matching keys, shapes and dtypes. Floating
+  arrays through 64 bits use the tolerances. Integer, boolean and text
+  arrays require equality. Pickled objects are refused.
+- **Image** requires Pillow. Single-frame PNGs with at most eight bits
+  per channel are compared as RGBA pixels. PDFs additionally require
+  Poppler's `pdftoppm`. All pages are rendered at 144 dpi. Page counts and
+  dimensions must match. The maximum absolute difference in any channel
+  must be at most `max_channel_delta` (0 by default, in units of 1/255).
+  This tests the rendering at that resolution and leaves metadata, embedded
+  text and accessibility outside the comparison.
+
+The trial must be closed with complete capture. For separate metadata
+and object stores, add `--records review/mceg`. The command checks the
+archived bytes against the finish record even with relaxed rerun rules.
+It returns 1 on a failed comparison. The `mceg-trial-comparison-v1` JSON
+receipt includes the record hashes, original execution and input state,
+rules, file hashes and differences or errors. Preserve it alongside the
+rerun. A match describes only the specified outputs. The command runs
+no provider code, changes no trial or Assessment and leaves `trial verify`
+and adoption checks exact.

@@ -25,11 +25,14 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
-      - name: Install Graphviz for documentation tests
+      - name: Install Graphviz and the PDF comparison renderer
         if: matrix.python == '3.12'
-        run: sudo apt-get update && sudo apt-get install -y graphviz
+        run: sudo apt-get update && sudo apt-get install -y graphviz poppler-utils
       - name: Install pinned serializer and test dependencies
         run: python -m pip install -e '.[test,symbolic,docs]' 'pydantic==${{ matrix.pydantic }}'
+      - name: Install optional array and image comparison dependencies
+        if: matrix.python == '3.12'
+        run: python -m pip install numpy Pillow
       - name: Check core and fingerprint compatibility
         run: python -m pytest -q -rs tests
       - name: Build documentation and fail on warnings

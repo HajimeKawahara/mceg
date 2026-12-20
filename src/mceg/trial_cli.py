@@ -37,6 +37,13 @@ def main(argv=None):
     listing.add_argument("--since", help="Inclusive UTC timestamp ending in Z")
     check = sub.add_parser("verify", help="Check archived bytes, including optional external inputs")
     check.add_argument("--artifact-locations", type=Path, help="External input map relative to the store")
+    compare = sub.add_parser("compare", help="Compare fresh outputs with a closed trial")
+    compare.add_argument("trial_id")
+    compare.add_argument("--work", type=Path, required=True, help="Directory containing the new outputs")
+    compare.add_argument("--store", type=Path, required=True, help="Archived object store")
+    compare.add_argument("--records", type=Path, help="Separate directory containing trials/<id>")
+    compare.add_argument("--rules", type=Path, help="YAML or JSON rules for specific output paths")
+    compare.add_argument("--json", action="store_true", help="Print the complete comparison receipt")
     bundle = sub.add_parser("export", help="Prepare a review directory for one product")
     bundle.add_argument("--root", type=Path, required=True)
     bundle.add_argument("--product", required=True)
@@ -79,6 +86,21 @@ def main(argv=None):
                              f"inputs={terminal['input_check']}")
                 for issues in (terminal["input_issues"], terminal["capture_errors"]):
                     lines.extend(f"  {k}  {v}" for k, v in issues.items())
+            failed = report["status"] != "PASS"
+        elif args.action == "compare":
+            from .trial_compare import Rules, compare as compare_files
+
+            rules = Rules.model_validate(read_document(args.rules)) if args.rules else None
+            report = compare_files(args.trial_id, store=args.store, records=args.records,
+                                   work=args.work, rules=rules)
+            lines = [f"{report['status']}  {args.trial_id}  output comparison  "
+                     f"execution={report['execution']}  inputs={report['input_check']}"]
+            for row in report["files"]:
+                lines.append(f"  {row['status']}  {row['rule']['kind']}  {row['path']}")
+                if "error" in row:
+                    lines.append(f"    {row['error']}")
+                elif metrics := row.get("metrics"):
+                    lines.append("    " + "  ".join(f"{k}={v}" for k, v in metrics.items() if k != "pages"))
             failed = report["status"] != "PASS"
         else:
             adopt = {}

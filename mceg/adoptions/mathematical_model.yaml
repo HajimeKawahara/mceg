@@ -1,8 +1,8 @@
 format: mceg-adoption-v1
-id: model_graph_regressions_decision_support_20261220
+id: model_graph_regressions_trial_decision_integration_20261220
 scope: Check the declared graph and the recorded regression results for model export and identity.
 contract: mceg/contracts/mceg.mathematical_model.yaml
 model: {id: declared_model_identity, revision: '1'}
 assessment:
-  id: mathematical_model_review_decision_support_20261220
-  sha256: 5d45c2fec4b416eaac3e3b68f46f0260b4b50fbfec242cee1e3982f5c6452d7e
+  id: mathematical_model_review_trial_decision_integration_20261220
+  sha256: cf28332b116cdd0c79f94364218e9079ab568982224f37d8a0104eeb24af610d

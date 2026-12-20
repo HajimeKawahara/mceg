@@ -94,6 +94,42 @@ The list reads metadata only. A follow-up plan can identify an earlier
 closed trial in this store with `parent: {trial_id: ..., finish_sha256: ...}`
 from the finish event.
 
+## Trace several upstream trials
+
+When a calculation combines several results, put their closed trial IDs
+and finish digests in the plan. Copy each pair from `trial list --json`.
+
+```yaml
+parents:
+  - trial_id: "00000000000000000000000000000001"
+    finish_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  - trial_id: "00000000000000000000000000000002"
+    finish_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+```
+
+`begin` checks every finish pin before capturing inputs. The nonempty
+`parents` list uses `mceg-trial-start-v2`. Plans with no parent or the
+original `parent` field keep the v1 format. Use distinct IDs and one form
+per plan. A parent records research lineage and can include a failed attempt.
+Continue to declare every actual input separately.
+
+```bash
+mceg trial graph --store results/trial-store --study example.sort --json
+```
+
+The graph reads metadata only. Edges point from producer to consumer.
+`declared` distinguishes pinned lineage from possible file reuse. The
+`files` list includes exact relative path and SHA-256 matches for trials
+in the same study that finished before the consumer started. Tied times
+cannot establish ordering and are excluded from file matching. Multiple
+producers can match. A match alone cannot establish how a file was used.
+Explicit ancestors of a selected study remain visible across studies.
+Missing, open or changed parents appear in `invalid` and cause exit 1.
+`trial verify` checks archived bytes and the direct parent pins. To verify
+the parents' own artifacts, run it separately on each parent ID.
+
+## Inspect the stored records
+
 Each `trials/<id>/start.json` records `inputs` and expected outputs.
 Each `finish.json` pins the exact start bytes and records `outputs`,
 `capture` and `input_check`. A matching retry returns the first finish.

@@ -35,20 +35,22 @@ def main(argv=None):
     listing = sub.add_parser("list", help="Show trial events without reading the stored objects")
     listing.add_argument("--study")
     listing.add_argument("--since", help="Inclusive UTC timestamp ending in Z")
+    graph = sub.add_parser("graph", help="Show declared lineage and same-study file matches")
+    graph.add_argument("--study", help="Keep this study and its upstream trials")
     check = sub.add_parser("verify", help="Check archived bytes, including optional external inputs")
     check.add_argument("--artifact-locations", type=Path, help="External input map relative to the store")
     bundle = sub.add_parser("export", help="Prepare a review directory for one product")
     bundle.add_argument("--root", type=Path, required=True)
     bundle.add_argument("--product", required=True)
     bundle.add_argument("--adopt", metavar="KEY=OUTPUT", action="append", required=True)
-    for command in (start, end, listing, check, bundle):
+    for command in (start, end, listing, graph, check, bundle):
         command.add_argument("--store", type=Path, required=True,
                              help="Trial directory, usually results/trial-store")
     for command in (start, end):
         command.add_argument("--work", type=Path, required=True, help="Provider work directory")
     for command in (check, bundle):
         command.add_argument("trial_id")
-    for command in (end, listing, check, bundle):
+    for command in (end, listing, graph, check, bundle):
         command.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
@@ -70,9 +72,22 @@ def main(argv=None):
             lines.extend(f"OPEN  {row['trial_id']}  {row['scope']}" for row in report["open"])
             lines.extend(f"INVALID  {row['trial_id']}  {row['error']}" for row in report["invalid"])
             failed = bool(report["invalid"])
+        elif args.action == "graph":
+            from .trial_graph import trial_graph
+
+            report = trial_graph(store=args.store, study=args.study)
+            lines = [f"{n['trial_id']}  {n['study']}  {n['execution'] or 'open'}  {n['scope']}"
+                     for n in report["nodes"]]
+            for edge in report["edges"]:
+                kind = "declared parent" if edge["declared"] else "candidate file reuse"
+                lines.append(f"{edge['source']} -> {edge['target']}  {kind}  matches={len(edge['files'])}")
+                lines.extend(f"  {item['path']}" for item in edge["files"])
+            lines.extend(f"INVALID  {row['trial_id']}  {row['error']}" for row in report["invalid"])
+            failed = bool(report["invalid"])
         elif args.action == "verify":
             report = verify(args.trial_id, store=args.store, artifact_locations=args.artifact_locations)
             lines = [f"{report['status']}  {args.trial_id}  {report['state']}"]
+            lines.extend(f"  FAIL parent {key}  {error}" for key, error in report["parent_issues"].items())
             lines.extend(f"  {row['status']}  {row['source']}  {row['message']}" for row in report["files"])
             if terminal := report["finish"]:
                 lines.append(f"  execution={terminal['execution']}  capture={terminal['capture']}  "

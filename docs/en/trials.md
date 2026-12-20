@@ -121,6 +121,32 @@ backups and reviewed digests. Anyone with write access can still modify
 the store. An interrupted writer may leave unreferenced objects or temporary
 files. There is no automatic deletion.
 
+## Restore a working copy
+
+Copy the local inputs to a **new** directory under an existing parent.
+Use a second directory for the recorded outputs when comparing a rerun.
+
+```bash
+mceg trial restore "$id" --store results/trial-store --root replay --json
+mceg trial restore "$id" --store results/trial-store --root reference --outputs
+```
+
+Restore validates the record pair when a finish exists, checks each selected
+object and its copy against the recorded SHA-256 and preserves relative paths.
+Copies are independent of the store. A failed copy removes the newly created
+directory. Keep the destination outside the store. An open or partial trial
+can supply inputs. Output restoration requires complete capture.
+
+Inspect the recorded command and environment before running anything.
+Restore never executes the command, downloads data or reconstructs permissions.
+It lists external input URIs and their pins separately. The JSON report
+includes the recorded execution and input check so that a failed experiment
+can also be investigated.
+
+For a review export, pass `--records review/mceg` together with
+`--store review/results/trial-store`. An export includes only selected
+outputs, so `--outputs` needs all output objects to be present.
+
 ## Select results for review
 
 Export a product into a fresh directory. Repeat `--adopt` to include several

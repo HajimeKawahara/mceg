@@ -84,6 +84,21 @@ the apparent gain remains uncertain and which comparison is still open?
 The completed paired test should stay out of the next steps. The AI handoffs
 provide no measure of how well a human resumes work.
 
+### Can an agent find MCEG from a research question?
+
+The [initial observations](evidence/agent_discovery_20261221.md) separate
+web search from advice given with an available skill. Neither measures
+unaided discovery followed by an appropriate proposal. Inspect the open
+pilot and its scoring criteria with the current checkout.
+
+```bash
+PYTHONPATH=src python -m mceg explain mceg/design.yaml --claim agent_discovery --investigation
+PYTHONPATH=src python -m mceg check mceg/design.yaml --assessment discovery_review --root .
+```
+
+Report unnecessary recommendations alongside successful ones. A suggestion,
+an agreed trial and reuse in a later investigation are separate outcomes.
+
 ## Recorded features
 
 | Contract | What the recorded tests check | What they do not establish |

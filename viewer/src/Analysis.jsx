@@ -1,7 +1,7 @@
 import React from 'react';
 import Narrative from './Narrative.jsx';
 import Translation from './Translation.jsx';
-import { relatedAnalysis } from './analysis.js';
+import { claimProgress, relatedAnalysis } from './analysis.js';
 
 export function Reading({ node, index, select, t, lang }) {
   const content = node.record.content;
@@ -16,13 +16,61 @@ export function Reading({ node, index, select, t, lang }) {
   </section>;
 }
 
+function Resume({ progress, revision, select, t }) {
+  const { judgments, decisions, open } = progress;
+  function link(node) {
+    const r = node.record;
+    const label = node.type === 'assessment' ? [r.status, r.subject, r.context]
+      : [r.target_kind, r.target, r.revision];
+    return <button className="record-link" key={node.id} onClick={() => select(node.id)}>
+      <small>{label.filter(Boolean).join(' · ') || node.label} →</small>
+      <span>{r.action || r.reasons?.[0] || node.label}</span>
+    </button>;
+  }
+  function group(title, records, limit) {
+    // Keep at least one judgment for each outcome visible, even in a long history.
+    const seen = new Set();
+    const more = [];
+    const visible = [];
+    for (const record of records) {
+      const status = record.record.status;
+      if (visible.length < limit || !seen.has(status)) visible.push(record);
+      else more.push(record);
+      seen.add(status);
+    }
+    return <div>
+      <h3>{title} · {records.length}</h3>
+      {visible.map(link)}
+      {!records.length && <span className="muted">{t.noOverviewRecords}</span>}
+      {!!more.length && <details><summary>{t.remaining} · {more.length}</summary>{more.map(link)}</details>}
+    </div>;
+  }
+  return <div className="claim-resume" role="region" aria-label={t.progressRecords}>
+    <strong>{t.progressRecords}{revision != null && ` · ${t.revision} ${revision}`}</strong>
+    {group(t.assessments, judgments, 2)}
+    {group(t.open, open, 1)}
+    {!!decisions.length && <details open={decisions.length === 1}>
+      <summary>Decision · {decisions.length}</summary>
+      {decisions.map(({ id, label, ref, record }) => {
+        const choice = Array.isArray(record.options) && record.options.find(option => option?.id === record.selected);
+        return <button className="record-link" key={id} onClick={() => select(id)}>
+          <small>{label} @ {ref.revision} →</small>
+          <span><b>{record.question}</b></span>
+          <span>{choice?.description || record.selected}</span>
+        </button>;
+      })}
+    </details>}
+  </div>;
+}
+
 export default function Analysis({ node, index, select, t, lang }) {
   const items = relatedAnalysis(node, index);
   if (!items.length) return null;
+  const progress = node.type === 'claim' && claimProgress(items[0], index);
   return <section className="related-analysis" aria-label={t.relatedAnalysis}>
-    <h3>{t.relatedAnalysis}</h3>
-    {items.map(({ claim, assessments, evidence, definitions }, claimIndex) => <details className="analysis-claim" key={claim.id} open={claimIndex === 0}>
-      <summary>{claim.record.statement || claim.label}</summary>
+    {progress ? <Resume progress={progress} revision={node.ref.revision} select={select} t={t} /> : <h3>{t.relatedAnalysis}</h3>}
+    {items.map(({ claim, assessments, evidence, definitions }, claimIndex) => <details className="analysis-claim" key={claim.id} open={!progress && claimIndex === 0}>
+      <summary>{progress ? t.relatedAnalysis : claim.record.statement || claim.label}</summary>
       <Translation text={[claim.record.statement, claim.record.scope].filter(Boolean).join('\n\n')} lang={lang}>
         <p>{claim.record.scope}</p>
       </Translation>

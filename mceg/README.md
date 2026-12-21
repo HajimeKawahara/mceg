@@ -146,11 +146,11 @@ even when a release is also installed.
 
 ```bash
 export PYTHONPATH=src
-python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_20261219 --root .
-python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_trial_decision_integration_20261220 --root .
-python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_decision_support_20261220 --root .
-python -m mceg audit mceg/evidence/mathematical_model_trial_decision_integration_20261220.json --map /selected_files --root .
-python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_trial_decision_integration_20261220 --investigation --root .
+python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_20261221 --root .
+python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_20261221 --root .
+python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_20261221 --root .
+python -m mceg audit mceg/evidence/mathematical_model_20261221.json --map /selected_files --root .
+python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_20261221 --investigation --root .
 python -m mceg model mceg/contracts/mceg.mathematical_model.yaml --model declared_model_identity --format mermaid
 python -m mceg adoption mceg/adoptions/mathematical_model.yaml --root .
 python -m mceg coverage . --stage exploration
@@ -162,6 +162,18 @@ reviewed Assessment. Run it separately while [tracking](tracking.yaml) reports
 all three maintainer reviews as pending. Exploration returns `PENDING` (exit 0)
 and publication returns `FAIL` (exit 1). The graph describes software operations,
 so the adoption checks records and files without requesting SymPy identities.
+
+## Release verification on 2026-12-21
+
+For Core 0.2.2 at `8f8c0c3`, only `pyproject.toml` changed in each
+selection since its most recent run. All seven
+[document loading](evidence/read_document_20261221.json), 115
+[mathematical model](evidence/mathematical_model_20261221.json) and 52
+[symbolic](evidence/symbolic_20261221.json) regression cases passed.
+Each receipt records the captured output and selected hashes. Maintainer
+review of the model boundaries remains open. The
+[previous adoption](https://github.com/HajimeKawahara/mceg/blob/6f8ca33120f0b6a7b09839e796c617c28b93564f/mceg/adoptions/mathematical_model.yaml)
+retains the earlier mathematical model selection.
 
 ## Combined trial and Decision checks on 2026-12-20
 

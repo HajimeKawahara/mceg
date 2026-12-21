@@ -1,27 +1,55 @@
 # MCEG · Model Contracts and Evidence Graphs
 
-MCEG helps researchers trace a scientific model's claims back to its equations,
-code and evidence. A **contract** records what the model assumes, where it has
-been tested and which questions remain open. You can inspect these records
-without running the model.
+**Which scientific claims do our simulation tests actually support?** MCEG
+links each claim to its equations, implementation, test results and limits.
+Reviewers can inspect the saved evidence without running the model.
 
 [Presentation at Tohoku University (Dec 17, 2026)](https://github.com/user-attachments/files/36577792/MCEG_20261217_tohoku_univ.pdf)
 · [Documentation](https://github.com/HajimeKawahara/mceg/tree/main/docs/en)
 · [Releases](https://github.com/HajimeKawahara/mceg/releases)
 
-## Install
+## When is it worth keeping a model contract?
 
-Use Python 3.10 or newer.
+| Research question | What a record can tell you |
+| --- | --- |
+| Does a passing numerical test establish physical accuracy? | Separate checks against a formula from comparisons with independent measurements. |
+| Can we reuse a result after a model or dependency change? | Find which code revision and conditions were assessed and what needs a new comparison. |
+| How can a collaborator resume a scientific analysis? | Trace a decision to its evidence, limitations and unfinished work. |
+
+Start when a recurring decision is hard to reconstruct from existing tests,
+run logs or a notebook. For a one-off calculation or an adequate existing
+record, keep that workflow. MCEG adds YAML records and review work whenever
+claims, code or conditions change. It cannot supply missing experiments or
+decide scientific validity for you.
+
+## Try a saved result without changing your project
+
+Does an H₂ solubility calculation agree with the formula or with measurements?
+In a fresh temporary directory with Python 3.10+ and curl, inspect one
+[released example](https://github.com/HajimeKawahara/mceg/blob/v0.2.1/examples/v02/h2_solubility.yaml).
+This POSIX example needs no checkout, solver or AI service.
 
 ```bash
-python -m pip install mceg
+python -m venv .venv
+.venv/bin/python -m pip install 'mceg==0.2.1'
+curl -fsSL https://raw.githubusercontent.com/HajimeKawahara/mceg/v0.2.1/examples/v02/h2_solubility.yaml -o h2.yaml
+.venv/bin/mceg explain h2.yaml --claim formula_evaluation --json
+.venv/bin/mceg explain h2.yaml --claim physical_accuracy --json
 ```
 
-If an installed package provides an [evidence catalog](https://github.com/HajimeKawahara/mceg/blob/main/docs/en/package_evidence.md),
-you can inspect it from any directory. For example, with ExoGibbs installed, run
-`mceg explain --package exogibbs`.
+Look at `assessments[].status` under each claim. The saved judgments are
+`supported` for formula evaluation and `unknown` for physical accuracy. The
+second report's `recorded_follow_ups` asks for an observable, tolerance and
+independent data. Neither command performs a new test. Discard the temporary
+directory when done.
 
-## Try the hydrogen solubility example
+## Inspect existing work
+
+Install the current release with `python -m pip install mceg` in a review
+environment. Keep it outside the model's runtime dependencies.
+
+If an installed package provides an [evidence catalog](https://github.com/HajimeKawahara/mceg/blob/main/docs/en/package_evidence.md),
+inspect it from the same environment with, for example, `mceg explain --package exogibbs`.
 
 From the [MCEG checkout](https://github.com/HajimeKawahara/mceg), inspect the
 saved assessments and export their relationships.
@@ -42,6 +70,14 @@ The [Viewer](https://github.com/HajimeKawahara/mceg/blob/main/viewer/README.md) 
 **Save as HTML** creates an interactive copy you can share offline.
 
 ## Work with your own models
+
+Try one disputed claim against an existing test. Keep the record if another
+researcher can use it to identify what the test covers and what remains open.
+The optional [Agent Skill for reviewing scientific model evidence](https://github.com/HajimeKawahara/mceg/tree/develop/skills/review-scientific-model-evidence)
+walks through this decision. Review `skills/review-scientific-model-evidence/SKILL.md`
+in the checkout before copying its folder into your agent's skills directory
+(for example, `.agents/skills/` in a Codex project).
+Installing the Python package does not install the skill.
 
 | Goal | Start here |
 | --- | --- |

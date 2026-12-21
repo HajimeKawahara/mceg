@@ -7,6 +7,24 @@ the same files and checks. Keep MCEG outside the provider's runtime dependencies
 
 ## Before you start
 
+For a first trial, use a disposable provider checkout and a separate review
+environment with Python 3.10+ and `python -m pip install mceg`. Pick a
+question the team has had to reconstruct more than once. From the provider
+root, substitute a real source path and symbol in this example.
+
+```bash
+mceg init demo.speed --source solver.py --symbol squared_speed
+mceg explain mceg/contracts/demo.speed.yaml --claim numerical_verification --json
+```
+
+This creates a draft contract and adds a pending entry to `mceg/models.yaml`.
+The empty assessment list means the draft has no judgment yet. Record one
+comparison using the [manual workflow](#manually). At the next change, see
+whether a colleague can identify the affected claim and what to rerun.
+If the existing test report works just as well, discard the trial checkout.
+
+### Working from source
+
 Use Python 3.10+ and local MCEG and provider checkouts. Create a companion MCEG
 environment once, or activate an existing one:
 
@@ -275,7 +293,10 @@ provider's independence. Existing source snapshots remain evidence; see the
 
 ## Optional distribution and documentation
 
-Repository contracts are enough for local checks. To enable
+Repository contracts are enough for local checks. Link the relevant contract
+from the model's validation notes with the tested conditions and one open
+question. For a shipped catalog, see the [example note](package_evidence.md#help-readers-find-evidence-from-the-model).
+To enable
 `mceg explain --package YOUR_DISTRIBUTION`, additionally bundle a
 [package evidence catalog](package_evidence.md) and its referenced records in the
 distribution. `init` does not create that catalog. For browsable contract pages,

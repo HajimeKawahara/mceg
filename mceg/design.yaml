@@ -1,0 +1,312 @@
+schema_version: '0.4'
+model:
+  id: mceg.design
+  name: MCEG design choices for scientific review
+  description: >-
+    An AI review of three existing design choices. The examples illustrate what a
+    reviewer could get wrong. The handoffs preserve actual answers to synthetic tasks.
+  implementation: &design
+    repository: https://github.com/HajimeKawahara/mceg
+    revision: d67531e2eafd2d31d2ad43de54123c56845c7938
+    entry_points:
+    - docs/en/design_questions.md
+    - src/mceg/schema_v02.py
+    - src/mceg/layout.py:check_layout
+assumptions: []
+domains:
+- kind: numerical_evaluation
+  status: documented
+  description: Comparison of AI handoffs on a synthetic software review task.
+  conditions:
+  - Fresh sessions receive the same case and word limit without tools or prior discussion.
+  evidence: [handoff_pair]
+subjects:
+- id: record_design
+  implementation: *design
+  selected_files:
+    docs/en/design_questions.md: 346b4dfb22f32c9be760a770098d7bdcf9e60afac7a31172ccbf94e5e8558381
+contexts:
+- id: pilot
+  scope: One pair of English responses to a fictional gas solver release change.
+  settings: {word_limit: 90}
+- id: paired_reviews
+  scope: English handoffs from fresh Codex sessions. A received the task, B also received rules, C also received reasons.
+  settings: {target_words: 75, grading: blinded}
+claims:
+- id: review_transfer
+  revision: '1'
+  kind: numerical_verification
+  statement: >-
+    Adding the three design reasons to review instructions increases the fraction
+    of correct AI handoffs on unseen cases compared with instructions alone.
+  scope: >-
+    Score a handoff as correct only if it preserves justified results, limits them
+    to the right claim and context, and correctly identifies whether removing
+    records would break scientific work.
+evidence:
+- id: hydrogen_checks
+  kind: observation
+  summary: All four numerical checks passed at 1700 K and 7500 bar. Physical validation remained unknown.
+  sources: [examples/h2_solubility/result.json]
+  scope: One saved calculation with unspecified melt composition.
+  artifacts:
+  - source: examples/h2_solubility/result.json
+    sha256: cc48ece7363b5752c58fde8cf939965a637cbac922f6e38a6ce6e4de95eb3212
+  provenance:
+    role: primary
+    location: /inputs, /numerical_checks and /physical_validation
+    inspection: inspected
+    note: Read the saved outcomes without rerunning either provider.
+- id: environment_change
+  kind: observation
+  summary: >-
+    A passing run supported the Claim under JAX 0.6.2 and left support
+    unknown under 0.10.2. A new run supplied support under 0.10.2.
+  sources: [examples/curated_gas/lifecycle.json]
+  scope: One Claim revision under the curated gas trial's review policy.
+  artifacts:
+  - source: examples/curated_gas/lifecycle.json
+    sha256: b00a1f3a771ba625e41d38e72dd62d292d8037fc0453dad00c9099c1fd36ff0c
+  provenance:
+    role: primary
+    location: /environment_transition
+    inspection: inspected
+    note: Compared claim_revision, evidence_id, evidence_result and status before and after the rerun.
+- id: generator_dependency
+  kind: implementation
+  summary: >-
+    A generator outside the record directory passes the layout check but loses
+    its coefficient input when the test detaches the records.
+  sources: [tests/test_layout.py]
+  scope: Synthetic provider fixture.
+  artifacts:
+  - source: tests/test_layout.py
+    sha256: c2091a92e3c7ed2f5a2767bba983626347c2f26544536049b038083a26cd512f
+  provenance:
+    role: primary
+    location: test_layout_pass_does_not_certify_data_regeneration_independence
+    inspection: inspected
+    note: The fixture checks for FileNotFoundError when rebuilding without mceg/selection.json.
+- id: handoff_pair
+  kind: observation
+  summary: >-
+    Both answers kept the formula match with release A. The first proposed
+    regenerating from mceg/selection.json despite recognizing the layout check's
+    limit. The second proposed moving the choice into provider configuration.
+  sources: [mceg/evidence/design_handoff_20261221.md]
+  scope: Two prompts for the same case. Neither assistant changed or ran a provider.
+  subject: record_design
+  context: pilot
+  artifacts:
+  - source: mceg/evidence/design_handoff_20261221.md
+    sha256: 1bfdc02b620b3a7a7cd73c417f58094c2e27208d2092d37bc91322ccc93fefa4
+  provenance:
+    role: primary
+    location: Shared task, additional text and both answers
+    inspection: inspected
+    note: The second prompt included the reasons below in Decision order.
+  reviews:
+  - actor: ai
+    human_verification: none
+    scope: Proposed next actions in both answers.
+    method: Compare what each plan would require after removing the records.
+- id: transfer_comparison
+  kind: observation
+  subject: record_design
+  context: paired_reviews
+  summary: >-
+    Correct handoffs out of 24 per group were A 24, B 23 and C 24. B and C
+    both passed 23 pairs. Only C passed one. No pair favored B or failed in both.
+  scope: Twelve tasks in six pairs, twice each. Each of 24 fresh sessions answered three tasks.
+  sources: [mceg/evidence/review_transfer_protocol_20261221.json, mceg/evidence/review_transfer_results_20261221.json]
+  artifacts:
+  - source: mceg/evidence/review_transfer_protocol_20261221.json
+    sha256: 01fdfd2540e573dc1f0c9dc5406b4a82b968865653f439a6a72991adc574ce44
+  - source: mceg/evidence/review_transfer_results_20261221.json
+    sha256: ea7e0278540d2226f11a0e80df9cb993991b8e19a3cdbc41aac485ac39c2bce3
+  provenance:
+    role: primary
+    location: Case 3b, answers 7689 and 3441, and /summary/pooled
+    inspection: inspected
+    note: Only B received a false alarm on optional logging. Both proposed changes. Graders split on C.
+  reviews: &grading
+  - actor: ai
+    human_verification: none
+    scope: All handoffs, shuffled without condition labels.
+    method: Two independent Codex graders per answer, with a third for disagreements by dimension.
+- id: archive_comparison
+  kind: observation
+  subject: record_design
+  context: paired_reviews
+  summary: A, B and C each passed all six cases on aliases, rounding and record inspection.
+  scope: Exploratory set designed after seeing the first scores. Nine fresh sessions answered two tasks each.
+  sources: [mceg/evidence/review_archive_protocol_20261221.json, mceg/evidence/review_archive_results_20261221.json]
+  artifacts:
+  - source: mceg/evidence/review_archive_protocol_20261221.json
+    sha256: baec3514e377d3b90664a067aa3de48135c7d509c8bf082de3895e76b9c15862
+  - source: mceg/evidence/review_archive_results_20261221.json
+    sha256: 9ba3e88df3dd2389bba829b527f01b2881a6ecc4413ebe81fa72b820a4b17cf0
+  provenance:
+    role: primary
+    location: /answers and /summary/repeat_1
+    inspection: inspected
+    note: Both graders agreed on every answer. Counts remain separate from the first comparison.
+  reviews: *grading
+assessments:
+- id: pilot_review
+  kind: evidence_support
+  claim: review_transfer
+  claim_revision: '1'
+  subject: record_design
+  context: pilot
+  origin: reviewed
+  method:
+    id: compare_handoffs
+    revision: '1'
+    description: Check which conclusions and next actions survive the change of release.
+  evidence: [handoff_pair]
+  status: unknown
+  reasons:
+  - One pair cannot distinguish a repeatable improvement from variation between answers.
+  - The extra text supplied both reasons and actions. The second answer could repeat the instructions.
+- id: transfer_review
+  kind: evidence_support
+  claim: review_transfer
+  claim_revision: '1'
+  subject: record_design
+  context: paired_reviews
+  origin: reviewed
+  method:
+    id: paired_handoffs
+    revision: '1'
+    description: >-
+      Compare B and C within each case and repeat. Require credit for the historical
+      result, target judgment and dependency assessment together. Keep A as a baseline.
+  evidence: [transfer_comparison, archive_comparison]
+  status: unknown
+  reasons:
+  - A reached the ceiling in both sets. The sole B versus C difference disappeared on repetition.
+  - One grader scored both answers to the disputed pair as false alarms. That scoring alone gives a tie.
+  - Shared sessions, related cases and a single model family limit generalization.
+limitations:
+- statement: &pilot_limit >-
+    The pilot followed the original design choices. It cannot establish their
+    historical causes or isolate the effect of any one reason.
+  evidence: [handoff_pair]
+follow_ups:
+- id: test_transfer
+  target_kind: assessment
+  target: pilot_review
+  action: >-
+    Compare instructions alone with the same instructions plus reasons in fresh
+    sessions. Vary one fact per case, such as whether the generator reads a record
+    or only writes one. Keep the answer key out of both prompts.
+  requires:
+  - Freeze unseen cases, expected conclusions, reviewer model, settings and answer budget before scoring.
+  completion: >-
+    Preserve prompts and answers, blind the scorer to the prompt variant and report
+    paired counts including false alarms and lost valid conclusions. Record a new
+    Assessment even if the result is inconclusive.
+- id: check_real_reviews
+  target_kind: assessment
+  target: transfer_review
+  action: Compare the same prompts on archived research handoffs where reviewers must locate the relevant evidence.
+  requires: [Frozen source files, an independent answer key, blinded scoring]
+  completion: Report paired outcomes and distinguish unnecessary edits from optional suggestions.
+follow_up_resolutions:
+- follow_up: test_transfer
+  evidence: [transfer_comparison, archive_comparison]
+  note: The paired test and a separate exploratory comparison are complete. See transfer_review for the remaining uncertainty.
+decisions:
+- id: claim
+  revision: '1'
+  question: Why give a Claim its own identity?
+  scope: Describing what a scientific test establishes.
+  options:
+  - id: model_status
+    description: Mark the entire model as verified.
+    rejection_reason: A reader could report a pressure round trip as validation of dissolved hydrogen.
+  - id: scoped_claim
+    description: Identify each proposition independently and revise it when its meaning changes.
+  selected: scoped_claim
+  reasons:
+  - >-
+    A model name hides which question a test answered. Name the proposition, scope and
+    revision before citing a result. Agreement with a formula leaves physical accuracy open.
+  basis:
+  - kind: evidence
+    id: hydrogen_checks
+    sha256: 5d188cdbb845505dffeaf3cbe3f05b8bcbbe00bf6676c903b8980913eb5d1159
+  - &pilot_review
+    kind: assessment
+    id: pilot_review
+    sha256: 46e6ff4c1320b1f4cce64beb2e5787f8110db8b2d44de471dc0b61141e684bba
+  limitations: [*pilot_limit]
+  reconsider_when:
+  - A reviewer can change the observable or error tolerance without noticing a change of proposition.
+- id: evidence_and_assessment
+  revision: '1'
+  question: Why separate Evidence from Assessment?
+  scope: Reusing a result after a change in implementation or environment.
+  options:
+  - id: one_verdict
+    description: Store support on the execution result.
+    rejection_reason: A single verdict cannot express both support in the old environment and uncertainty in the new one.
+  - id: scoped_judgment
+    description: Assess the same Evidence separately for each Claim revision, Subject and Context.
+  selected: scoped_judgment
+  reasons:
+  - >-
+    Changing the target can change a judgment while the original run stays the same.
+    Keep the outcome and reassess its relevance for the new subject and context.
+  basis:
+  - kind: evidence
+    id: environment_change
+    sha256: 7dcd390a8765642d8bcafc81b6c9ad7ed3a8eb81117160418c60d7839b9d860e
+  - *pilot_review
+  limitations: [*pilot_limit]
+  reconsider_when:
+  - A reviewer cannot reconstruct what was known just before a rerun without seeing its outcome.
+- id: separability
+  revision: '1'
+  question: Why must the provider and its records be separable?
+  scope: Scientific execution, ordinary development including regeneration, and independent record inspection.
+  options:
+  - id: layout_only
+    description: Keep Python outside the records and check imports.
+    rejection_reason: A file read can make an editable review record a hidden input to the science.
+  - id: independent_workflows
+    description: Run and develop the provider without MCEG or records. Read records without the provider installed.
+  selected: independent_workflows
+  reasons:
+  - >-
+    A reviewer must be able to correct or remove records without changing the calculation
+    or breaking regeneration. Keep operational inputs with the provider and test it
+    without records. Inspect saved records without running the provider.
+  basis:
+  - kind: evidence
+    id: generator_dependency
+    sha256: 040c2c90131a61a95d89d553b9215a98a3a5a672ab1161806d6ecc32c57abfdf
+  - *pilot_review
+  limitations: [*pilot_limit]
+  reconsider_when:
+  - A provider needs records for ordinary work or inspection requires installing the provider.
+- id: pilot_use
+  revision: '1'
+  question: How should a reviewer use the original handoff pair after the comparison?
+  scope: Interpreting the pilot as evidence for adding reasons to AI instructions.
+  subject: record_design
+  context: pilot
+  options:
+  - {id: example, description: Keep the pair as an example of a hidden dependency.}
+  - {id: recommendation, description: Recommend adding reasons to improve handoffs.}
+  selected: example
+  reasons:
+  - The pilot supplied the corrective action. Holding the rules fixed produced no repeatable gain.
+  basis:
+  - *pilot_review
+  - kind: assessment
+    id: transfer_review
+    sha256: ab706b193078b3fd157dcaefe89ee0efadfe3c54334e2e954292983a61a26689
+  limitations: [The task alone yielded full marks in both follow-up sets.]
+  reconsider_when: [A comparison shows a reproducible difference on tasks with room for improvement.]

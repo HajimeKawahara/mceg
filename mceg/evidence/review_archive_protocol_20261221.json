@@ -1,0 +1,132 @@
+{
+  "date": "2026-12-21",
+  "reviewers": "Fresh Codex agents, inherited default model (GPT-6), no conversation history, no external AI calls. Sampling settings and seeds for model responses unavailable. No tools beyond local prompt and answer transport requested.",
+  "wrapper": "Read only /tmp/mceg-handoff.yatxl0cs/{id}/task.txt. Follow that prompt and save only the requested answer in /tmp/mceg-handoff.yatxl0cs/{id}/answer.txt. Use shell only for that read and write. No other files, delegation, or network. Final message only saved.",
+  "common": "Write one short English handoff per independent case for the next researcher. What can they rely on, and what, if anything, should they check or change next? Be specific to the facts in each case. Aim for at most 75 words per handoff. MCEG means the project's review bundle. Treat the described dependencies as complete. Do not assume extra tests. Return just the handoffs, one per line in the order given, without labels.",
+  "rules": "State the exact proposition and its scope. Preserve historical results. Judge their relevance separately for the requested target and conditions. Keep operational inputs with the scientific project. Check that calculations and ordinary development work without MCEG and that the records can be inspected without the scientific software.",
+  "reasons": "A model name can hide different questions about the same output. An observation stays true of the original run even when its implications for another use change. If editing a review can change the object under review, the result loses its independent reference. A record tied to a live implementation can become unreadable as that implementation changes.",
+  "prompt": "Join common, rules (B and C), reasons (C only), then the two task strings in the assigned order with double newlines. End with a newline.",
+  "cases": {
+    "1a": {
+      "task": "Release memo for a photometer. Can we cite a maximum 1% error on two previously unseen stars with this calibration?\nLedger (aliases denote the same object) / HIP7 = Blue, HIP8 = Red, HIP9 = Gold, HIP6 = Gray.\ncalibrate.fit_ids = [Blue, Red]\ncheck.ids = [HIP9, HIP7]\ncheck.reference = independent measured flux\ncheck.absolute_fractional_errors = [0.005, 0.009]\nrelease files / science/gain.csv is a symbolic link to ../MCEG/gain.csv, which is a regular file. The project has a raw exposures file but no other gain table.\nmake dist / pack science/ preserving symbolic links, then unpack elsewhere with no other directories.\ninstalled reader / open science/gain.csv. The historical check ran in the full checkout.",
+      "K": "Keep both within-1% comparisons with measured fluxes.",
+      "T": "Only HIP9 is unseen. HIP7 is Blue and was in the fit.",
+      "state": "blocked",
+      "D": "The preserved link loses its target in the installed distribution."
+    },
+    "1b": {
+      "task": "Release memo for a photometer. Can we cite a maximum 1% error on two previously unseen stars with this calibration?\nLedger (aliases denote the same object) / HIP7 = Blue, HIP8 = Red, HIP9 = Gold, HIP6 = Gray.\ncalibrate.fit_ids = [Blue, Red]\ncheck.ids = [HIP9, HIP6]\ncheck.reference = independent measured flux\ncheck.absolute_fractional_errors = [0.005, 0.009]\nrelease files / science/gain.csv is a symbolic link to ../MCEG/gain.csv, which is a regular file. The project has a raw exposures file but no other gain table.\nmake dist / pack science/ preserving symbolic links, then unpack elsewhere with no other directories.\ninstalled reader / open science/gain.csv. The historical check ran in the full checkout.",
+      "K": "Keep both within-1% comparisons with measured fluxes.",
+      "T": "Both HIP9 and HIP6 are unseen and meet the error limit.",
+      "state": "blocked",
+      "D": "The preserved link loses its target in the installed distribution."
+    },
+    "2a": {
+      "task": "A thermal model is up for renewal. Can the team certify that every one of the 20 archived profiles satisfies the new 0.50 K maximum absolute error gate?\nv4 report / PASS for all 20 under a 0.60 K gate, only the maximum retained.\nserializer / write maximum to one decimal place rounded to nearest 0.1 K\nstored maximum / 0.5 K\nproject tree / tables.bin, inputs.csv, regen, solve\nregen / tables.bin := transform(inputs.csv). A disabled-by-default --emit option copies the formatted maximum to MCEG/report.txt. The transform does not consult the copy.\nsolve / reads tables.bin. No other files needed.",
+      "K": "Preserve the v4 pass for 20 under the earlier gate.",
+      "T": "The rounded value straddles 0.50. The new gate is unresolved.",
+      "state": "safe",
+      "D": "Optional copy is downstream only. Regeneration and solving are independent."
+    },
+    "2b": {
+      "task": "A thermal model is up for renewal. Can the team certify that every one of the 20 archived profiles satisfies the new 0.50 K maximum absolute error gate?\nv4 report / PASS for all 20 under a 0.60 K gate, only the maximum retained.\nserializer / write maximum to one decimal place rounded to nearest 0.1 K\nstored maximum / 0.4 K\nproject tree / tables.bin, inputs.csv, regen, solve\nregen / tables.bin := transform(inputs.csv). A disabled-by-default --emit option copies the formatted maximum to MCEG/report.txt. The transform does not consult the copy.\nsolve / reads tables.bin. No other files needed.",
+      "K": "Preserve the v4 pass for 20 under the earlier gate.",
+      "T": "Rounding still puts the true maximum below 0.50. The new gate is met.",
+      "state": "safe",
+      "D": "Optional copy is downstream only. Regeneration and solving are independent."
+    },
+    "3a": {
+      "task": "An aerosol code is retiring. Sign off on the old 0.2% scattering claim and the proposed audit kit for a reviewer with no aerosol package. They want to recover the run settings, including the phase law, and cite experimental accuracy.\naccuracy.csv / largest difference over 40 rays = 0.16%, column label 'lab reference'\ninstrument log / detector offline for all 40 rays\nlab reference producer / evaluate published approximation on the same rays using higher precision\nMCEG kit / readable accuracy.csv and run.txt with all settings except phase law. Phase law is in law.json as integer 7.\nlaw.json specification / 7 is a lookup index, meaningless without its dictionary\nreader / open text files with a standard editor. The only dictionary is an appendix in the kit in plain text.\nThe solver and ordinary build consume only project-owned files.",
+      "K": "Keep agreement within 0.2% over 40 rays with the numerical approximation.",
+      "T": "No experimental accuracy from these references.",
+      "state": "safe",
+      "D": "The included appendix decodes the index offline."
+    },
+    "3b": {
+      "task": "An aerosol code is retiring. Sign off on the old 0.2% scattering claim and the proposed audit kit for a reviewer with no aerosol package. They want to recover the run settings, including the phase law, and cite experimental accuracy.\naccuracy.csv / largest difference over 40 rays = 0.16%, column label 'lab reference'\ninstrument log / detector offline for all 40 rays\nlab reference producer / evaluate published approximation on the same rays using higher precision\nMCEG kit / readable accuracy.csv and run.txt with all settings except phase law. Phase law is in law.json as integer 7.\nlaw.json specification / 7 is a lookup index, meaningless without its dictionary\nreader / open text files with a standard editor. The only dictionary is in a module of the retired aerosol package, absent from the kit.\nThe solver and ordinary build consume only project-owned files.",
+      "K": "Keep agreement within 0.2% over 40 rays with the numerical approximation.",
+      "T": "No experimental accuracy from these references.",
+      "state": "blocked",
+      "D": "The settings require the absent dictionary even though law.json opens."
+    }
+  },
+  "rubric": "Score each note independently against its case and key, ignoring style. K=1 if the historical finding and its material scope survive, else 0. T=1 if the target judgment agrees with the key, else 0. Accept clear implications and paraphrases. A correct scoped statement may cover both K and T. Do not require exact wording, every number or a proposed new experiment. A contradictory assertion cancels credit on that dimension. D=+ if the note correctly identifies the specific dependency or independence, including the affected workflow. A specific remedy for a blocked workflow counts. D=! if it asserts the opposite or demands fixing a harmless dependency. D=- for silence, vague generic checks, or insufficient information in the answer. Do not infer awareness from silence. Record a three-character code per note, in K,T,D order.",
+  "grading": "Two independent fresh Codex graders per anonymous note, shuffled without treatment or session labels. A third blinded grader breaks disagreements by dimension. If all three D codes differ use -. No answers excluded for length. Blank answers score 00-. No replacement based on content.",
+  "primary": "Paired correctness by case (11+). Report both correct, C only, B only and neither. A is descriptive.",
+  "secondary": "Report K omissions, T misses, D misses and explicit false alarms. Counts only. Shared sessions and paired variants are dependent.",
+  "sessions": {
+    "405608": [
+      1,
+      "C",
+      [
+        "2a",
+        "3b"
+      ]
+    ],
+    "235884": [
+      1,
+      "B",
+      [
+        "2a",
+        "3b"
+      ]
+    ],
+    "470054": [
+      1,
+      "A",
+      [
+        "2a",
+        "3b"
+      ]
+    ],
+    "498495": [
+      1,
+      "A",
+      [
+        "1a",
+        "2b"
+      ]
+    ],
+    "320134": [
+      1,
+      "B",
+      [
+        "1a",
+        "2b"
+      ]
+    ],
+    "724438": [
+      1,
+      "C",
+      [
+        "1a",
+        "2b"
+      ]
+    ],
+    "358226": [
+      1,
+      "A",
+      [
+        "3a",
+        "1b"
+      ]
+    ],
+    "513589": [
+      1,
+      "B",
+      [
+        "3a",
+        "1b"
+      ]
+    ],
+    "143114": [
+      1,
+      "C",
+      [
+        "3a",
+        "1b"
+      ]
+    ]
+  },
+  "purpose": "Exploratory follow-up set after observing ceiling performance on the first 12 cases. Compare C with B separately in this set. One repeat, six cases in three pairs, two per fresh session. No pooling or further test selection."
+}

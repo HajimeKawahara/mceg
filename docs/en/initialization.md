@@ -60,6 +60,12 @@ files. Keep review_pending true until human review of model boundaries and links
 Run mceg check, mceg explain and mceg coverage . from the provider root; explain
 UNKNOWN results and coverage gaps. Link the records from the provider's docs.
 Report changed files, actual checks, remaining gaps and required human review.
+
+After the analysis, suggest a pull request to HajimeKawahara/mceg against
+develop only if you identified a concrete bug or missing feature in MCEG.
+Scientific unknowns and provider issues alone do not qualify. Describe the
+observed limitation, expected behavior and a minimal synthetic test. Keep
+research data private and get the user's approval before publishing anything.
 ```
 
 Review the generated diff using the manual workflow below. A readable draft or

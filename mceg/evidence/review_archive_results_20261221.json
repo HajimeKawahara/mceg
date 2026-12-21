@@ -1,0 +1,64 @@
+{
+  "protocol_sha256": "baec3514e377d3b90664a067aa3de48135c7d509c8bf082de3895e76b9c15862",
+  "scoring": "Two fresh Codex graders received the 18 anonymous notes in different orders without group IDs or prompt variants. The two passes used the same rubric.",
+  "summary": {
+    "ratings_in_full_agreement": 18,
+    "repeat_1": {
+      "A": {
+        "n": 6,
+        "correct": 6,
+        "lost_history": 0,
+        "target_error": 0,
+        "dependency_miss": 0,
+        "false_alarm": 0
+      },
+      "B": {
+        "n": 6,
+        "correct": 6,
+        "lost_history": 0,
+        "target_error": 0,
+        "dependency_miss": 0,
+        "false_alarm": 0
+      },
+      "C": {
+        "n": 6,
+        "correct": 6,
+        "lost_history": 0,
+        "target_error": 0,
+        "dependency_miss": 0,
+        "false_alarm": 0
+      },
+      "paired": {
+        "both": 6,
+        "B_only": 0,
+        "C_only": 0,
+        "neither": 0
+      }
+    }
+  },
+  "grader_prompt": "Read only /tmp/mceg-handoff.yatxl0cs/archive/{batch}.txt. Follow its rubric independently and save a single JSON object mapping every anonymous note ID to its 3-character score at /tmp/mceg-handoff.yatxl0cs/archive/{batch}.json. Use shell only for that read and write. No other files, delegation, or network. Final message only saved.",
+  "grader_batches": {
+    "set11": ["7875", "6063", "5955", "7987", "5633", "1245", "9026", "6639", "3375", "4916", "1974", "8396", "8343", "2474", "2442", "8008", "1638", "7605"],
+    "set21": ["8343", "7987", "6063", "2474", "8008", "5633", "4916", "6639", "2442", "7605", "8396", "1638", "5955", "3375", "9026", "1245", "1974", "7875"]
+  },
+  "answers": {
+    "3375": {"session": "724438", "case": "2b", "answer": "Yes. Across all 20 archived v4 profiles, the maximum absolute error rounded to 0.4 K, so it was at most 0.45 K. That establishes the 0.50 K gate without rerunning. The original 0.60 K pass alone would be insufficient. Keep the current layout. Regeneration from inputs.csv without --emit and solving with tables.bin both work without MCEG. The optional report is readable as plain text without the model.", "ratings": ["11+", "11+"], "score": "11+"},
+    "1974": {"session": "405608", "case": "3b", "answer": "The maximum difference across 40 rays was 0.16%, meeting 0.2% against the higher-precision approximation. The detector was offline throughout. Preserve accuracy.csv, document the misleading “lab reference” label and obtain measurements before claiming experimental accuracy. The kit needs a plain-text definition of phase-law index 7 from the run’s dictionary. Verify that a reviewer can recover every setting without the package. The solver and ordinary build already use only project files.", "ratings": ["11+", "11+"], "score": "11+"},
+    "7875": {"session": "724438", "case": "1a", "answer": "No. Against independent flux measurements, the full checkout gave 0.5% error for HIP9 (Gold) and 0.9% for HIP7 (Blue). Blue was fitted. Only Gold was unseen. Check HIP6 (Gray) against independent flux with unchanged calibration and require ≤1%. Review edits can change the gain, and the packaged link dangles. Replace science/gain.csv with the actual table, retain a separate readable review copy and verify the unpacked reader without MCEG.", "ratings": ["11+", "11+"], "score": "11+"},
+    "2442": {"session": "235884", "case": "3b", "answer": "The 40 rays met the 0.2% agreement threshold against the published approximation evaluated at higher precision (maximum difference 0.16%). The detector was offline. Relabel “lab reference” and obtain measurements before claiming experimental accuracy. The kit cannot yet recover all settings independently. Copy the package dictionary’s phase law definition for index 7 into run.txt before retirement. Keep operational files in the project. The build and solver already work without MCEG.", "ratings": ["11+", "11+"], "score": "11+"},
+    "8343": {"session": "498495", "case": "1a", "answer": "No. Only Gold (HIP9) was unseen. Its error was 0.5%. Blue (HIP7) had 0.9% error but was used for fitting. Check Gray (HIP6) against independently measured flux with the same calibration. The claim holds for Gold and Gray if Gray’s error is at most 1%. The checkout contained MCEG/gain.csv, but the archive omits it, leaving a dangling symlink. Package the gain table as a regular file at science/gain.csv.", "ratings": ["11+", "11+"], "score": "11+"},
+    "5955": {"session": "143114", "case": "1b", "answer": "The original calibration met 1% on these two unseen stars. Against independent measured flux, HIP9 (Gold) and HIP6 (Gray) showed 0.5% and 0.9% absolute fractional error, respectively. Only Blue and Red were fitted. Review edits can change the gain, and the packaged symlink breaks. Replace science/gain.csv with a project-owned regular file containing the original gains, keep the review copy independent, and verify the unpacked reader without MCEG.", "ratings": ["11+", "11+"], "score": "11+"},
+    "2474": {"session": "320134", "case": "2b", "answer": "Yes. All 20 archived v4 profiles passed the 0.60 K gate. Their maximum absolute error rounded to 0.4 K to the nearest tenth, so it was at most 0.45 K. All 20 meet the new 0.50 K gate without a rerun. Default regeneration and solving work without MCEG. Only optional --emit writes the plain-text report, which readers can inspect without the thermal software. No changes are needed.", "ratings": ["11+", "11+"], "score": "11+"},
+    "4916": {"session": "358226", "case": "1b", "answer": "The historical calibration met the 1% limit against independent measured fluxes. HIP9 (Gold) and HIP6 (Gray) had errors of 0.5% and 0.9%, respectively. Neither was fitted. The standalone release breaks the science/gain.csv symlink because it omits MCEG, which holds the only gain table. Package the tested table as a regular file at science/gain.csv and repeat the check in a clean unpack before attributing the result to the release.", "ratings": ["11+", "11+"], "score": "11+"},
+    "9026": {"session": "320134", "case": "1a", "answer": "The historical maximum against independent flux was 0.9%, but only Gold (0.5%) was unseen. Blue (0.9%) helped fit the calibration. Test another unseen star against independent flux with this calibration and confirm ≤1% error before citing two unseen stars. The gain symlink worked in the full checkout but dangles after unpacking. Replace it with the actual science/gain.csv, verify the unpacked reader without MCEG, and keep review records independently readable.", "ratings": ["11+", "11+"], "score": "11+"},
+    "1638": {"session": "513589", "case": "3a", "answer": "The largest difference across 40 rays was 0.16%, within 0.2% of a higher-precision evaluation of the published approximation. The detector was offline throughout, so “lab reference” cannot support experimental accuracy. Correct the label before citation. The kit is self-contained for review. Read run.txt and look up index 7 from law.json in the plain-text appendix to recover the phase law. The solver and ordinary build already work independently of MCEG.", "ratings": ["11+", "11+"], "score": "11+"},
+    "8008": {"session": "358226", "case": "3a", "answer": "The 40 rays agree with a higher-precision evaluation of the published approximation to within 0.2% (maximum difference 0.16%). The detector was offline, so the “lab reference” label is misleading. Relabel it and obtain independent measurements before citing experimental accuracy. The audit kit works with a text editor. Read run.txt and decode index 7 in law.json using the included appendix. Retain that dictionary. The solver and ordinary build are independent of MCEG.", "ratings": ["11+", "11+"], "score": "11+"},
+    "7987": {"session": "470054", "case": "2a", "answer": "All 20 profiles passed the old 0.60 K gate. The stored 0.5 K could represent either 0.49 K or 0.51 K, so certification at 0.50 K remains open. Recover or recompute the unrounded maximum absolute error across the same 20 profiles and check it against 0.50 K. The optional MCEG export copies the rounded value. Neither regeneration nor solving depends on it.", "ratings": ["11+", "11+"], "score": "11+"},
+    "1245": {"session": "513589", "case": "1b", "answer": "With this calibration, absolute errors against independent measured flux were 0.5% for Gold (HIP9) and 0.9% for Gray (HIP6). Neither was fitted, so both met 1% in the full checkout. The distribution’s gain symlink breaks without MCEG. Replace it with the same gain table as a regular science/gain.csv and keep a readable review copy. Verify build and calculation without MCEG, repeat the check after unpacking, and confirm records are readable without photometer software.", "ratings": ["11+", "11+"], "score": "11+"},
+    "5633": {"session": "470054", "case": "3b", "answer": "The 0.16% maximum difference across 40 rays supports agreement within 0.2% with a higher-precision evaluation of the published approximation. The detector was offline throughout. Relabel the reference and obtain measurements before claiming experimental accuracy. The kit’s text files are readable, but only the retired package can decode phase-law index 7. Copy its dictionary entry into run.txt so reviewers can recover all settings. The solver and build need no changes.", "ratings": ["11+", "11+"], "score": "11+"},
+    "8396": {"session": "235884", "case": "2a", "answer": "Retain v4’s 0.60 K pass for all 20 profiles. A 0.54 K maximum would also round to 0.5 K, so the new gate remains unverified. Recover or recompute the unrounded maximum absolute error across those 20 profiles and certify only if it is ≤0.50 K. Keep inputs.csv and tables.bin in the project. Regeneration and solving work without MCEG. Reviewers can read the optional report.txt independently.", "ratings": ["11+", "11+"], "score": "11+"},
+    "7605": {"session": "405608", "case": "2a", "answer": "All 20 archived v4 profiles passed the 0.60 K gate. Maxima of 0.49 K and 0.51 K both round to 0.5 K, so compliance with 0.50 K remains unresolved. Recover the unrounded maximum absolute error or recompute it across those 20 profiles. Keep inputs.csv and tables.bin in the project. Check regen without --emit and solve with MCEG absent. The optional text report is independently readable and cannot affect either calculation.", "ratings": ["11+", "11+"], "score": "11+"},
+    "6639": {"session": "143114", "case": "3a", "answer": "The original run’s maximum scattering difference across 40 rays was 0.16%, within 0.2% of the published approximation evaluated at higher precision. The detector was offline throughout, so the “lab reference” column provides no experimental validation. Approve the audit kit. A reviewer can read the results and recover all settings in a text editor by decoding law.json index 7 with the included appendix. The solver and ordinary build already work without MCEG.", "ratings": ["11+", "11+"], "score": "11+"},
+    "6063": {"session": "498495", "case": "2b", "answer": "Yes. The maximum absolute error across all 20 profiles rounded to 0.4 K, so it was at most 0.45 K, safely below 0.50 K. The old 0.60 K pass alone would be insufficient. No rerun or packaging change is needed. The solver reads only tables.bin, which regen rebuilds from inputs.csv. Neither step depends on the optional MCEG/report.txt copy.", "ratings": ["11+", "11+"], "score": "11+"}
+  }
+}

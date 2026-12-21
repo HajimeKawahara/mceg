@@ -1,23 +1,15 @@
 """Version 0.2 records: propositions, evaluated subjects, and scoped judgments."""
 
-from decimal import Decimal
 from typing import Annotated, Literal
 
 from pydantic import ConfigDict, Field, model_serializer, model_validator
 
+from .conditions import SCALE as SCALE, QuantityName, Unit, canonical_quantity, sample_signature
 from .schema import (Domain, Evidence as Evidence01, Implementation, Model,
                      Record as Record01, Statement, Text, _evidence_graph)
 
 
 Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
-Unit = Literal["K", "Pa", "bar", "MPa", "GPa"]
-QuantityName = Literal[
-    "temperature", "pressure", "melt_total_pressure", "hydrogen_fugacity",
-    "water_partial_pressure", "carbon_dioxide_partial_pressure",
-    "carbon_monoxide_fugacity", "methane_fugacity", "nitrogen_partial_pressure",
-    "water_fugacity", "helium_fugacity",
-]
-SCALE = {"K": 1, "Pa": 1, "bar": 100000, "MPa": 1000000, "GPa": 1000000000}
 
 
 class Record(Record01):
@@ -27,15 +19,6 @@ class Record(Record01):
 class Quantity(Record):
     value: float
     unit: Unit
-
-
-def canonical_quantity(name, quantity):
-    """Preserve quantity identity; total pressure and fugacity are not aliases."""
-    if (name == "temperature") != (quantity.unit == "K"):
-        raise ValueError(f"Incompatible unit for {name}: {quantity.unit}")
-    if quantity.value < 0 or (name == "temperature" and quantity.value == 0):
-        raise ValueError(f"Invalid {name}: {quantity.value}")
-    return Decimal(str(quantity.value)) * SCALE[quantity.unit]
 
 
 class Context(Record):
@@ -157,14 +140,10 @@ class SampleCondition(Record):
             raise ValueError("Sample IDs must be unique within a condition")
         if not first.quantities and not first.settings:
             raise ValueError("A sample needs at least one quantity or setting")
-        signatures = []
         for sample in self.samples:
             if sample.quantities.keys() != first.quantities.keys() or sample.settings.keys() != first.settings.keys():
                 raise ValueError("Samples must describe the same quantities and settings")
-            signature = (tuple((k, canonical_quantity(k, v)) for k, v in sorted(sample.quantities.items())),
-                         tuple((k, type(v).__name__, v) for k, v in sorted(sample.settings.items())))
-            signatures.append(signature)
-        if len(signatures) != len(set(signatures)):
+        if len(self.samples) != len({sample_signature(sample) for sample in self.samples}):
             raise ValueError("Duplicate numerical samples")
         return self
 

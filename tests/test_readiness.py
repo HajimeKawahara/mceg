@@ -5,6 +5,7 @@ from hashlib import sha256
 import json
 
 import pytest
+import yaml
 
 from mceg import ContractV04
 from mceg.__main__ import main
@@ -52,6 +53,20 @@ def update_json(path, update):
     data = json.loads(path.read_text())
     update(data)
     path.write_text(json.dumps(data))
+
+
+@pytest.mark.parametrize("suffix", [".yaml", ".json"])
+def test_rejects_ambiguous_use_mode(setup, capsys, suffix):
+    path, manifest = write_use(setup)
+    path = path.with_suffix(suffix)
+    if suffix == ".yaml":
+        path.write_text("mode: exploration\n" + yaml.safe_dump(manifest))
+    else:
+        path.write_text('{"mode": "exploration", ' + json.dumps(manifest)[1:])
+    with pytest.raises(SystemExit) as error:
+        main(["readiness", str(path), "--root", str(path.parent)])
+    assert error.value.code == 2
+    assert "Duplicate mapping key" in capsys.readouterr().err
 
 
 def test_ready_requires_current_pinned_sources_and_scoped_support(setup, capsys):

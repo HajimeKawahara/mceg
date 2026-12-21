@@ -8,7 +8,7 @@ from pathlib import Path
 import stat
 from tempfile import NamedTemporaryFile
 
-from .coverage import _local
+from ._paths import _local
 from .validator import read_document
 
 
@@ -40,9 +40,10 @@ def _unchanged(before, after):
                  or (before.st_nlink == 2 and after.st_nlink == 1)))
 
 
-def _stream(path, target=None):
+def _stream(path, target=None, *, before=None):
     """Check the opened file and the original path across the entire copy."""
-    before = path.lstat()
+    if before is None:
+        before = path.lstat()
     if not stat.S_ISREG(before.st_mode):
         raise ValueError(f"Expected a regular file: {path}")
     digest = sha256()
@@ -114,13 +115,48 @@ def publish(root, relative, data):
         return _publish(stream, path)
 
 
-def capture(root, relative, store, *, expected=None):
-    """Write one content-addressed object. Never replace an existing object."""
+def pin_file(root, relative, store, *, max_object_bytes=None, expected=None):
+    """Return the digest and, only for a reference, its byte count."""
+    source = _local(root, relative)
+    before = source.lstat()
+    digest = _stream(source, before=before)
+    if expected is not None and digest != expected:
+        raise ValueError(f"Digest mismatch for {relative}")
+    if max_object_bytes is not None and before.st_size > max_object_bytes:
+        return digest, before.st_size
+
+    # Repeated inputs can be much larger than the free space in the store.
+    path = _local(store, object_path(digest))
+    if path.exists():
+        if _stream(path) != digest:
+            raise ValueError(f"Corrupt stored object: {digest}")
+        return digest, None
+
     with _temporary(store) as stream:
-        digest = _stream(_local(root, relative), stream)
-        if expected is not None and digest != expected:
-            raise ValueError(f"Digest mismatch for {relative}")
+        if _stream(source, stream, before=before) != digest:
+            raise ValueError(f"File changed during capture: {source}")
         path = _local(store, object_path(digest))
         if not _publish(stream, path) and _stream(path) != digest:
             raise ValueError(f"Corrupt stored object: {digest}")
+    return digest, None
+
+
+def capture(root, relative, store, *, expected=None):
+    """Archive a verified private copy, reusing an existing object when possible."""
+    digest, _ = pin_file(root, relative, store, expected=expected)
     return digest
+
+
+class MissingReference(ValueError):
+    """The caller has not supplied the directory containing a referenced file."""
+
+
+def file_location(store, name, pin, references, work):
+    """Resolve a local pin without falling back to live files for archived pins."""
+    if references and name in references:
+        if work is not None:
+            return directory(work), name
+        # An exported review bundle can contain the referenced bytes.
+        if not _local(store, object_path(pin)).exists():
+            raise MissingReference(f"Provide --work to check the referenced file {name}")
+    return store, object_path(pin)

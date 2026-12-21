@@ -13,6 +13,13 @@ from .schema_v02 import Digest, Record
 from .validator import read_document
 
 
+def integrity_status(statuses):
+    states = set(statuses)
+    if "FAIL" in states:
+        return "FAIL"
+    return "PASS" if states == {"PASS"} else "UNKNOWN"
+
+
 class _Location(Record):
     source: Text
     sha256: Digest

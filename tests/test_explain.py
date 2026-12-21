@@ -17,6 +17,26 @@ H2 = ROOT / "contracts/h2_solubility.yaml"
 V02 = ROOT / "examples/v02/h2_solubility.yaml"
 
 
+@pytest.mark.parametrize("command,expected", [("check", 1), ("explain", 0)])
+def test_unrelated_contracts_do_not_read_curated_defaults(command, expected, monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(_curated, "HERE", tmp_path)
+    # The v0.2 example contains one outside-range assessment.
+    assert main([command, str(H2), str(V02), "--json"]) == expected
+    report = json.loads(capsys.readouterr().out)
+    assert report["context"] is None
+    if command == "check":
+        assert report["context_source"] is None
+
+
+def test_condition_name_alone_does_not_select_curated_guidance(tmp_path, capsys):
+    contract = tmp_path / "renamed.yaml"
+    contract.write_text(V02.read_text().replace("temperature_seo", "temperature_range"))
+    assert main(["explain", str(contract), "--json"]) == 0
+    items = json.loads(capsys.readouterr().out)["contracts"][0]["items"]
+    condition = next(item for item in items if item["name"] == "temperature_range")
+    assert "--assessment ID" in condition["suggested_steps"][0]["action"]
+
+
 def test_recorded_access_barrier_and_required_scope_are_visible_without_mutation(capsys):
     before = H2.read_bytes()
     assert main(["explain", str(H2), "--evidence", "experimental_fit"]) == 0

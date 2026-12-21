@@ -12,7 +12,8 @@ import textwrap
 
 import yaml
 
-from .coverage import Binding, Inventory, _in_scope, _local, _symbols
+from ._paths import _local
+from .coverage import Binding, Inventory, _in_scope, _symbols
 from .layout import record_directory
 from .schema_v02 import ContractV02
 from .validator import read_document

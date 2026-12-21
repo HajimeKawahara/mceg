@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.2.3 - 2026-12-21
+
+- Skip temporary copies of files already in the trial store. Use
+  `trial begin --max-object-bytes N` to record larger inputs and outputs by
+  reference and supply `--work` when verifying, restoring or exporting them.
+  Keep a backup of referenced files. Trials without a limit still archive
+  every declared local file.
+- Reject duplicate keys in YAML and JSON use manifests. Reusing a Context ID
+  now rejects changes to setting types, including a switch from `true` to `1`.
+- Load the archived ExoGibbs defaults only for the corresponding v0.1 example
+  in `check` and `explain`.
 
 ## 0.2.2 - 2026-12-21
 

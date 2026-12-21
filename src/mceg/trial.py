@@ -11,12 +11,12 @@ from uuid import uuid4
 from pydantic import AfterValidator, Field, TypeAdapter, model_validator
 import yaml
 
-from .audit import _status
-from .coverage import _local, _relative
-from .integrity import check_file, load_artifact_locations
+from ._paths import _local, _relative
+from .integrity import check_file, integrity_status, load_artifact_locations
 from .schema import Text
 from .schema_v02 import Digest, Record
-from .trial_store import capture, digest_file, directory, encode, object_path, publish, read_record
+from .trial_store import (MissingReference, digest_file, directory, encode, file_location,
+                          pin_file, publish, read_record)
 
 
 def _path(value):
@@ -41,6 +41,7 @@ def _now():
 
 
 FileName = Annotated[str, AfterValidator(_path)]
+References = dict[FileName, Annotated[int, Field(gt=0)]]
 TrialID = Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
 Timestamp = Annotated[str, AfterValidator(_timestamp)]
 _ID = TypeAdapter(TrialID)
@@ -58,6 +59,7 @@ class _Description(Record):
     settings: dict[Text, str | int | float | bool]
     expected_outputs: list[FileName] = Field(min_length=1)
     external_inputs: dict[str, Digest] = Field(default_factory=dict)
+    max_object_bytes: int | None = Field(default=None, ge=0)
     revision: Text | None = None
     parent: Parent | None = None
     parents: list[Parent] | None = Field(default=None, min_length=1)
@@ -85,16 +87,27 @@ class Plan(_Description):
     inputs: list[FileName] = Field(min_length=1)
 
 
+def _validate_references(pins, references, limit):
+    if (references is None) != (limit is None):
+        raise ValueError("A byte limit requires a reference map")
+    if references and (set(references) - pins.keys() or min(references.values()) <= limit):
+        raise ValueError("References must identify pinned files larger than max_object_bytes")
+
+
 class Start(_Description):
-    format: Literal["mceg-trial-start-v1", "mceg-trial-start-v2"]
+    format: Literal["mceg-trial-start-v1", "mceg-trial-start-v2", "mceg-trial-start-v3"]
     trial_id: TrialID
     started_at: Timestamp
     inputs: dict[FileName, Digest] = Field(min_length=1)
+    referenced_inputs: References | None = None
 
     @model_validator(mode="after")
-    def parent_format(self):
-        if (self.format == "mceg-trial-start-v2") != bool(self.parents):
+    def record_format(self):
+        if (self.format == "mceg-trial-start-v3") != (self.max_object_bytes is not None):
+            raise ValueError("A byte limit requires trial start v3")
+        if self.max_object_bytes is None and (self.format == "mceg-trial-start-v2") != bool(self.parents):
             raise ValueError("A parents list requires trial start v2, single parent uses v1")
+        _validate_references(self.inputs, self.referenced_inputs, self.max_object_bytes)
         if any(p.trial_id == self.trial_id for p in self.lineage):
             raise ValueError("A trial cannot be its own parent")
         return self
@@ -120,13 +133,14 @@ class Result(Record):
 
 
 class Finish(Result):
-    format: Literal["mceg-trial-finish-v1"]
+    format: Literal["mceg-trial-finish-v1", "mceg-trial-finish-v2"]
     trial_id: TrialID
     start_sha256: Digest
     finished_at: Timestamp
     capture: Literal["complete", "partial"]
     input_check: Literal["matched", "changed", "unknown"]
     outputs: dict[FileName, Digest]
+    referenced_outputs: References | None = None
     capture_errors: dict[FileName, Text] = Field(default_factory=dict)
     input_issues: dict[FileName, Text] = Field(default_factory=dict)
 
@@ -136,6 +150,9 @@ def validate_pair(start, start_sha256, end):
         raise ValueError("Trial ID or start digest mismatch")
     if _utc(end.finished_at) < _utc(start.started_at):
         raise ValueError("Finish predates start")
+    if (end.format == "mceg-trial-finish-v2") != (start.max_object_bytes is not None):
+        raise ValueError("A byte limit requires trial finish v2")
+    _validate_references(end.outputs, end.referenced_outputs, start.max_object_bytes)
     missing = set(start.expected_outputs) - end.outputs.keys()
     if (missing != end.capture_errors.keys() or set(end.outputs) - set(start.expected_outputs)
             or (end.capture == "complete") != (not missing)):
@@ -151,19 +168,31 @@ def _check_parent(store, parent):
         raise ValueError("Expected a closed parent trial with the recorded finish digest")
 
 
-def begin(plan, *, work, store):
-    """Capture all inputs or return no ticket. The caller owns execution."""
+def begin(plan, *, work, store, max_object_bytes=None):
+    """Pin all inputs. A per-file byte limit applies to this trial's inputs and outputs."""
     plan = Plan.model_validate(plan)
+    if max_object_bytes is not None:
+        if plan.max_object_bytes is not None and plan.max_object_bytes != max_object_bytes:
+            raise ValueError("Conflicting max_object_bytes limits")
+        plan = Plan.model_validate(dict(plan.model_dump(), max_object_bytes=max_object_bytes))
     work, store = directory(work), directory(store, create=True)
     for parent in plan.lineage:
         _check_parent(store, parent)
     for name in plan.expected_outputs:
         if _local(work, name).exists():
             raise ValueError(f"Output already exists: {name}")
-    inputs = {name: capture(work, name, store) for name in plan.inputs}
+    inputs, references = {}, {}
+    for name in plan.inputs:
+        inputs[name], size = pin_file(work, name, store, max_object_bytes=plan.max_object_bytes)
+        if size is not None:
+            references[name] = size
     trial_id = uuid4().hex
+    version = "v2" if plan.parents else "v1"
+    if plan.max_object_bytes is not None:
+        version = "v3"
     start = Start(**plan.model_dump(exclude={"inputs"}), inputs=inputs, trial_id=trial_id,
-                  format="mceg-trial-start-v2" if plan.parents else "mceg-trial-start-v1",
+                  format=f"mceg-trial-start-{version}",
+                  referenced_inputs=references if plan.max_object_bytes is not None else None,
                   started_at=_now())
     data = encode(start.model_dump(exclude_none=True))
     if not publish(store, f"trials/{trial_id}/start.json", data):
@@ -203,7 +232,7 @@ def finish(ticket, result, *, work, store):
     if previous:
         return _retry(previous, result)
     work = directory(work)
-    issues, errors, outputs = {}, {}, {}
+    issues, errors, outputs, references = {}, {}, {}, {}
     changed = False
     for name, pin in start.inputs.items():
         try:
@@ -214,10 +243,15 @@ def finish(ticket, result, *, work, store):
             issues[name] = str(exc)
     for name in start.expected_outputs:
         try:
-            outputs[name] = capture(work, name, store)
+            outputs[name], size = pin_file(work, name, store, max_object_bytes=start.max_object_bytes)
+            if size is not None:
+                references[name] = size
         except (OSError, ValueError) as exc:
             errors[name] = str(exc)
-    end = Finish(**result.model_dump(), format="mceg-trial-finish-v1", trial_id=trial_id,
+    limited = start.max_object_bytes is not None
+    end = Finish(**result.model_dump(), trial_id=trial_id,
+                 format="mceg-trial-finish-v2" if limited else "mceg-trial-finish-v1",
+                 referenced_outputs=references if limited else None,
                  start_sha256=digest, finished_at=_now(), outputs=outputs, capture_errors=errors,
                  capture="partial" if errors else "complete", input_issues=issues,
                  input_check="changed" if changed else "unknown" if issues else "matched")
@@ -252,7 +286,8 @@ def list_trials(*, store, study=None, since=None):
         if study and study != start.study:
             continue
         info = start.model_dump(include={"study", "trial_id", "scope", "settings", "parent", "parents", "started_at",
-                                         "revision", "command", "expected_outputs"},
+                                         "revision", "command", "expected_outputs", "max_object_bytes",
+                                         "referenced_inputs"},
                                 exclude_none=True)
         if not end:
             opened.append(info)
@@ -265,19 +300,34 @@ def list_trials(*, store, study=None, since=None):
     return dict(events=events, open=opened, invalid=invalid)
 
 
-def verify(trial_id, *, store, artifact_locations=None):
-    """Check stored file identities independently of the recorded execution outcome."""
+def verify(trial_id, *, store, artifact_locations=None, work=None):
+    """Check file identities, using work only for files recorded by reference."""
     store = directory(store)
     start, _, end, _ = _records(store, trial_id)
     locations = load_artifact_locations(artifact_locations) if artifact_locations else None
     files, seen = [], {}
-    for group, pins in (("inputs", start.inputs), ("outputs", end.outputs if end else {})):
+    groups = [("inputs", start.inputs, start.referenced_inputs)]
+    if end:
+        groups.append(("outputs", end.outputs, end.referenced_outputs))
+    for group, pins, references in groups:
         for source, pin in pins.items():
-            path = object_path(pin)
-            if pin not in seen:
-                _local(store, path)
-                seen[pin] = check_file(store, source, pin, stored_path=path)
-            files.append(dict(seen[pin], group=group, source=source))
+            try:
+                root, path = file_location(store, source, pin, references, work)
+            except MissingReference as exc:
+                files.append(dict(group=group, source=source, stored_path=None,
+                                  expected_sha256=pin, actual_sha256=None, status="UNKNOWN",
+                                  referenced_bytes=references[source], reason="reference", message=str(exc)))
+                continue
+            key = root, path, pin
+            if key not in seen:
+                _local(root, path)
+                seen[key] = check_file(root, source, pin, stored_path=path)
+            row = dict(seen[key], group=group, source=source)
+            if references and source in references:
+                row["referenced_bytes"] = references[source]
+                location = "work directory" if work is not None else "store"
+                row["message"] += f" (reference checked in {location})"
+            files.append(row)
     for uri, pin in start.external_inputs.items():
         path = locations.paths.get((uri, pin)) if locations else None
         files.append(dict(check_file(store, uri, pin, stored_path=path), group="external_inputs"))
@@ -293,6 +343,6 @@ def verify(trial_id, *, store, artifact_locations=None):
         states.append("UNKNOWN")
     elif end.capture == "partial":
         states.append("FAIL")
-    return dict(trial_id=trial_id, state="closed" if end else "open", status=_status(states),
+    return dict(trial_id=trial_id, state="closed" if end else "open", status=integrity_status(states),
                 finish=end.model_dump(exclude_none=True) if end else None, files=files,
                 parent_issues=parent_issues)

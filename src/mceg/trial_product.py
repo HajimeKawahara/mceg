@@ -5,12 +5,12 @@ from hashlib import sha256
 from pydantic import TypeAdapter
 
 from .audit import ProductManifest, RecordedFile, _audit_product
-from .coverage import LocalPath, _local
+from ._paths import LocalPath, _local
 from .schema import Text
 from .schema_v02 import Digest, Record
 from .schema_v03 import Key
 from .trial import Finish, Start, _records, validate_pair
-from .trial_store import capture, directory, encode, object_path, publish, read_record
+from .trial_store import capture, directory, encode, file_location, object_path, publish, read_record
 
 
 class ProductPin(Record):
@@ -28,7 +28,7 @@ def _write(root, name, data):
         raise ValueError(f"Conflicting file in export: {name}")
 
 
-def export(trial_id, *, store, root, product, adopt):
+def export(trial_id, *, store, root, product, adopt, work=None):
     """Prepare one portable product. No Contract, selection or prior export is edited."""
     store = directory(store)
     start, data, end, terminal = _records(store, trial_id)
@@ -62,12 +62,14 @@ def export(trial_id, *, store, root, product, adopt):
     root = directory(root, create=True)
     archive = directory(_local(root, "results/trial-store"), create=True)
     locations, copied = [], set()
+    referenced = {**(start.referenced_inputs or {}), **(end.referenced_outputs or {})}
     for source, pin in files.items():
-        obj = object_path(pin)
-        if pin not in copied:
-            capture(store, obj, archive, expected=pin)
-            copied.add(pin)
-        locations.append(dict(source=source, sha256=pin, stored_path=f"results/trial-store/{obj}"))
+        source_root, source_path = file_location(store, source, pin, referenced, work)
+        key = source_root, source_path, pin
+        if key not in copied:
+            capture(source_root, source_path, archive, expected=pin)
+            copied.add(key)
+        locations.append(dict(source=source, sha256=pin, stored_path=f"results/trial-store/{object_path(pin)}"))
     _write(root, f"{base}/start.json", data)
     _write(root, f"{base}/finish.json", terminal)
     _write(root, "locations.json", encode(dict(format="mceg-artifact-locations-v1", locations=locations)))

@@ -230,6 +230,62 @@ evidence:
     actor: ai
     actor_name: Codex
     human_verification: none
+- id: regression_run_layers_20261221
+  kind: numerical_test
+  result: passed
+  summary: All 52 symbolic codec and review lifecycle cases passed.
+  sources:
+  - tests/test_symbolic.py
+  - tests/test_symbolic_lifecycle.py
+  - mceg/evidence/symbolic_layers_20261221.json
+  scope: Finite symbolic codec and source-lifecycle cases. Covers source selection, round trips, error handling,
+    derived displays, legacy digests and change detection in the tested examples. No general proof of equivalence,
+    parser security or physical adequacy.
+  subject: source_layers_20261221
+  context: environment_layers_20261221
+  artifacts:
+  - source: mceg/evidence/symbolic_layers_20261221.json
+    sha256: 92b16f753f33efa835bd8f1f059fb8ebe844181436924401d6cc3d9df9247925
+  provenance:
+    role: primary
+    location: mceg/evidence/symbolic_layers_20261221.json
+    inspection: inspected
+    note: The selected working tree files had identical hashes before and after the run. The receipt records
+      the base commit, file hashes and pytest output.
+  reviews:
+  - scope: Selected regression run and its file pins.
+    method: Compared the selected files to the commit before and after the run and inspected the output.
+    actor: ai
+    actor_name: Codex
+    human_verification: none
+- id: regression_run_release_023_20261221
+  kind: numerical_test
+  result: passed
+  summary: All 52 symbolic codec and review lifecycle cases passed.
+  sources:
+  - tests/test_symbolic.py
+  - tests/test_symbolic_lifecycle.py
+  - mceg/evidence/symbolic_release_023_20261221.json
+  scope: Finite symbolic codec and source-lifecycle cases. Covers source selection, round trips, error handling,
+    derived displays, legacy digests and change detection in the tested examples. No general proof of equivalence,
+    parser security or physical adequacy.
+  subject: source_release_023_20261221
+  context: environment_release_023_20261221
+  artifacts:
+  - source: mceg/evidence/symbolic_release_023_20261221.json
+    sha256: ab69d9a9c4ade9cfbbb7e5d9f83e7a8250b8ae68aa3c9b6d0bc2b2ec210715bd
+  provenance:
+    role: primary
+    location: mceg/evidence/symbolic_release_023_20261221.json
+    inspection: inspected
+    note: The selected working tree files had identical hashes before and after the run. The receipt records
+      the base commit, file hashes and pytest output.
+  reviews:
+  - scope: Selected regression run and its file pins.
+    method: Compared the selected files to the commit before and after the run and inspected the output.
+    actor: ai
+    actor_name: Codex
+    human_verification: none
 limitations:
 - statement: Finite cases for symbolic source priority, supported expression round trips, declaration checks,
     executable and malformed input rejection, missing-backend errors, LaTeX-only digest compatibility, derived
@@ -555,6 +611,122 @@ subjects:
     tests/test_mathematical_schema.py: e8ee21c1036735291d0dbe40c8c6e5f73c76ffff4ed50b2c0b65877200c0614f
     tests/test_symbolic.py: b7bb419ef329365443864debb6309abe0684ef1313702a754861f79c81fa4a4b
     tests/test_symbolic_lifecycle.py: 38093db620adf2354306f81d7f173c6af8d108e31b329ec969862528a25f2786
+- id: source_layers_20261221
+  implementation:
+    repository: https://github.com/HajimeKawahara/mceg
+    revision: selected-files-sha256:80b66ad383f78f90dcf3f3d965ca6cbdd504681ca6ff99944dbb64caf8670689
+    entry_points:
+    - src/mceg/schema_v06.py:Equation
+    - src/mceg/symbolic.py:from_sympy
+    - src/mceg/symbolic.py:to_sympy
+    - src/mceg/equations.py:equation_latex
+  selected_files:
+    examples/symbolic/atmosphere.yaml: a6877f986941d0f8d8bcda837ebd29efa816aee13f4f4158ebab524a338aca75
+    examples/symbolic/define.py: 78075fa1dfc795df7c1d69a11fe350db7acb376ead85c3092aa966fb3e931425
+    pyproject.toml: 12e6a4e930566175171db9449e6425cf75e5864a3d5020e142958734b7890755
+    src/mceg/__init__.py: 45a62a9f9790895fc151cd8f58fb6bd265d95cdf933b3f9c434b0100ac751ef8
+    src/mceg/__main__.py: 2e504eb9792feccef6e76530f578d4c633974bb392123189d2b2f1526e34b7a3
+    src/mceg/_curated.py: bf5cecfb704df8d7d06372ca89d01691e2d76cf1077d7ca737de6eb389774191
+    src/mceg/_curated_cli.py: c51cf0051af4fd777711a6031b1042edfee6d7541e84f44febb1bb6e0943ca16
+    src/mceg/_display.py: 2c68deaef9914a8eb01efc1c962e5c379bcbd9fc270d41766c2f9ac97980f557
+    src/mceg/_paths.py: e2dc987e109a3722a143170a2889b493599037e225fa87017853a597e943e2ca
+    src/mceg/_sources.py: 473a7fd85391877a06f0c4d4cfcc2f95020b10729b40c39f764010d4d22bb5b5
+    src/mceg/assessment.py: f97bfdd4b4c364dc80aeb2bcaac49e4c7a21809ba7dfd0e4cf1e7b291e9462fa
+    src/mceg/catalog.py: 46f1a0a9749507fd3b0c380b5914273579d3ec90881b95567ddda9112465e13a
+    src/mceg/check.py: 16c678c72e27673e2c89900d9a965e42d36635cb2fd6c3e4e75136f771fd425a
+    src/mceg/conditions.py: de6c20898a04254cecca6f5bbd2cb24311e7c79b8519db177bf7cf3da73ecb0b
+    src/mceg/coverage.py: faed596f14763fb47336c35a9c457f4339b7ac165d2bd32c6748f5c142b5b5d3
+    src/mceg/curated.py: 5e4dc6545068e3e9567b26e83f875b543afb69dd5fb5ff1ca997779c8dac13f2
+    src/mceg/decisions.py: 87b8cf7584b7b9f26d3467dfcf4f07bbe71ed4a896827e30f308c825c295df33
+    src/mceg/dependencies.py: 9e58e3b0d96d58d87eadd08c148f1cb95f6e41b10c325f03c5e1cf496e219b06
+    src/mceg/documentation.py: 836e345d073b37384db06a20338a28ae0ca725926d8d76fb0e50374c4e6ac3ba
+    src/mceg/equation_checks.py: c7f4cc3b1a57963dc06e0dfe003909dd37b112ff8ce7fd40cfa597cba162ba55
+    src/mceg/equations.py: 161d6eb055885ffc17782423c9b8af40fd9a4d1642271fd530b837f47fb81bf7
+    src/mceg/explain.py: 01480736c817b08c159a63515f0a883b32b3499a098cb31255c9292c3b11138d
+    src/mceg/fingerprints.py: cae544c64fc180a6fb54c85d2e118f4c9d594cbf98997725213931c7b04139b5
+    src/mceg/graph.py: a6aab422058910910e71225d2a107bf64e9c5c9b8f66075a50547384241180c9
+    src/mceg/handling.py: 641263b00f09e3fa761fe5e853f7945a6ecfd96d3acd6b6f716a94e48e736e23
+    src/mceg/initialization.py: 2fd32805a3311911a5ba8608100387cc59e793456a4dba64bccadbb1a8e37dd8
+    src/mceg/integrity.py: fe34a908789e9a7bc66bd82be2d15482513aa1e141dc9ecbc17133e979c39d4f
+    src/mceg/investigation.py: c63cbcd553ef0dd070640eb60f6fd1fa987e7c3465daeec06494fd691b47ba3e
+    src/mceg/layout.py: fc6ec3b3483b09574502b721cb1d9281cd272c2894fd254240118c33fae58b4c
+    src/mceg/mathematical.py: 23339ee1e894452072882cb65ffb8c4838111092e7c074d4cb8faaa438d9a2f1
+    src/mceg/migration.py: 452f8ed664a008d25a2ff6a81f74af451627f7cc9a40faf95c22d58039a9c196
+    src/mceg/provenance.py: 56967479e092deffb14a9601750a765271d610bab8f0b896507c799385c3f296
+    src/mceg/readiness.py: f19f0f71d6f80da10f288ffcf44c8b485e17d13b6e88f6d04ca71e82c733db1d
+    src/mceg/schema.py: c72483c13dceaeddb96a34c36e0c99e88a045371620cea8af564969301f33eae
+    src/mceg/schema_v02.py: feee277bb29d07a46672a6ed5450d23a6d9632479c42da89d10fbe538f9bf5de
+    src/mceg/schema_v03.py: ac34a92be92661046f1bafbbddc1682a706e6d229babc7291342a3b0da2f6154
+    src/mceg/schema_v04.py: a39e8ede3aecba04fde34cbdc4dffbdc4c69d70d7d6f65dc94d187471e35c39b
+    src/mceg/schema_v05.py: 7e774d6daec44d11bfbc777fad0d53bd8815b02126825807ce16920e8a4a8f9e
+    src/mceg/schema_v06.py: 1ed49264923e4bf478275f3970cdc1580ed0220f8f423b6f78fe621a7c3f9804
+    src/mceg/symbolic.py: c43c3c72367894bd19d17f134cac3aaaa631c15c5f61b2174425c39ae60cb6f4
+    src/mceg/trial_guidance.py: 687d91d21900cb0c4394683fe0d060f7429575f8296e73d4b1327455189fb002
+    src/mceg/validator.py: bec90f90ed14ed8dd2b42ce2a2b15d5e1f5aca6bac48769fac25ad67c8668b0a
+    src/mceg/verification.py: fe52972411a03f41bc69b8d0990d165ef459b5dcfe7a42f4f370f6450263fa56
+    tests/test_equation_schema.py: 04ad5019457ae3834bd4fec0cad12d65a4aa45fee6a63ff1f7e2b2dd18362ce9
+    tests/test_mathematical_lifecycle.py: 7bfcf44ae89c7df7a9f61f1754865202833c56e9de6d901a06e24cd8226de49e
+    tests/test_mathematical_schema.py: e8ee21c1036735291d0dbe40c8c6e5f73c76ffff4ed50b2c0b65877200c0614f
+    tests/test_symbolic.py: b7bb419ef329365443864debb6309abe0684ef1313702a754861f79c81fa4a4b
+    tests/test_symbolic_lifecycle.py: 38093db620adf2354306f81d7f173c6af8d108e31b329ec969862528a25f2786
+- id: source_release_023_20261221
+  implementation:
+    repository: https://github.com/HajimeKawahara/mceg
+    revision: selected-files-sha256:83181790206ebe09224b5d89224a68f260b166d6976909e58188fd600335a755
+    entry_points:
+    - src/mceg/schema_v06.py:Equation
+    - src/mceg/symbolic.py:from_sympy
+    - src/mceg/symbolic.py:to_sympy
+    - src/mceg/equations.py:equation_latex
+  selected_files:
+    examples/symbolic/atmosphere.yaml: a6877f986941d0f8d8bcda837ebd29efa816aee13f4f4158ebab524a338aca75
+    examples/symbolic/define.py: 78075fa1dfc795df7c1d69a11fe350db7acb376ead85c3092aa966fb3e931425
+    pyproject.toml: 30c62a8f750c0ad4dc0ca3392f8dc59594d2487b0871fdb2a8d2bad53721a948
+    src/mceg/__init__.py: 45a62a9f9790895fc151cd8f58fb6bd265d95cdf933b3f9c434b0100ac751ef8
+    src/mceg/__main__.py: 2e504eb9792feccef6e76530f578d4c633974bb392123189d2b2f1526e34b7a3
+    src/mceg/_curated.py: bf5cecfb704df8d7d06372ca89d01691e2d76cf1077d7ca737de6eb389774191
+    src/mceg/_curated_cli.py: c51cf0051af4fd777711a6031b1042edfee6d7541e84f44febb1bb6e0943ca16
+    src/mceg/_display.py: 2c68deaef9914a8eb01efc1c962e5c379bcbd9fc270d41766c2f9ac97980f557
+    src/mceg/_paths.py: e2dc987e109a3722a143170a2889b493599037e225fa87017853a597e943e2ca
+    src/mceg/_sources.py: 473a7fd85391877a06f0c4d4cfcc2f95020b10729b40c39f764010d4d22bb5b5
+    src/mceg/assessment.py: f97bfdd4b4c364dc80aeb2bcaac49e4c7a21809ba7dfd0e4cf1e7b291e9462fa
+    src/mceg/catalog.py: 46f1a0a9749507fd3b0c380b5914273579d3ec90881b95567ddda9112465e13a
+    src/mceg/check.py: 16c678c72e27673e2c89900d9a965e42d36635cb2fd6c3e4e75136f771fd425a
+    src/mceg/conditions.py: de6c20898a04254cecca6f5bbd2cb24311e7c79b8519db177bf7cf3da73ecb0b
+    src/mceg/coverage.py: faed596f14763fb47336c35a9c457f4339b7ac165d2bd32c6748f5c142b5b5d3
+    src/mceg/curated.py: 5e4dc6545068e3e9567b26e83f875b543afb69dd5fb5ff1ca997779c8dac13f2
+    src/mceg/decisions.py: 87b8cf7584b7b9f26d3467dfcf4f07bbe71ed4a896827e30f308c825c295df33
+    src/mceg/dependencies.py: 9e58e3b0d96d58d87eadd08c148f1cb95f6e41b10c325f03c5e1cf496e219b06
+    src/mceg/documentation.py: 836e345d073b37384db06a20338a28ae0ca725926d8d76fb0e50374c4e6ac3ba
+    src/mceg/equation_checks.py: c7f4cc3b1a57963dc06e0dfe003909dd37b112ff8ce7fd40cfa597cba162ba55
+    src/mceg/equations.py: 161d6eb055885ffc17782423c9b8af40fd9a4d1642271fd530b837f47fb81bf7
+    src/mceg/explain.py: 01480736c817b08c159a63515f0a883b32b3499a098cb31255c9292c3b11138d
+    src/mceg/fingerprints.py: cae544c64fc180a6fb54c85d2e118f4c9d594cbf98997725213931c7b04139b5
+    src/mceg/graph.py: a6aab422058910910e71225d2a107bf64e9c5c9b8f66075a50547384241180c9
+    src/mceg/handling.py: 641263b00f09e3fa761fe5e853f7945a6ecfd96d3acd6b6f716a94e48e736e23
+    src/mceg/initialization.py: 2fd32805a3311911a5ba8608100387cc59e793456a4dba64bccadbb1a8e37dd8
+    src/mceg/integrity.py: fe34a908789e9a7bc66bd82be2d15482513aa1e141dc9ecbc17133e979c39d4f
+    src/mceg/investigation.py: c63cbcd553ef0dd070640eb60f6fd1fa987e7c3465daeec06494fd691b47ba3e
+    src/mceg/layout.py: fc6ec3b3483b09574502b721cb1d9281cd272c2894fd254240118c33fae58b4c
+    src/mceg/mathematical.py: 23339ee1e894452072882cb65ffb8c4838111092e7c074d4cb8faaa438d9a2f1
+    src/mceg/migration.py: 452f8ed664a008d25a2ff6a81f74af451627f7cc9a40faf95c22d58039a9c196
+    src/mceg/provenance.py: 56967479e092deffb14a9601750a765271d610bab8f0b896507c799385c3f296
+    src/mceg/readiness.py: f19f0f71d6f80da10f288ffcf44c8b485e17d13b6e88f6d04ca71e82c733db1d
+    src/mceg/schema.py: c72483c13dceaeddb96a34c36e0c99e88a045371620cea8af564969301f33eae
+    src/mceg/schema_v02.py: feee277bb29d07a46672a6ed5450d23a6d9632479c42da89d10fbe538f9bf5de
+    src/mceg/schema_v03.py: ac34a92be92661046f1bafbbddc1682a706e6d229babc7291342a3b0da2f6154
+    src/mceg/schema_v04.py: a39e8ede3aecba04fde34cbdc4dffbdc4c69d70d7d6f65dc94d187471e35c39b
+    src/mceg/schema_v05.py: 7e774d6daec44d11bfbc777fad0d53bd8815b02126825807ce16920e8a4a8f9e
+    src/mceg/schema_v06.py: 1ed49264923e4bf478275f3970cdc1580ed0220f8f423b6f78fe621a7c3f9804
+    src/mceg/symbolic.py: c43c3c72367894bd19d17f134cac3aaaa631c15c5f61b2174425c39ae60cb6f4
+    src/mceg/trial_guidance.py: 687d91d21900cb0c4394683fe0d060f7429575f8296e73d4b1327455189fb002
+    src/mceg/validator.py: bec90f90ed14ed8dd2b42ce2a2b15d5e1f5aca6bac48769fac25ad67c8668b0a
+    src/mceg/verification.py: fe52972411a03f41bc69b8d0990d165ef459b5dcfe7a42f4f370f6450263fa56
+    tests/test_equation_schema.py: 04ad5019457ae3834bd4fec0cad12d65a4aa45fee6a63ff1f7e2b2dd18362ce9
+    tests/test_mathematical_lifecycle.py: 7bfcf44ae89c7df7a9f61f1754865202833c56e9de6d901a06e24cd8226de49e
+    tests/test_mathematical_schema.py: e8ee21c1036735291d0dbe40c8c6e5f73c76ffff4ed50b2c0b65877200c0614f
+    tests/test_symbolic.py: b7bb419ef329365443864debb6309abe0684ef1313702a754861f79c81fa4a4b
+    tests/test_symbolic_lifecycle.py: 38093db620adf2354306f81d7f173c6af8d108e31b329ec969862528a25f2786
 contexts:
 - id: symbolic_environment_20261126
   scope: Finite software regression execution.
@@ -609,6 +781,26 @@ contexts:
   scope: Local execution of the selected software regression tests.
   settings:
     python: 3.12.7
+    pytest: 9.2.0
+    pydantic: 2.14.4
+    pydantic-core: 2.50.5
+    PyYAML: 6.0.5
+    sympy: 1.14.0
+    pytest_plugin_autoload: false
+- id: environment_layers_20261221
+  scope: Local execution of the selected software regression tests.
+  settings:
+    python: 3.12.7
+    pytest: 9.2.0
+    pydantic: 2.14.4
+    pydantic-core: 2.50.5
+    PyYAML: 6.0.5
+    sympy: 1.14.0
+    pytest_plugin_autoload: false
+- id: environment_release_023_20261221
+  scope: Local execution of the selected software regression tests.
+  settings:
+    python: 3.12.3
     pytest: 9.2.0
     pydantic: 2.14.4
     pydantic-core: 2.50.5
@@ -719,6 +911,42 @@ assessments:
   origin: reviewed
   evidence:
   - regression_run_20261221
+  reasons:
+  - All 52 symbolic codec and review lifecycle cases passed.
+  - The tested symbolic edits invalidate review and use pins. Changes to an ignored LaTeX display preserve
+    the symbolic definition.
+- id: symbolic_source_review_layers_20261221
+  kind: evidence_support
+  claim: symbolic_source_regressions
+  claim_revision: '1'
+  subject: source_layers_20261221
+  context: environment_layers_20261221
+  method:
+    id: finite_symbolic_regressions
+    revision: '1'
+    description: Execute and inspect the named tests and saved output on pinned source.
+  status: supported
+  origin: reviewed
+  evidence:
+  - regression_run_layers_20261221
+  reasons:
+  - All 52 symbolic codec and review lifecycle cases passed.
+  - The tested symbolic edits invalidate review and use pins. Changes to an ignored LaTeX display preserve
+    the symbolic definition.
+- id: symbolic_source_review_release_023_20261221
+  kind: evidence_support
+  claim: symbolic_source_regressions
+  claim_revision: '1'
+  subject: source_release_023_20261221
+  context: environment_release_023_20261221
+  method:
+    id: finite_symbolic_regressions
+    revision: '1'
+    description: Execute and inspect the named tests and saved output on pinned source.
+  status: supported
+  origin: reviewed
+  evidence:
+  - regression_run_release_023_20261221
   reasons:
   - All 52 symbolic codec and review lifecycle cases passed.
   - The tested symbolic edits invalidate review and use pins. Changes to an ignored LaTeX display preserve

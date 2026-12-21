@@ -3,7 +3,6 @@
 import argparse
 from collections import Counter
 import json
-import math
 import os
 from pathlib import Path
 import shlex
@@ -13,12 +12,12 @@ import textwrap
 
 import yaml
 
-from . import _curated
-from .provenance import trace_provenance
+from . import _curated_cli as curated_cli
+from .verification import integrity_checks, result, source_audit
 from .validator import load_contract
 from .schema_v02 import ContractV02
 from .assessment import compare_condition
-from .integrity import file_integrity, resolve_root, load_artifact_locations
+from .integrity import resolve_root, load_artifact_locations
 from .fingerprints import DEFAULT_PROFILE, DIGEST_PROFILES, validate_profile
 from .equation_checks import equation_checks
 from .decisions import decision_basis_checks, decision_records, select_decisions
@@ -47,25 +46,6 @@ def discover(paths):
     return sorted(found)
 
 
-def result(name, status, message, details=()):
-    return {"name": name, "status": status, "message": message, "details": list(details)}
-
-
-def source_audit(contract, roots=None):
-    """Audit all records, or the unique dependency closure of explicit evidence roots."""
-    traces = [trace_provenance(contract, key) for key in
-              (roots if roots is not None else [e.id for e in contract.evidence])]
-    if roots is not None:
-        included = {node["id"] for trace in traces for node in trace["nodes"]}
-        traces = [trace_provenance(contract, e.id) for e in contract.evidence if e.id in included]
-    complete = sum(trace["recorded_audit_complete"] for trace in traces)
-    issues = sorted({f"{issue['evidence']}: {issue['issue']}" for trace in traces for issue in trace["issues"]})
-    check = result("source_audit", "UNKNOWN" if issues or not traces else "PASS",
-                   f"{complete}/{len(traces)} evidence records have complete declared source traces"
-                   if traces else "No evidence recorded for this selection", issues)
-    return check, traces
-
-
 def audit_scope(assessment=None):
     if assessment is None:
         return {"kind": "all_records_including_history"}
@@ -83,72 +63,6 @@ def scope_message(scope):
             f"{d['id']}@{d['revision']}" for d in scope["decisions"])
     return (f"Assessment {scope['assessment']}; subject={scope['subject']}; "
             f"context={scope['context']}")
-
-
-def curated_checks(path, context):
-    relative = Path("mceg/contracts/curated_gas.yaml")
-    provider = next((p for p in path.parents if (p / relative).resolve() == path), None)
-    if provider is None:
-        return [result("evidence_reuse", "UNKNOWN", "Use the provider-owned mceg/contracts/curated_gas.yaml")], None
-    try:
-        report = _curated.run(provider, context)
-    except ValueError as exc:
-        return [result("evidence_reuse", "UNKNOWN", str(exc))], None
-    except (OSError, KeyError, StopIteration, yaml.YAMLError) as exc:
-        return [result("evidence_reuse", "FAIL", "Cannot read the reviewed evidence", [str(exc)])], None
-
-    interval, sample, support = report["assessments"]
-    files = report["integrity"]["files"]
-    changed = [f["path"] for f in files if not f["matches"]]
-    temperature = context.get("temperature_K")
-    bounds = interval["interval"]
-    checks = [result("selected_files", "FAIL" if changed else "PASS",
-                     f"{len(files) - len(changed)}/{len(files)} recorded input/output hashes match", changed)]
-    classification = interval["classification"]
-    state = {"within_reported_range": "PASS", "outside_reported_range": "FAIL", "unknown": "UNKNOWN"}[classification]
-    location = {"within_reported_range": "within", "outside_reported_range": "outside", "unknown": "not compared with"}[classification]
-    checks.append(result("temperature_range", state,
-                         f"{temperature if temperature is not None else 'Missing temperature'} K; "
-                         f"{location} numerical interval {bounds['lower']:g}--{bounds['upper']:g} K"))
-    sampled = sample["classification"] == "at_recorded_sample"
-    checks.append(result("sample_coverage", "PASS" if sampled else "UNKNOWN",
-                         "Requested T/P/network is an archived sample" if sampled else
-                         "No archived sample established for the requested T/P/network"))
-    messages = {
-        "selected_files_changed_or_missing": "Recorded files changed or are missing",
-        "recorded_support_incomplete": "The recorded numerical comparison is incomplete",
-        "missing_context": "Missing context: " + ", ".join(support["missing_context"]),
-        "unreviewed_context": "Different context: " + ", ".join(support["different_context"]),
-        "no_recorded_sample": "Requested condition is not covered by an archived sample",
-        "outside_evaluation_domain": "Temperature is outside the numerical evaluation interval",
-        "reviewed_declaration_reused": "Reviewed evidence supports this context",
-    }
-    reasons = [messages[key] for key in support["reasons"]]
-    checks.append(result("evidence_reuse", "PASS" if support["status"] == "supported" else "UNKNOWN",
-                         "; ".join(reasons),
-                         [f"Historical numerical result: {report['evidence']['result']}",
-                          "Support is limited to the explicitly reviewed equilibrium_verification claim."]))
-    checks.append(result("physical_validation", "UNKNOWN", "Whole-mixture physical accuracy is unestablished"))
-    return checks, report
-
-
-def integrity_checks(contract, assessment, evidence_ids, root, *, subject_ids=None, locations=None):
-    report = file_integrity(contract, assessment, evidence_ids, root,
-                            subject_ids=subject_ids, locations=locations)
-    checks = []
-    for name in ("selected_files", "artifact_hashes"):
-        if name == "selected_files" and not report["subjects"]:
-            continue
-        records = report[name]
-        statuses = {r["status"] for r in records}
-        status = "FAIL" if "FAIL" in statuses else "UNKNOWN" if not records or "UNKNOWN" in statuses else "PASS"
-        matched = sum(r["status"] == "PASS" for r in records)
-        details = [f"{r['source']}: {r['message']}" +
-                   (f" (evidence={r['evidence']})" if "evidence" in r else "")
-                   for r in records if r["status"] != "PASS"]
-        checks.append(result(name, status, f"{matched}/{len(records)} recorded hashes match"
-                             if records else "No file hashes recorded for this selection", details))
-    return checks, report
 
 
 def check_contract(path, context, assessment_id=None, *, root=None,
@@ -186,6 +100,8 @@ def check_contract(path, context, assessment_id=None, *, root=None,
     if contract.schema_version == "0.1":
         entry["declarations"] = [claim.model_dump() for claim in contract.claims]
     entry["checks"].append(result("structure", "PASS", f"v{contract.schema_version} structure and local references are consistent"))
+    roots = selected.evidence if selected is not None else None
+    subject_ids = set()
     if decision_id is not None:
         decisions = select_decisions(contract, decision_id, decision_revision)
         if not decisions:
@@ -193,38 +109,29 @@ def check_contract(path, context, assessment_id=None, *, root=None,
         entry["audit_scope"] = {"kind": "decision", "decisions": [
             {"id": d.id, "revision": d.revision} for d in decisions]}
         records = decision_records(contract, decisions)
-        audit, traces = source_audit(contract, [r["id"] for r in records if r["kind"] == "evidence"])
-        entry["checks"].append(audit)
-        entry["audited_evidence"] = [t["evidence"] for t in traces]
+        roots = [r["id"] for r in records if r["kind"] == "evidence"]
+        subject_ids = {r["id"] for r in records if r["kind"] == "subject"}
+        subject_ids.update(d.subject for d in decisions if d.subject)
+    elif evidence_id is not None:
+        if not any(e.id == evidence_id for e in contract.evidence):
+            return None
+        roots = [evidence_id]
+        entry["audit_scope"] = {"kind": "evidence", "evidence": evidence_id}
+
+    audit, traces = source_audit(contract, roots)
+    entry["checks"].append(audit)
+    entry["audited_evidence"] = [trace["evidence"] for trace in traces]
+    if decision_id is not None:
         entry["decisions"] = [d.model_dump() for d in decisions]
         for decision in decisions:
             entry["checks"].extend(decision_basis_checks(contract, decision, digest_profile=digest_profile))
-        if root is not None:
-            subject_ids = {r["id"] for r in records if r["kind"] == "subject"}
-            subject_ids.update(d.subject for d in decisions if d.subject)
-            checks, entry["integrity"] = integrity_checks(
-                contract, None, entry["audited_evidence"], root,
-                subject_ids=subject_ids, locations=locations)
-            entry["checks"].extend(checks)
-        return entry
-    if evidence_id is not None:
-        if not any(e.id == evidence_id for e in contract.evidence):
-            return None
-        audit, traces = source_audit(contract, [evidence_id])
-        entry["audit_scope"] = {"kind": "evidence", "evidence": evidence_id}
-        entry["checks"].append(audit)
-        entry["audited_evidence"] = [t["evidence"] for t in traces]
-        if root is not None:
-            checks, entry["integrity"] = integrity_checks(
-                contract, None, entry["audited_evidence"], root, locations=locations)
-            entry["checks"].extend(checks)
-        return entry
-    audit, traces = source_audit(contract, selected.evidence if selected is not None else None)
-    entry["checks"].append(audit)
-    entry["audited_evidence"] = [trace["evidence"] for trace in traces]
     if root is not None:
-        checks, entry["integrity"] = integrity_checks(contract, selected, entry["audited_evidence"], root, locations=locations)
+        checks, entry["integrity"] = integrity_checks(
+            contract, selected, entry["audited_evidence"], root,
+            subject_ids=subject_ids, locations=locations)
         entry["checks"].extend(checks)
+    if decision_id is not None or evidence_id is not None:
+        return entry
     if isinstance(contract, ContractV02):
         if selected is None:
             entry["decisions"] = [d.model_dump() for d in select_decisions(contract)]
@@ -259,8 +166,8 @@ def check_contract(path, context, assessment_id=None, *, root=None,
         if selected is None:
             entry["checks"].append(result("evidence_reuse", "UNKNOWN",
                 "Stored support assessments are scoped records; inspect a specific assessment with mceg explain"))
-    elif contract.model.id == "exogibbs.curated_gas.v1":
-        checks, assessment = curated_checks(path, context)
+    elif curated_cli.matches(entry):
+        checks, assessment = curated_cli.checks(path, context)
         entry["checks"].extend(checks)
         entry["assessment"] = assessment
     else:
@@ -292,20 +199,8 @@ def display(report, verbose, plain=False, lang="en"):
 
     write(t("MCEG checks: recorded structure, source audits and scoped evidence reuse"), "1")
     write(t(f"Collected {report['collected']} contracts; selected {len(report['contracts'])}"))
-    if any(c["model"] == "exogibbs.curated_gas.v1" and c.get("schema_version") == "0.1"
-           for c in report["contracts"]):
-        context = report["context"]
-        source = report["context_source"]
-        if source == "archived example defaults with CLI overrides":
-            source = t(source)
-        write(f"{t('Curated context')} ({source}): "
-              f"T={context.get('temperature_K', '?')} K, P={context.get('pressure_bar', '?')} bar, "
-              f"network={context.get('network', '?')}")
-        write(f"  composition={context.get('composition', '?')}; "
-              f"Python={context.get('python', '?')}, JAX={context.get('jax', '?')}, "
-              f"{context.get('backend', '?')}/{context.get('dtype', '?')}, "
-              f"epsilon={context.get('epsilon_crit', '?')}")
-        write(t("  Context describes the requested target; the installed numerical environment is not inspected."))
+    if report["context"] is not None:
+        curated_cli.display_context(report, write, t)
     show_support = False
     for contract in [*report.get("layout", []), *report["contracts"]]:
         path = Path(contract["path"])
@@ -382,36 +277,6 @@ def display(report, verbose, plain=False, lang="en"):
         print(paint(t("Next steps") + ": " + language_command(report["explain_command"], lang), "36"))
 
 
-def positive(value):
-    number = float(value)
-    if not math.isfinite(number) or number <= 0:
-        raise argparse.ArgumentTypeError("Use a finite positive value")
-    return number
-
-
-def add_context_arguments(parser):
-    parser.add_argument("--context", type=Path, help="Curated v0.1 context JSON; for newer schemas use mceg assess")
-    parser.add_argument("--temperature", type=positive, metavar="K", help="Override curated temperature in kelvin")
-    parser.add_argument("--pressure", type=positive, metavar="BAR", help="Override curated pressure in bar")
-    parser.add_argument("--network", choices=["ions", "neutral"], help="Override curated network")
-    parser.add_argument("--jax", help="Override the requested JAX version; does not inspect installed JAX")
-
-
-def requested_context(args):
-    context = json.loads((args.context or _curated.HERE / "context.json").read_text())
-    if not isinstance(context, dict):
-        raise ValueError("Context must be a JSON object")
-    overrides = {"temperature_K": args.temperature, "pressure_bar": args.pressure,
-                 "network": args.network, "jax": args.jax}
-    context.update({k: v for k, v in overrides.items() if v is not None})
-    return _curated.Context.model_validate(context).model_dump(exclude_none=True)
-
-
-def context_options(args):
-    return [value for key in ("context", "temperature", "pressure", "network", "jax")
-            if getattr(args, key) is not None for value in ("--" + key, str(getattr(args, key)))]
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="mceg check", description=__doc__)
     parser.add_argument("paths", nargs="*", type=Path, help="Files or directories; default: current directory")
@@ -432,7 +297,7 @@ def main(argv=None):
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--plain", action="store_true", help="Use the original text format without color or symbols")
     output.add_argument("--json", action="store_true", help="Write the full check report as JSON to stdout")
-    add_context_arguments(parser)
+    curated_cli.add_context_arguments(parser)
     add_language_argument(parser)
     add_trial_options(parser)
     args = parser.parse_args(argv)
@@ -444,7 +309,7 @@ def main(argv=None):
         root = resolve_root(args.root, args.assessment, evidence_id=args.evidence, decision_id=args.decision)
         if args.artifact_locations is not None and root is None:
             raise ValueError("--artifact-locations requires --root DIR")
-        context = requested_context(args)
+        request = curated_cli.ContextRequest(args)
         inputs = args.paths or [Path.cwd()]
         paths = discover(inputs)
         layout = check_layout([*inputs, *paths, *([root] if root is not None else [])])
@@ -453,12 +318,14 @@ def main(argv=None):
     selected = [p for p in paths if args.k.casefold() in str(p).casefold()]
     try:
         contracts = [entry for p in selected
-                     if (entry := check_contract(p, context, args.assessment, root=root,
+                     if (entry := check_contract(p, request, args.assessment, root=root,
                                                  decision_id=args.decision,
                                                  decision_revision=args.decision_revision,
                                                  require_handling=args.require_handling, evidence_id=args.evidence,
                                                  artifact_locations=args.artifact_locations,
                                                  digest_profile=args.digest_profile)) is not None]
+        context = request.for_report(contracts,
+            "For v0.2+ contexts, use mceg assess CONTRACT --context FILE --subject ID --output NEW_FILE")
     except (OSError, ValueError, yaml.YAMLError) as exc:
         parser.error(str(exc))
     if args.assessment is not None and selected and not contracts:
@@ -467,16 +334,10 @@ def main(argv=None):
         parser.error("Requested Evidence ID not found in the selected contracts")
     if args.decision is not None and selected and not contracts:
         parser.error("Requested Decision ID/revision not found in the selected contracts")
-    if context_options(args) and any(c.get("schema_version") in {"0.2", "0.3", "0.4", "0.5", "0.6"} for c in contracts):
-        parser.error("For v0.2+ contexts, use mceg assess CONTRACT --context FILE --subject ID --output NEW_FILE")
     counts = Counter(check["status"] for entry in [*layout, *contracts] for check in entry["checks"])
-    curated_context = any(c["model"] == "exogibbs.curated_gas.v1" and c.get("schema_version") == "0.1"
-                          for c in contracts)
     report = {"format": "mceg_check_report_v1", "collected": len(paths), "contracts": contracts,
               "layout": layout,
-              "context": context if curated_context else None,
-              "context_source": (str(args.context) if args.context else "archived example defaults with CLI overrides")
-                                if curated_context else None,
+              "context": context, "context_source": request.source if context is not None else None,
               "summary": {s: counts[s] for s in ("PASS", "FAIL", "UNKNOWN")},
               "explain_command": shlex.join(["mceg", "explain", *map(str, args.paths),
                                              *(["-k", args.k] if args.k else []),
@@ -487,7 +348,7 @@ def main(argv=None):
                                              *(["--root", str(args.root)] if args.root is not None else []),
                                              *(["--artifact-locations", str(args.artifact_locations)] if args.artifact_locations is not None else []),
                                              "--digest-profile", args.digest_profile,
-                                             *context_options(args)])}
+                                             *request.options])}
     add_trial_guidance(report, args, root=root, inputs=inputs)
     if args.json:
         print(json.dumps(report, indent=2, allow_nan=False))

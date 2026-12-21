@@ -1,7 +1,7 @@
 """Report recorded handling of scoped unresolved judgments, without resolving them."""
 
 from .fingerprints import DEFAULT_PROFILE
-from .decisions import decision_basis_checks, select_decisions
+from .decisions import handles_assessment, select_decisions
 
 
 def assessment_handling(contract, assessments, *, digest_profile=DEFAULT_PROFILE):
@@ -14,23 +14,16 @@ def assessment_handling(contract, assessments, *, digest_profile=DEFAULT_PROFILE
     resolutions = {r.follow_up for r in getattr(contract, "follow_up_resolutions", [])}
     tasks = getattr(contract, "follow_ups", [])
     decisions = select_decisions(contract)
-    superseded = {(d.supersedes.id, d.supersedes.revision) for d in decisions if d.supersedes}
     rows = []
     for assessment in assessments:
         if assessment.kind != "evidence_support" or assessment.status == "supported":
             continue
         pending = [f.id for f in tasks if f.target_kind == "assessment"
                    and f.target == assessment.id and f.id not in resolutions]
-        dispositions = []
-        for decision in decisions:
-            if ((decision.id, decision.revision) in superseded
-                    or decision.subject != assessment.subject
-                    or decision.context != assessment.context
-                    or not decision.limitations or not decision.reconsider_when
-                    or not any(b.kind == "assessment" and b.id == assessment.id for b in decision.basis)):
-                continue
-            if all(c["status"] == "PASS" for c in decision_basis_checks(contract, decision, digest_profile=digest_profile)):
-                dispositions.append({"id": decision.id, "revision": decision.revision})
+        dispositions = [
+            {"id": d.id, "revision": d.revision} for d in decisions
+            if handles_assessment(contract, d, assessment.id, assessment, digest_profile=digest_profile)
+        ]
         rows.append({"assessment": assessment.id, "claim": assessment.claim,
                      "claim_revision": assessment.claim_revision,
                      "subject": assessment.subject, "context": assessment.context,

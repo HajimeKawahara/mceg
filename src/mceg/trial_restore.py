@@ -6,17 +6,18 @@ import shutil
 
 from ._paths import _local
 from .trial import _records
-from .trial_store import _stream, digest_file, directory, object_path
+from .trial_store import _stream, digest_file, directory, file_location
 
 
-def restore(trial_id, *, store, root, outputs=False, records=None):
-    """Restore inputs or a complete output set without running the recorded command."""
+def restore(trial_id, *, store, root, outputs=False, records=None, work=None):
+    """Restore verified files, reading any references from the supplied work directory."""
     store = directory(store)
     records = directory(records) if records is not None else store
     start, data, end, terminal = _records(records, trial_id)
     if outputs and (end is None or end.capture != "complete"):
         raise ValueError("Restoring outputs requires a closed trial with complete capture")
     pins = end.outputs if outputs else start.inputs
+    references = end.referenced_outputs if outputs else start.referenced_inputs
 
     root = Path(root).absolute()
     directory(root.parent)
@@ -27,7 +28,8 @@ def restore(trial_id, *, store, root, outputs=False, records=None):
     root.mkdir(mode=0o700)
     try:
         for name, pin in pins.items():
-            source = _local(store, object_path(pin))
+            base, path = file_location(store, name, pin, references, work)
+            source = _local(base, path)
             target = _local(root, name)
             target.parent.mkdir(parents=True, exist_ok=True)
             with target.open("xb") as stream:

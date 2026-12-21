@@ -1,10 +1,8 @@
 # MCEG for MCEG
 
-These optional, repository-only records describe three selected software features:
-local document loading, mathematical model assembly/export, and optional symbolic
-equation definitions. Here a `model`
-record describes software behavior, not a physical model. The inventory covers
-selected files and functions; it is not package-wide verification.
+These optional records describe [why MCEG makes three distinctions](#review-a-design-choice)
+and [what its software tests cover](#recorded-features). The software inventory
+covers selected files and functions. The design review sits outside that inventory.
 
 ## Design principles
 
@@ -20,6 +18,56 @@ selected files and functions; it is not package-wide verification.
    concrete review tasks visible to humans and later assistants.
 
 These are design commitments, not three automatically verified guarantees.
+
+## Review a design choice
+
+When resuming a review, ask **what changes if one fact changes?** The
+[design contract](design.yaml) records three design choices. Each links a possible
+mistake to a concrete case and says when to reconsider the design.
+
+| Decision ID | Change one fact | What to check |
+| --- | --- | --- |
+| `claim` | Ask about physical accuracy instead of agreement with a formula. | Which of the four H2 checks compared the prediction with a measurement? |
+| `evidence_and_assessment` | Change the JAX version and keep the old receipt. | What could a reviewer conclude *before* the new run? |
+| `separability` | Remove the records in a disposable copy. | Can the provider still rebuild its tables from its own inputs? |
+
+From the repository root, try any Decision ID in the first two commands.
+
+```bash
+PYTHONPATH=src python -m mceg explain mceg/design.yaml --decision separability --investigation
+PYTHONPATH=src python -m mceg check mceg/design.yaml --decision separability --root .
+PYTHONPATH=src python -m mceg explain mceg/design.yaml --claim review_transfer --investigation --json
+```
+
+In [one paired handoff](evidence/design_handoff_20261221.md), both assistants
+recognized the limit of a layout check. Only one proposed removing the hidden
+dependency. The longer prompt supplied the action itself. The last command
+retrieves both the pilot and the subsequent comparison.
+
+### Do design reasons improve handoffs?
+
+We held the rules fixed between B and C. A correct answer preserved the
+historical finding, judged the new request and identified whether the
+scientific work or review depended on the other. Two AI graders scored
+each anonymous answer independently, with a third for disagreements.
+
+| Cases | A · Task only | B · Task and rules | C · Task, rules and reasons |
+| --- | ---: | ---: | ---: |
+| [12 tasks, two repeats](evidence/review_transfer_protocol_20261221.json) · [answers](evidence/review_transfer_results_20261221.json) | 24/24 | 23/24 | 24/24 |
+| [6 additional tasks](evidence/review_archive_protocol_20261221.json) · [answers](evidence/review_archive_results_20261221.json) | 6/6 | 6/6 | 6/6 |
+
+Only case `3b` in the first round separated B and C. Both proposed changing
+optional logging. The graders counted B's suggestion as a false alarm and
+split on C's. All answers retained the historical result and judged the
+new request correctly. A already scored full marks, leaving little room to
+detect an improvement. The effect on new tasks remains `unknown`. The
+`pilot_use` Decision retains the original handoff as an example of a hidden
+dependency. Use `--decision pilot_use --root .` to check both assessments.
+
+For a new failure, preserve the task and answer, identify the unsupported
+step, then test a revised explanation on a different case. Keep the earlier
+Assessment and record a new one. See the [design history](../docs/en/design_questions.md)
+for the original investigations.
 
 ## Recorded features
 

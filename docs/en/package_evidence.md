@@ -4,6 +4,26 @@ A provider can distribute scientific records alongside its numerical package.
 Users can install MCEG only when they want to inspect those records. The provider
 does not need to import or depend on MCEG to supply JSON and YAML data.
 
+## Help readers find evidence from the model
+
+If you ship a catalog, link it next to the model's validation results in your
+package README or API reference. State which comparison is available and one
+limit. A reader or agent following the model can then inspect the records
+without having to guess the name of a tool.
+
+For example, adapt this note to your own distribution, actual evidence and
+catalog location. Check the link and command against the shipped version.
+
+```markdown
+**What did the pressure test verify?** The round trip checked unit conversion.
+Accuracy against measurements remains open. Read the
+[saved comparisons](src/example_solver/data/mceg/index.json) or inspect them
+with the optional [MCEG reader](https://pypi.org/project/mceg/) using
+`mceg explain --package example-solver`.
+```
+
+## Inspect a catalog
+
 For an ExoGibbs distribution containing the curated/HCN catalog:
 
 ```bash

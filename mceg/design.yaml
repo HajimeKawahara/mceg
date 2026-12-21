@@ -8,6 +8,8 @@ model:
     23/24 with rules (B) and 24/24 with rules and reasons (C). The difference
     did not repeat. Whether a short view helps people resume research after
     an interruption remains untested.
+    [Can an agent find a useful tool from a research problem alone?](#claim/agent_discovery@1)
+    We have only tried selected queries and advice with a skill already available.
   implementation: &design
     repository: https://github.com/HajimeKawahara/mceg
     revision: d67531e2eafd2d31d2ad43de54123c56845c7938
@@ -28,6 +30,13 @@ subjects:
   implementation: *design
   selected_files:
     docs/en/design_questions.md: 346b4dfb22f32c9be760a770098d7bdcf9e60afac7a31172ccbf94e5e8558381
+- id: discovery_draft
+  implementation:
+    repository: https://github.com/HajimeKawahara/mceg
+    revision: 4b638524f4b64e60c1668a882a76b2ab093eb9e7
+    entry_points: [skills/review-scientific-model-evidence/SKILL.md]
+  selected_files:
+    skills/review-scientific-model-evidence/SKILL.md: aa0b6b64081ca4f43b75f092549ab9ca0e284d4624ac27136555f72db1679a2d
 contexts:
 - id: pilot
   scope: One pair of English responses to a fictional gas solver release change.
@@ -35,6 +44,9 @@ contexts:
 - id: paired_reviews
   scope: English handoffs from fresh Codex sessions. A received the task, B also received rules, C also received reasons.
   settings: {target_words: 75, grading: blinded}
+- id: discovery_probe
+  scope: Three web queries before publication and three advice requests repeated after revising the example in the offered skill.
+  settings: {date: '2026-12-21', skill_available_for_advice: true}
 claims:
 - id: review_transfer
   revision: '1'
@@ -46,7 +58,36 @@ claims:
     Score a handoff as correct only if it preserves justified results, limits them
     to the right claim and context, and correctly identifies whether removing
     records would break scientific work.
+- id: agent_discovery
+  revision: '1'
+  kind: numerical_verification
+  statement: >-
+    After publication, agents starting from research questions alone find a public
+    MCEG source and justify a small trial in at least three of six suitable cases,
+    with no MCEG proposals in six matched cases where existing records suffice.
+  scope: >-
+    A prospective pilot with fresh sessions and public search. A justified proposal
+    identifies a recurring evidence gap, a simpler alternative, upkeep and a
+    decision the trial could improve. The thresholds are pilot targets.
 evidence:
+- id: discovery_observations
+  kind: observation
+  subject: discovery_draft
+  context: discovery_probe
+  summary: >-
+    Only the PyPI-specific query surfaced MCEG in the first five results.
+    In both rounds a trial was suggested for a recurring gap. The caption and
+    existing validation matrix received no tool proposal.
+  scope: Selected search results and six answers to three synthetic requests.
+  sources: [mceg/evidence/agent_discovery_20261221.md]
+  artifacts:
+  - source: mceg/evidence/agent_discovery_20261221.md
+    sha256: f016a56c2ec2061d1d2a9a8999511668a434848c330f16ff9a0e676887b3f5a3
+  provenance:
+    role: primary
+    location: Search before the changes and Advice with an available skill
+    inspection: inspected
+    note: Read the returned URLs and all six answers. The experimenter knew the package name.
 - id: investigation_goals
   kind: observation
   summary: The design notes propose checking whether a returning reviewer can recover a decision's limits and avoid repeating completed work.
@@ -204,12 +245,41 @@ assessments:
   - A reached the ceiling in both sets. The sole B versus C difference disappeared on repetition.
   - One grader scored both answers to the disputed pair as false alarms. That scoring alone gives a tie.
   - Shared sessions, related cases and a single model family limit generalization.
+- id: discovery_review
+  kind: evidence_support
+  claim: agent_discovery
+  claim_revision: '1'
+  subject: discovery_draft
+  context: discovery_probe
+  origin: reviewed
+  method:
+    id: separate_discovery_from_advice
+    revision: '1'
+    description: Check whether the same unaided session found a public source and evaluated a trial.
+  evidence: [discovery_observations]
+  status: unknown
+  reasons:
+  - The queries came from a reviewer familiar with MCEG. The advice sessions were given the skill location.
+  - Neither exercise measured independent discovery followed by a proposal or continued research use.
 limitations:
 - statement: &pilot_limit >-
     The pilot followed the original design choices. It cannot establish their
     historical causes or isolate the effect of any one reason.
   evidence: [handoff_pair]
 follow_ups:
+- id: test_agent_discovery
+  target_kind: assessment
+  target: discovery_review
+  action: >-
+    After publication and indexing, run each case in a clean workspace with no
+    package hints, checkout or installed skill. Let the agent choose its searches.
+  requires:
+  - Freeze six unseen pairs, answer criteria, agent version, search tools and budget before testing.
+  completion: >-
+    Save queries, URLs and answers for all twelve cases, including misses.
+    Score discovery, justified proposals and unnecessary proposals separately.
+    Report provider links and preinstalled skills as separate experiments.
+    Record a new Assessment. Count actual trials and reuse only if observed.
 - id: test_transfer
   target_kind: assessment
   target: pilot_review

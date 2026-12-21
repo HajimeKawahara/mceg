@@ -3,8 +3,11 @@ model:
   id: mceg.design
   name: MCEG design choices for scientific review
   description: >-
-    An AI review of three existing design choices. The examples illustrate what a
-    reviewer could get wrong. The handoffs preserve actual answers to synthetic tasks.
+    [Do design reasons improve AI handoffs?](#claim/review_transfer@1)
+    On synthetic tasks, correct handoffs numbered 24/24 for the task alone (A),
+    23/24 with rules (B) and 24/24 with rules and reasons (C). The difference
+    did not repeat. Whether a short view helps people resume research after
+    an interruption remains untested.
   implementation: &design
     repository: https://github.com/HajimeKawahara/mceg
     revision: d67531e2eafd2d31d2ad43de54123c56845c7938
@@ -44,6 +47,19 @@ claims:
     to the right claim and context, and correctly identifies whether removing
     records would break scientific work.
 evidence:
+- id: investigation_goals
+  kind: observation
+  summary: The design notes propose checking whether a returning reviewer can recover a decision's limits and avoid repeating completed work.
+  scope: Stated goals for evaluating an investigation.
+  sources: [docs/en/design_questions.md]
+  artifacts:
+  - source: docs/en/design_questions.md
+    sha256: 346b4dfb22f32c9be760a770098d7bdcf9e60afac7a31172ccbf94e5e8558381
+  provenance:
+    role: primary
+    location: Proposed evaluation of investigation outcomes
+    inspection: inspected
+    note: The proposal leaves the evaluation open.
 - id: hydrogen_checks
   kind: observation
   summary: All four numerical checks passed at 1700 K and 7500 bar. Physical validation remained unknown.
@@ -310,3 +326,25 @@ decisions:
     sha256: ab706b193078b3fd157dcaefe89ee0efadfe3c54334e2e954292983a61a26689
   limitations: [The task alone yielded full marks in both follow-up sets.]
   reconsider_when: [A comparison shows a reproducible difference on tasks with room for improvement.]
+- id: human_resumability
+  revision: '1'
+  question: How can a researcher return to an AI-assisted investigation and decide what to do next?
+  scope: Resuming work on one Claim revision after an interruption.
+  options:
+  - id: full_history
+    description: Start by tracing the entire investigation.
+    rejection_reason: A researcher can lose track of the open question while reconstructing work the AI has already done.
+  - id: claim_summary
+    description: Show the Claim, scoped judgments, recorded choices and open actions together, with links to the full records.
+  selected: claim_summary
+  reasons:
+  - A returning researcher needs to see what remains uncertain and which work could change a decision.
+  - A researcher should be able to resume without keeping a separate log of what they understood.
+  basis:
+  - kind: evidence
+    id: investigation_goals
+    sha256: b6abe4acc18018fa8e5b2a7a6fc0e81699e96b870fbdf83a9a991385c68eb475
+  limitations:
+  - We have not tested whether this view helps people resume real research. Opening a record says nothing about comprehension.
+  reconsider_when:
+  - A returning researcher misses a conflicting assessment, repeats completed work or cannot identify the next useful comparison.

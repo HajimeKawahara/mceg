@@ -13,16 +13,17 @@ covers selected files and functions. The design review sits outside that invento
 2. **Separate structure from scientific support.** Parsing and schema validation
    do not establish scientific truth. Passing software tests supports only their
    stated behavior and scope.
-3. **Make evidence inspectable and work resumable.** Record the implementation,
-   test command, environment, results and file hashes; keep limitations and
-   concrete review tasks visible to humans and later assistants.
+3. **Make evidence inspectable and work resumable.** Preserve the implementation,
+   command, environment, results and file hashes. A returning researcher should
+   be able to recover the question, explain what remains uncertain and choose
+   a next step without reconstructing the entire conversation.
 
 These are design commitments, not three automatically verified guarantees.
 
 ## Review a design choice
 
 When resuming a review, ask **what changes if one fact changes?** The
-[design contract](design.yaml) records three design choices. Each links a possible
+[design contract](design.yaml) examines three distinctions. Each links a possible
 mistake to a concrete case and says when to reconsider the design.
 
 | Decision ID | Change one fact | What to check |
@@ -68,6 +69,20 @@ For a new failure, preserve the task and answer, identify the unsupported
 step, then test a revised explanation on a different case. Keep the earlier
 Assessment and record a new one. See the [design history](../docs/en/design_questions.md)
 for the original investigations.
+
+### Can a researcher resume after a break?
+
+The `human_resumability` Decision records a design goal. To try the
+[Viewer](../viewer/README.md) on the handoff comparison, export the graph.
+
+```bash
+PYTHONPATH=src python -m mceg graph mceg/design.yaml --provider mceg > design.json
+```
+
+Open `design.json` and select the `review_transfer` Claim. Can you explain why
+the apparent gain remains uncertain and which comparison is still open?
+The completed paired test should stay out of the next steps. The AI handoffs
+provide no measure of how well a human resumes work.
 
 ## Recorded features
 

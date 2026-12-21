@@ -2,6 +2,39 @@ import { test, expect } from '@playwright/test';
 import { pathToFileURL } from 'node:url';
 import { analysisGraph } from '../fixtures/analysis-graph.js';
 
+test('resuming one Claim keeps conflicting judgments visible and omits completed work', async ({ page }) => {
+  const graph = analysisGraph();
+  graph.selections = [];
+  function add(id, type, record, relation, target, source = 'contract') {
+    const origin = { source, pointer: '/' + id };
+    graph.nodes.push({ id, type, label: id, record, ref: { id, revision: '1' }, origin });
+    graph.edges.push({ id, source: id, target, type: relation, data: {}, origin });
+  }
+  for (const id of ['a', 'b', 'c']) add(id, 'assessment', { status: 'supported', reasons: [id] }, 'assesses', 'response');
+  add('test', 'assessment', { status: 'contradicted', subject: 'solver', context: 'dry', reasons: ['Outside tolerance.'] }, 'assesses', 'response');
+  add('choice', 'decision', { question: 'Which path?', selected: 'fixed', options: [{ id: 'fixed', description: 'Hold inventory fixed.' }] }, 'based_on', 'review');
+  add('done', 'follow_up', { action: 'Repeat old work.' }, 'targets', 'response');
+  add('resolution', 'resolution', {}, 'resolves', 'done');
+  add('foreign', 'follow_up', { action: 'Other snapshot.' }, 'targets', 'response', 'build');
+  add('next', 'follow_up', { action: 'Compare input paths.' }, 'targets', 'review');
+  add('foreign-resolution', 'resolution', {}, 'resolves', 'next', 'build');
+  add('other-review', 'assessment', { status: 'unknown' }, 'uses_evidence', 'response_report');
+  add('unrelated', 'follow_up', { action: 'Review another Claim.' }, 'targets', 'other-review');
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles({ name: 'review.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(graph)) });
+  await page.locator('#search').fill('response');
+  await page.locator('.record-card').getByText('response', { exact: true }).click();
+  const resume = page.locator('.claim-resume');
+  await expect(resume.getByText('Outside tolerance.')).toBeVisible();
+  await expect(resume).toContainText('contradicted · solver · dry');
+  await expect(resume.getByText(/Historical reported response/)).toBeVisible();
+  await expect(resume.getByText('Hold inventory fixed.')).toBeVisible();
+  await expect(resume).toContainText('Open follow-ups · 1');
+  await expect(resume).not.toContainText('Repeat old work.');
+  await resume.getByText('Compare input paths.').click();
+  await expect(page.locator('.detail h2')).toHaveText('next');
+});
+
 async function openAnalysis(page) {
   await page.getByRole('navigation', { name: '分析につながる入力' }).getByRole('button', { name: 'Element inventory →', exact: true }).click();
   await expect(page.locator('.related-analysis')).toContainText('The response depends on the declared input path.');

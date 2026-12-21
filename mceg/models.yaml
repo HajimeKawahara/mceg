@@ -15,6 +15,8 @@ source_roots:
 - src/mceg/schema_v06.py
 - src/mceg/symbolic.py
 - src/mceg/equations.py
+- src/mceg/dependencies.py
+- src/mceg/verification.py
 contract_roots:
 - mceg/contracts
 files:
@@ -24,7 +26,7 @@ files:
     note: Inspected selected document-loading and schema-dispatch paths; finite tests do not establish full
       parser or schema correctness.
   src/mceg/schema_v05.py:
-    sha256: c4e8d7b4efe8767c68cc5e8763f227e12a405488143d5bc6c821f1e6264c3bf7
+    sha256: 7e774d6daec44d11bfbc777fad0d53bd8815b02126825807ce16920e8a4a8f9e
     role: model
     note: Checked exact Claim quantity revisions, model mappings, coordinates and definition snapshots.
   src/mceg/mathematical.py:
@@ -33,7 +35,7 @@ files:
     note: Selected mathematical model definitions, export or review-identity integration; the whole-file pin
       is a change detector, not complete function coverage.
   src/mceg/schema_v04.py:
-    sha256: 34099bcd95bf178b27a90835f29424293dff24b204419e88ac8f3b2694b964f6
+    sha256: a39e8ede3aecba04fde34cbdc4dffbdc4c69d70d7d6f65dc94d187471e35c39b
     role: support
     note: Reviewed how Assessment snapshots follow direct Claim references, model definitions and coordinates
       under both digest profiles.
@@ -43,7 +45,7 @@ files:
     note: Selected mathematical model definitions, export or review-identity integration; the whole-file pin
       is a change detector, not complete function coverage.
   src/mceg/graph.py:
-    sha256: 216088c94c59b683dc6cc585cb164a5e687452b02d59979dd3c50f0bf73fc237
+    sha256: a6aab422058910910e71225d2a107bf64e9c5c9b8f66075a50547384241180c9
     role: support
     note: Compared Claim links with the snapshot traversal and checked graph targets and source pointers.
   src/mceg/documentation.py:
@@ -51,16 +53,16 @@ files:
     role: support
     note: Reviewed quantity and model references and how Decision pages report the selected digest profile.
   src/mceg/check.py:
-    sha256: 7939e9fe31bb81ec288c8a235ddb167393283a8673e0eb593d0c1da5a23d4502
+    sha256: 16c678c72e27673e2c89900d9a965e42d36635cb2fd6c3e4e75136f771fd425a
     role: support
     note: Reviewed scoped file checks and Decision basis reporting. Recorded support counts exclude
       stale pins and membership classifications. Trial guidance leaves the check totals unchanged.
   src/mceg/explain.py:
-    sha256: 1a8ea2b792f26c6372f14834a1944d932bbe3e0d27908bffc8f33ea91523810e
+    sha256: 01480736c817b08c159a63515f0a883b32b3499a098cb31255c9292c3b11138d
     role: support
     note: Checked reporting of stale model definitions and the digest profile used in Decision investigations.
   src/mceg/readiness.py:
-    sha256: 1dbb6c2bdfb19b802369e8880267024a166c03f62801885576dfd6542505f89a
+    sha256: f19f0f71d6f80da10f288ffcf44c8b485e17d13b6e88f6d04ca71e82c733db1d
     role: support
     note: Reviewed how Use requirements compare Assessment snapshots independently of model and support checks.
   src/mceg/schema_v06.py:
@@ -78,6 +80,14 @@ files:
     note: Selected source-priority, expression codec and rendering behavior; whole-file pins do not imply complete
       function coverage.
     sha256: 161d6eb055885ffc17782423c9b8af40fd9a4d1642271fd530b837f47fb81bf7
+  src/mceg/dependencies.py:
+    sha256: 9e58e3b0d96d58d87eadd08c148f1cb95f6e41b10c325f03c5e1cf496e219b06
+    role: support
+    note: Follows Claim links, definitions and evidence for scoped review snapshots.
+  src/mceg/verification.py:
+    sha256: fe52972411a03f41bc69b8d0990d165ef459b5dcfe7a42f4f370f6450263fa56
+    role: support
+    note: Checks provenance and recorded hashes independently of workflow decisions.
 models:
 - id: mceg.read_document
   description: YAML/JSON document loading with duplicate-key rejection; software behavior, not a physical model.

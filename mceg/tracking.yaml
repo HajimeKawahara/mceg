@@ -1,5 +1,5 @@
 format: mceg-tracking-v1
-milestone: Maintainer review of the 2026-12-19 software regressions
+milestone: Maintainer review of the 2026-12-21 software regressions
 adoption_roots: [mceg/adoptions]
 models:
   mceg.read_document:

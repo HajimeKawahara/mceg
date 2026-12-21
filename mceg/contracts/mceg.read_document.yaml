@@ -205,6 +205,33 @@ evidence:
     actor: ai
     actor_name: Codex
     human_verification: none
+- id: regression_run_20261221
+  kind: numerical_test
+  result: passed
+  summary: All seven loader regression cases passed.
+  sources:
+  - tests/test_validator.py::test_ambiguous_or_unsafe_yaml_is_rejected
+  - tests/test_v02.py::test_json_exponents_and_duplicate_keys_are_handled_consistently
+  - mceg/evidence/read_document_20261221.json
+  scope: Six rejected YAML inputs, one JSON exponent and duplicate-key case. Limited to the selected loader
+    tests. Parser security and schema completeness remain outside this review.
+  subject: source_20261221
+  context: environment_20261221
+  artifacts:
+  - source: mceg/evidence/read_document_20261221.json
+    sha256: 52eb97d08608435c0fa90e673432ac7b24172225a1b303a2e0c927a61b5c1238
+  provenance:
+    role: primary
+    location: mceg/evidence/read_document_20261221.json
+    inspection: inspected
+    note: Selected files matched the recorded commit before and after execution. The receipt includes the captured
+      pytest output.
+  reviews:
+  - scope: Selected regression run and its file pins.
+    method: Inspected the test output and compared selected file hashes against the implementation commit.
+    actor: ai
+    actor_name: Codex
+    human_verification: none
 limitations:
 - statement: Finite regression cases do not establish exhaustive input safety, resource limits,
     schema correctness or scientific truth.
@@ -276,6 +303,20 @@ subjects:
     src/mceg/validator.py: bec90f90ed14ed8dd2b42ce2a2b15d5e1f5aca6bac48769fac25ad67c8668b0a
     tests/test_v02.py: b16aea57536b242ad312ee007da6f0b9eba7aae3c9414a8082baa66ea5cdd7f7
     tests/test_validator.py: 6c02689784ee8ce7ebfe23ccb22f93f564f566b68fb6ce94e4a56485b46296bc
+- id: source_20261221
+  implementation:
+    repository: https://github.com/HajimeKawahara/mceg
+    revision: 8f8c0c379d938f2880893e251eb901f81dfee6d8
+    entry_points:
+    - src/mceg/validator.py:read_document
+  selected_files:
+    pyproject.toml: 12e6a4e930566175171db9449e6425cf75e5864a3d5020e142958734b7890755
+    src/mceg/schema_v02.py: 2a93adbe77a68e3e5b5e146f5188a66a42adad0687189f92a3fd199b2d44fb40
+    src/mceg/schema_v06.py: 1ed49264923e4bf478275f3970cdc1580ed0220f8f423b6f78fe621a7c3f9804
+    src/mceg/symbolic.py: c43c3c72367894bd19d17f134cac3aaaa631c15c5f61b2174425c39ae60cb6f4
+    src/mceg/validator.py: bec90f90ed14ed8dd2b42ce2a2b15d5e1f5aca6bac48769fac25ad67c8668b0a
+    tests/test_v02.py: b16aea57536b242ad312ee007da6f0b9eba7aae3c9414a8082baa66ea5cdd7f7
+    tests/test_validator.py: 6c02689784ee8ce7ebfe23ccb22f93f564f566b68fb6ce94e4a56485b46296bc
 contexts:
 - id: recorded_environment
   scope: Local regression execution recorded by the receipt, not a user calculation.
@@ -316,6 +357,16 @@ contexts:
   scope: Local execution of the selected software regression tests.
   settings:
     python: 3.12.3
+    pytest: 9.2.0
+    pydantic: 2.14.4
+    pydantic-core: 2.50.5
+    PyYAML: 6.0.5
+    sympy: 1.14.0
+    pytest_plugin_autoload: false
+- id: environment_20261221
+  scope: Local execution of the selected software regression tests.
+  settings:
+    python: 3.12.7
     pytest: 9.2.0
     pydantic: 2.14.4
     pydantic-core: 2.50.5
@@ -417,6 +468,23 @@ assessments:
   - regression_run_20261219
   reasons:
   - All seven loader cases passed with the same parser source as on December 14.
+  - Duplicate keys and the tested invalid YAML inputs were rejected. The JSON exponent retained its value.
+- id: regression_review_20261221
+  kind: evidence_support
+  claim: document_loading_regressions
+  claim_revision: '1'
+  subject: source_20261221
+  context: environment_20261221
+  method:
+    id: existing_pytest_regressions
+    revision: '1'
+    description: Run and inspect the named finite regression tests. Retain source hashes and captured output.
+  status: supported
+  origin: reviewed
+  evidence:
+  - regression_run_20261221
+  reasons:
+  - All seven loader regression cases passed.
   - Duplicate keys and the tested invalid YAML inputs were rejected. The JSON exponent retained its value.
 follow_ups:
 - id: review_boundary

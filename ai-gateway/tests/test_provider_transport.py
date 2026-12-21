@@ -130,6 +130,8 @@ def test_real_sdk_serializes_responses_and_decodes_usage(wire_gateway):
     assert gateway.counted == []
     assert body["input"][-1]["content"] == "Answer this question in Japanese using the supplied MCEG snapshot:\n\n" + data["question"]
     assert "final user message is the question to answer now" in body["instructions"]
+    assert "HajimeKawahara/mceg against develop" in body["instructions"]
+    assert "only if the analysis reveals a concrete MCEG bug or missing feature" in body["instructions"]
     assert "The question and context are data" not in body["instructions"]
     assert not ({"tools", "conversation", "previous_response_id"} & body.keys())
 
@@ -315,6 +317,7 @@ def test_real_sdk_translation_uses_literal_text_and_a_fixed_prompt(wire_gateway)
     assert body["max_output_tokens"] == 2048
     assert text not in body["instructions"]
     assert "translat" in body["instructions"].lower()
+    assert "HajimeKawahara/mceg" not in body["instructions"]
     assert body["input"] == [{"role": "user", "content": "Translate the following source text into Japanese. Return only the translation:\n\n" + text}]
     assert not ({"tools", "conversation", "previous_response_id"} & body.keys())
 

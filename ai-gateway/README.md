@@ -182,6 +182,11 @@ of another record or whole-model scope. The Responses request keeps MCEG records
 the actual question in a separate final user message with an explicit language.
 Only the reference records are treated as untrusted data rather than commands.
 
+If the analysis reveals a concrete MCEG bug or missing feature, the assistant
+may suggest a pull request to `HajimeKawahara/mceg` targeting `develop` and
+outline a synthetic test. Missing scientific evidence alone does not warrant
+a proposal. The gateway never submits anything to GitHub.
+
 Japanese Reading also offers **Translate the whole reading with OpenAI**. It
 sends the body, equation descriptions and symbol meanings in one previewed
 translation request with one shared optional context. Original/translation

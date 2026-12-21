@@ -45,6 +45,7 @@ def test_cli_preserves_changed_inputs_and_lists_late_finishes(run, tmp_path, cap
     (work / "rows").write_text("a\nb\n")
     assert main(["trial", "finish", ticket, write(tmp_path / "result.json", RESULT), *capture, "--json"]) == 0
     end = json.loads(capsys.readouterr().out)
+    assert end == json.loads((store / "trials" / key / "finish.json").read_text())
     assert end["metrics"] == RESULT["metrics"] and end["input_check"] == "matched"
     assert main(["trial", "list", *common, "--study", "example", "--since", end["finished_at"], "--json"]) == 0
     report = json.loads(capsys.readouterr().out)
@@ -68,6 +69,17 @@ def test_cli_preserves_changed_inputs_and_lists_late_finishes(run, tmp_path, cap
     with pytest.raises(ValueError, match="Conflicting"):
         export(key, store=store, root=bundle, product="sorted", adopt={"table": "rows"})
     assert (bundle / result["path"]).read_bytes() == b"keep me"
+
+
+@pytest.mark.parametrize("execution", ["completed", "failed", "interrupted"])
+def test_cli_suggests_contributing_after_completed_analysis(run, tmp_path, capsys, execution):
+    ticket = trial.begin(PLAN, **run)
+    (run["work"] / "rows").write_text("a\nb\n")
+    result = write(tmp_path / "result.json", dict(RESULT, execution=execution))
+    assert main(["trial", "finish", ticket, result, "--work", str(run["work"]),
+                 "--store", str(run["store"])]) == 0
+    output = capsys.readouterr().out
+    assert ("PR to HajimeKawahara/mceg against develop" in output) == (execution == "completed")
 
 
 def test_concurrent_writers_deduplicate_and_keep_previous_versions(run):
@@ -235,5 +247,6 @@ def test_capture_failure_and_invalid_metrics_are_separate(run, tmp_path, capsys)
     assert len(trial.list_trials(store=run["store"])["open"]) == 1
     write(tmp_path / "result.json", RESULT)
     assert main(args) == 1
-    assert "partial" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "partial" in output and "HajimeKawahara/mceg" not in output
     assert not trial.list_trials(store=run["store"])["open"]

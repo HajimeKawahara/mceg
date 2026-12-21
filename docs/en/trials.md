@@ -64,6 +64,56 @@ If a bug or missing feature in MCEG affected your analysis, propose a small
 synthetic test and a change against `develop`. The CLI makes no diagnosis,
 sends nothing and leaves `--json` and the saved record unchanged.
 
+## Limit storage for large local files
+
+By default the store keeps an independent copy of each distinct input and
+output. When the same file appears in another trial, MCEG checks the stored
+object against its digest and skips the temporary copy. A new object costs
+two reads of the source, one to identify it and one to copy and check it.
+
+If you already retain large files such as line lists and intermediate
+arrays, set **`max_object_bytes`** in the plan or pass the limit at
+`begin`. The following example sets a per-file limit of 64 MiB for the
+whole trial, including outputs recorded later by `finish`.
+
+```bash
+ticket=$(mceg trial begin plan.yaml --work work --store results/trial-store \
+  --max-object-bytes 67108864) || exit 1
+```
+
+In Python, use `trial.begin(plan, work=work, store=store, max_object_bytes=64 * 1024**2)`.
+The limit must be a nonnegative integer. Conflicting limits in the plan and
+the call are rejected. Files up to and including the limit are archived.
+For a larger file MCEG streams the SHA-256 and records its relative path and
+size without writing the file to the store. A limit of zero references every
+nonempty file. Existing objects and work files are left in place.
+
+**Keep an independent backup of referenced files.** Complete capture means
+each declared output was recorded according to the plan. A digest alone
+cannot recover the bytes. Input drift checks still run at `finish`.
+Inspect `referenced_inputs` and `referenced_outputs` in `trial list --json`
+for the paths and byte counts. Limited trials use start v3 and finish v2.
+Trials without a limit keep their previous formats.
+
+After finishing the trial, supply the original work directory or a backup
+with the same relative paths. These commands check the recorded digests.
+
+```bash
+id=${ticket%%.*}
+mceg trial verify "$id" --store results/trial-store --work work
+mceg trial restore "$id" --store results/trial-store --work work --root replay
+mceg trial export "$id" --store results/trial-store --work work \
+  --root review --product sorted --adopt table=rows
+```
+
+With `--work`, each reference must match the supplied file. A missing or
+changed file fails verification. Archived files still come from the store.
+Without `--work`, a reference can be satisfied by its exact object in the
+store. Otherwise verification reports `UNKNOWN` for that file and restore
+or export stops if it needs the bytes. An explicit export copies the local
+inputs and adopted outputs into the review bundle, including referenced files.
+The original trial's limit does not cap the size of the bundle.
+
 ## Discover trials during routine checks
 
 `mceg check` and `mceg coverage` (including `--stage`) look for trial
@@ -115,8 +165,9 @@ parents:
 ```
 
 `begin` checks every finish pin before capturing inputs. The nonempty
-`parents` list uses `mceg-trial-start-v2`. Plans with no parent or the
-original `parent` field keep the v1 format. Use distinct IDs and one form
+`parents` list uses `mceg-trial-start-v2` by default. Plans with no parent or
+the original `parent` field default to v1. A byte limit selects v3 with
+either parent form. Use distinct IDs and one form
 per plan. A parent records research lineage and can include a failed attempt.
 Continue to declare every actual input separately.
 
@@ -151,11 +202,11 @@ A conflicting finish fails. A new execution needs a new ticket.
   recorded failed process can return 0 from the recorder.
 - Input hashes describe the two endpoints. A process could load different
   bytes between them. Use an isolated work directory when inputs can change.
-- Verification checks stored objects under `objects/sha256/<prefix>/<digest>`
+- Verification checks archived files under `objects/sha256/<prefix>/<digest>`
   even if the work files have since changed. It reports an open record as
   `UNKNOWN` unless a file check fails. A partial capture fails verification.
   Execution and input drift are shown separately.
-- For a large immutable input, declare `external_inputs` as a URI to SHA-256
+- For an input identified by a URI, declare `external_inputs` as a URI to SHA-256
   map in addition to local inputs. No download occurs. Verification stays
   `UNKNOWN` until `--artifact-locations` maps that exact pair to a file under
   the store. A missing or corrupt mapped file fails.
@@ -170,6 +221,7 @@ files. There is no automatic deletion.
 ## Restore a working copy
 
 Copy the local inputs to a **new** directory under an existing parent.
+For files recorded by reference, see [the source directory option](#limit-storage-for-large-local-files).
 Use a second directory for the recorded outputs when comparing a rerun.
 
 ```bash

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Skip temporary copies of files already in the trial store. Use
+  `trial begin --max-object-bytes N` to record larger inputs and outputs by
+  reference and supply `--work` when verifying, restoring or exporting them.
 - Reject duplicate keys in YAML and JSON use manifests. Reusing a Context ID
   now rejects changes to setting types, including a switch from `true` to `1`.
 - Load the archived ExoGibbs defaults only for the corresponding v0.1 example

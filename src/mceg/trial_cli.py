@@ -17,6 +17,8 @@ def main(argv=None):
     start = sub.add_parser("begin", help="Snapshot the inputs and print an ID.digest ticket",
                            formatter_class=argparse.RawDescriptionHelpFormatter)
     start.add_argument("plan", type=Path, help="YAML or JSON plan for the next calculation")
+    start.add_argument("--max-object-bytes", type=int, metavar="N",
+                       help="Record local files larger than N bytes by reference for both inputs and outputs")
     start.epilog = (
         "Example plan.yaml with paths relative to --work\n"
         "  study: example.sort\n"
@@ -46,7 +48,7 @@ def main(argv=None):
     graph.add_argument("--study", help="Keep this study and its upstream trials")
     graph.add_argument("--match-files", action="store_true",
                        help="Include possible file reuse within each study")
-    check = sub.add_parser("verify", help="Check archived bytes, including optional external inputs")
+    check = sub.add_parser("verify", help="Check archived bytes, referenced files and optional external inputs")
     check.add_argument("--artifact-locations", type=Path, help="External input map relative to the store")
     bundle = sub.add_parser("export", help="Prepare a review directory for one product")
     bundle.add_argument("--root", type=Path, required=True)
@@ -57,6 +59,8 @@ def main(argv=None):
                              help="Trial directory, usually results/trial-store")
     for command in (start, end):
         command.add_argument("--work", type=Path, required=True, help="Provider work directory")
+    for command in (check, restore_cmd, bundle):
+        command.add_argument("--work", type=Path, help="Source directory for files recorded by reference")
     for command in (check, bundle):
         command.add_argument("trial_id")
     for command in (end, listing, graph, check, bundle):
@@ -64,12 +68,15 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.action == "begin":
-            print(begin(read_document(args.plan), work=args.work, store=args.store))
+            print(begin(read_document(args.plan), work=args.work, store=args.store,
+                        max_object_bytes=args.max_object_bytes))
             return 0
         if args.action == "finish":
             closed = finish(args.ticket, read_document(args.result), work=args.work, store=args.store)
             report = closed.model_dump(exclude_none=True)
             lines = [f"{closed.trial_id}  {closed.execution}  {closed.capture}  inputs={closed.input_check}"]
+            if closed.referenced_outputs is not None:
+                lines.append("Keep files recorded by reference. Use trial verify with --work to check them.")
             for issues in (closed.input_issues, closed.capture_errors):
                 lines.extend(f"  {name}  {error}" for name, error in issues.items())
             failed = bool(closed.input_issues or closed.capture_errors)
@@ -80,7 +87,7 @@ def main(argv=None):
             from .trial_restore import restore
 
             report = restore(args.trial_id, store=args.store, root=args.root,
-                             outputs=args.outputs, records=args.records)
+                             outputs=args.outputs, records=args.records, work=args.work)
             lines = [f"Restored {report['group']} to {report['root']} (files={len(report['files'])})",
                      f"Execution={report['execution'] or 'open'}  inputs={report['input_check'] or 'pending'}",
                      f"Recorded command (not run): {report['command']}"]
@@ -109,7 +116,8 @@ def main(argv=None):
             lines.extend(f"INVALID  {row['trial_id']}  {row['error']}" for row in report["invalid"])
             failed = bool(report["invalid"])
         elif args.action == "verify":
-            report = verify(args.trial_id, store=args.store, artifact_locations=args.artifact_locations)
+            report = verify(args.trial_id, store=args.store, artifact_locations=args.artifact_locations,
+                            work=args.work)
             lines = [f"{report['status']}  {args.trial_id}  {report['state']}"]
             lines.extend(f"  FAIL parent {key}  {error}" for key, error in report["parent_issues"].items())
             lines.extend(f"  {row['status']}  {row['source']}  {row['message']}" for row in report["files"])
@@ -126,7 +134,8 @@ def main(argv=None):
                 if not sep or not key or key in adopt:
                     raise ValueError("Specify distinct --adopt KEY=OUTPUT references")
                 adopt[key] = source
-            report = export(args.trial_id, store=args.store, root=args.root, product=args.product, adopt=adopt)
+            report = export(args.trial_id, store=args.store, root=args.root, product=args.product,
+                            adopt=adopt, work=args.work)
             lines = [f"{report['path']}  {report['sha256']}"]
             lines.extend(f"  External input  {uri}" for uri in report["external_inputs"])
             failed = False

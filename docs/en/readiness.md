@@ -27,8 +27,9 @@ implementation-only list cannot establish physical accuracy.
 ## Declare the actual use
 
 Place manifests in `mceg/uses/`, separate from the conventional contract discovery
-directory `mceg/contracts/`. Contract paths are relative to the manifest; source
-and artifact paths remain relative to the explicit `--root`.
+directory `mceg/contracts/`. Contract paths are relative to the manifest.
+Source and artifact paths remain relative to the explicit `--root`.
+Use each mapping key once. The reader rejects duplicate keys in YAML and JSON.
 
 ```yaml
 schema_version: "0.1"

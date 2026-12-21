@@ -4,13 +4,15 @@ from __future__ import annotations
 
 from hashlib import sha256
 from pathlib import Path
-from typing import Literal, get_args
+from typing import Literal
 
 from pydantic import Field, model_validator
 import yaml
 
 from .adoption import TrialAdoption, _check_selection, load_selection
-from .coverage import Inventory, LocalPath, _local, _scan, check_coverage
+from ._paths import LocalPath, _local
+from ._tracking_v1 import SECTIONS as SECTIONS, Section, SectionName, check_connections, section_report
+from .coverage import Inventory, _scan, check_coverage
 from .schema import Text
 from .schema_v02 import Digest, Record
 from .schema_v03 import Key
@@ -18,25 +20,7 @@ from .schema_v05 import MathematicalModelRef
 from .validator import load_contract
 
 
-SectionName = Literal["physics", "observation", "likelihood", "prior", "transform"]
-SECTIONS = get_args(SectionName)
 PENDING = {"incomplete", "stale", "deferred"}
-
-
-class Section(Record):
-    """Assign relation instances once and explain limits of symbolic coverage."""
-
-    relations: list[Key] = Field(default_factory=list)
-    boundary: Text | None = None
-    not_applicable: Text | None = None
-
-    @model_validator(mode="after")
-    def check_scope(self):
-        if self.not_applicable and (self.relations or self.boundary):
-            raise ValueError("An inapplicable section cannot have relations or a boundary")
-        if len(self.relations) != len(set(self.relations)):
-            raise ValueError("Repeated relation within a section")
-        return self
 
 
 class ModelRecord(Record):
@@ -84,41 +68,6 @@ class Tracking(Record):
         return self
 
 
-def _section_report(record, model, connections, issue):
-    """A passed connection covers its named relations only, never a whole solver."""
-    relations = {r.id for r in model.relations}
-    tested = {r for c in connections if c["status"] == "PASS" for r in c["relations"]}
-    assigned = set()
-    rows = {}
-    for key in SECTIONS:
-        section = record.sections.get(key)
-        if section and section.not_applicable:
-            rows[key] = {"status": "not_applicable", "reason": section.not_applicable}
-            continue
-        if not section or not section.relations:
-            issue("missing_section", f"Missing relation coverage for {key}")
-            rows[key] = {"status": "incomplete"}
-            continue
-        selected = set(section.relations)
-        unknown, duplicate = selected - relations, selected & assigned
-        if unknown:
-            issue("unknown_relation", f"{key} has unknown relations {sorted(unknown)}")
-        if duplicate:
-            issue("duplicate_assignment", f"{key} repeats relations {sorted(duplicate)}")
-        assigned.update(selected)
-        remaining = (selected & relations) - tested
-        if remaining and not section.boundary:
-            issue("unexplained_boundary", f"Explain untested {key} relations {sorted(remaining)}")
-        status = "partial" if remaining and selected & tested else "boundary" if remaining else "symbolic"
-        if unknown or duplicate or (remaining and not section.boundary):
-            status = "incomplete"
-        rows[key] = {"status": status, "verified_relations": sorted(selected & tested),
-                     "outside_symbolic_checks": sorted(remaining), "boundary": section.boundary}
-    if relations - assigned:
-        issue("unassigned_relations", f"Unassigned model relations {sorted(relations - assigned)}")
-    return rows
-
-
 def _inspect(root, record, model_entry, row, issue, artifact_locations):
     path = _local(root, record.adoption)
     if not path.is_file():
@@ -149,13 +98,7 @@ def _inspect(root, record, model_entry, row, issue, artifact_locations):
         if check["status"] != "PASS":
             message = "  ".join([check["message"], *check["details"]])
             issue(check["name"], message, stale=check["name"] != "required_connections")
-    for check in report["connections"]:
-        if check["status"] != "PASS":
-            issue("unverified_connection", f"{check['id']} {check['status']} {check['message']}")
-    required = set(record.required_connections)
-    present = set(row["connections"])
-    if not required or required != present:
-        issue("connection_set", f"Expected {sorted(required)}, found {sorted(present)}")
+    check_connections(record, report["connections"], issue)
     files = report["integrity"]
     sources = {s["source"] for s in files["selected_files"] if s["status"] == "PASS"}
     for path in sorted({binding.path for binding in model_entry.bindings} - sources):
@@ -166,7 +109,7 @@ def _inspect(root, record, model_entry, row, issue, artifact_locations):
         issue("unverified_outputs", f"Name the adopted artifacts and verify them: {sorted(missing)}")
     target = next(m for m in contract.mathematical_models
                   if (m.id, m.revision) == (selection.model.id, selection.model.revision))
-    row["sections"] = _section_report(record, target, report["connections"], issue)
+    row["sections"] = section_report(record, target, report["connections"], issue)
 
 
 def check_tracking(root, inventory: Inventory, plan: Tracking, *, stage: str, artifact_locations=None) -> dict:
@@ -223,14 +166,7 @@ def check_tracking(root, inventory: Inventory, plan: Tracking, *, stage: str, ar
         if record.state == "superseded":
             continue
         if record.state in PENDING:
-            for section in SECTIONS:
-                part = record.sections.get(section)
-                if part and part.not_applicable:
-                    row["sections"][section] = {"status": "not_applicable", "reason": part.not_applicable}
-                else:
-                    names = part.relations if part else []
-                    row["sections"][section] = {"status": "unverified" if names else "incomplete",
-                                                "declared_relations": names}
+            row["sections"] = section_report(record)
             if stage == "publication":
                 gap("pending_model", record.adoption, f"{record.state}: {record.next_review}", key)
             continue

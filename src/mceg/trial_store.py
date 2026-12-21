@@ -8,7 +8,7 @@ from pathlib import Path
 import stat
 from tempfile import NamedTemporaryFile
 
-from .coverage import _local
+from ._paths import _local
 from .validator import read_document
 
 

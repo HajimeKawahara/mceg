@@ -4,7 +4,7 @@ from hashlib import sha256
 from pathlib import Path
 import shutil
 
-from .coverage import _local
+from ._paths import _local
 from .trial import _records
 from .trial_store import _stream, digest_file, directory, object_path
 

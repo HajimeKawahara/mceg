@@ -1,6 +1,6 @@
 """Inspect recorded choices and their pinned basis without choosing a model."""
 
-from .schema_v04 import decision_basis_digest, decision_basis_records
+from .dependencies import review_digest, review_records
 from .fingerprints import DEFAULT_PROFILE, validate_profile
 
 
@@ -37,8 +37,7 @@ def decision_basis_checks(contract, decision, *, digest_profile=DEFAULT_PROFILE)
     validate_profile(digest_profile)
     pins = []
     for reference in decision.basis:
-        actual = decision_basis_digest(contract, reference.kind, reference.id,
-                                       digest_profile=digest_profile)
+        actual = review_digest(contract, reference.kind, reference.id, digest_profile=digest_profile)
         pins.append({"kind": reference.kind, "id": reference.id,
                      "expected_sha256": reference.sha256, "actual_sha256": actual,
                      "status": "PASS" if actual == reference.sha256 else "FAIL"})
@@ -56,12 +55,25 @@ def decision_basis_checks(contract, decision, *, digest_profile=DEFAULT_PROFILE)
              "digest_profile": digest_profile, "pins": pins}]
 
 
+def handles_assessment(contract, decision, assessment_id, scope, *, digest_profile):
+    """Check a recorded disposition without granting permission for a particular use."""
+    if (decision.subject != scope.subject or decision.context != scope.context
+            or not decision.limitations or not decision.reconsider_when
+            or not any(pin.kind == "assessment" and pin.id == assessment_id for pin in decision.basis)):
+        return False
+    if any(d.supersedes and (d.supersedes.id, d.supersedes.revision) == (decision.id, decision.revision)
+           for d in contract.decisions):
+        return False
+    checks = decision_basis_checks(contract, decision, digest_profile=digest_profile)
+    return all(check["status"] == "PASS" for check in checks)
+
+
 def decision_records(contract, decisions):
     """Return the exact recorded dependency closure of the selected choices."""
     records = {}
     for decision in decisions:
         for reference in decision.basis:
-            for item in decision_basis_records(contract, reference.kind, reference.id):
+            for item in review_records(contract, reference.kind, reference.id):
                 records[(item["kind"], item["id"], item.get("revision"))] = item
     return list(records.values())
 

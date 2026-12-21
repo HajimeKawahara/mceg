@@ -13,7 +13,7 @@ from mceg import (Contract, ContractV02, assess_conditions, load_contract,
                   migrate_contract, restore_v01, trace_provenance)
 from mceg.__main__ import main
 from mceg.assessment import compare_condition
-from mceg.schema_v02 import Context, RangeCondition, SampleCondition
+from mceg.schema_v02 import Context, SampleCondition
 from mceg.validator import read_document
 
 
@@ -161,6 +161,38 @@ def test_joint_samples_do_not_create_a_rectangle_or_interpolation_support():
             "temperature": {"value": temperature, "unit": "K"}, "pressure": {"value": pressure, "unit": "bar"}})
         assert compare_condition(condition, context)[0] == expected
     assert compare_condition(condition, Context(id="empty", scope="Missing input."))[0] == "unknown"
+
+
+@pytest.mark.parametrize("stored,requested", [(True, 1), (1, 1.0), (0.0, False)])
+def test_context_reuse_respects_joint_sample_setting_types(stored, requested):
+    contract = load_contract(EXAMPLE)
+    sample = Context(id="sample", scope="Typed setting.", settings={"value": stored})
+    contract.conditions.append(SampleCondition(
+        id="typed", revision="1", kind="samples", scope=sample.scope,
+        evidence=[contract.evidence[0].id], samples=[sample],
+    ))
+    original = Context(id="request", scope=sample.scope, settings={"value": stored, "extra": 2})
+    assessed = assess_conditions(contract, original, "imported")
+    assert assessed.assessments[-1].classification == "at_recorded_sample"
+    reordered = original.model_copy(update={"settings": {"extra": 2, "value": stored}})
+    assert assess_conditions(assessed, reordered, "imported") == assessed
+
+    changed = original.model_copy(update={"settings": {"extra": 2, "value": requested}})
+    assert compare_condition(contract.conditions[-1], changed)[0] == "not_sampled"
+    with pytest.raises(ValueError, match="new ID"):
+        assess_conditions(assessed, changed, "imported")
+
+
+def test_sample_uniqueness_uses_the_same_coordinates_as_membership():
+    sample = Context(id="a", scope="Sample.", settings={"value": True},
+                     quantities={"pressure": {"value": 1, "unit": "bar"}})
+    other = Context(id="b", scope="Sample.", settings={"value": 1},
+                    quantities={"pressure": {"value": 100000, "unit": "Pa"}})
+    condition = SampleCondition(id="grid", revision="1", kind="samples", scope=sample.scope,
+                                evidence=["fixture"], samples=[sample, other])
+    duplicate = other.model_copy(update={"settings": sample.settings})
+    with pytest.raises(ValueError, match="Duplicate numerical samples"):
+        SampleCondition.model_validate({**condition.model_dump(), "samples": [sample, duplicate]})
 
 
 def test_json_exponents_and_duplicate_keys_are_handled_consistently(tmp_path):

@@ -1,12 +1,11 @@
 """Version 0.3 equation definitions and declared implementation correspondences."""
 
-from hashlib import sha256
-import json
 from pathlib import PurePosixPath
 from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from .fingerprints import canonical_digest
 from .schema import Text
 from .schema_v02 import (Claim as ClaimV02, ContractV02, Digest, RangeAssessment,
                          Record, SampleAssessment, SupportAssessment as SupportV02)
@@ -85,20 +84,14 @@ class BindingPin(Record):
     sha256: Digest
 
 
-def _definition_digest(record):
-    data = json.dumps(record.model_dump(mode="json"), sort_keys=True,
-                      separators=(",", ":"), ensure_ascii=True, allow_nan=False)
-    return sha256(data.encode("utf-8")).hexdigest()
-
-
 def equation_digest(equation: Equation) -> str:
     """Hash the validated definition, including symbols, assumptions and defaults."""
-    return _definition_digest(equation)
+    return canonical_digest(equation.model_dump(mode="json"))
 
 
 def binding_digest(binding: EquationBinding) -> str:
     """Hash the declared correspondence; this does not inspect provider code."""
-    return _definition_digest(binding)
+    return canonical_digest(binding.model_dump(mode="json"))
 
 
 class Claim(ClaimV02):

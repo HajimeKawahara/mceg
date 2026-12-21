@@ -8,7 +8,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
-from .coverage import LocalPath, _local, _relative
+from ._paths import LocalPath, _local, _relative
 from .schema import Text
 from .schema_v02 import ContractV02, Digest, Record
 from .validator import load_contract, read_document

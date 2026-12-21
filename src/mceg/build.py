@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-from hashlib import sha256
 import json
 from pathlib import Path
 import sys
@@ -12,6 +11,7 @@ from typing import Literal
 from pydantic import Field
 import yaml
 
+from .fingerprints import canonical_digest
 from .schema import Text
 from .schema_v02 import Digest, Record
 from .schema_v03 import Key
@@ -61,9 +61,7 @@ class BuildMap(Record):
 
 def _digest(contract):
     """Hash validated contract content, independently of YAML formatting."""
-    payload = json.dumps(contract.model_dump(mode="json"), sort_keys=True,
-                         separators=(",", ":"), ensure_ascii=True, allow_nan=False)
-    return sha256(payload.encode("utf-8")).hexdigest()
+    return canonical_digest(contract.model_dump(mode="json"))
 
 
 def _current_contract(contract):

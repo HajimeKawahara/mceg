@@ -57,6 +57,13 @@ may have failed a scientific criterion. From Python, pass dictionaries to
 `mceg.trial.begin(plan, work=..., store=...)` and
 `mceg.trial.finish(ticket, result, work=..., store=...)`.
 
+When a completed trial has no input or capture issues, the text output of
+`trial finish` includes a reminder about
+[contributing to MCEG](https://github.com/HajimeKawahara/mceg/blob/develop/CONTRIBUTING.md).
+If a bug or missing feature in MCEG affected your analysis, propose a small
+synthetic test and a change against `develop`. The CLI makes no diagnosis,
+sends nothing and leaves `--json` and the saved record unchanged.
+
 ## Discover trials during routine checks
 
 `mceg check` and `mceg coverage` (including `--stage`) look for trial

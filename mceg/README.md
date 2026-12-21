@@ -1,10 +1,8 @@
 # MCEG for MCEG
 
-These optional, repository-only records describe three selected software features:
-local document loading, mathematical model assembly/export, and optional symbolic
-equation definitions. Here a `model`
-record describes software behavior, not a physical model. The inventory covers
-selected files and functions; it is not package-wide verification.
+These optional records describe [why MCEG makes three distinctions](#review-a-design-choice)
+and [what its software tests cover](#recorded-features). The software inventory
+covers selected files and functions. The design review sits outside that inventory.
 
 ## Design principles
 
@@ -15,11 +13,91 @@ selected files and functions; it is not package-wide verification.
 2. **Separate structure from scientific support.** Parsing and schema validation
    do not establish scientific truth. Passing software tests supports only their
    stated behavior and scope.
-3. **Make evidence inspectable and work resumable.** Record the implementation,
-   test command, environment, results and file hashes; keep limitations and
-   concrete review tasks visible to humans and later assistants.
+3. **Make evidence inspectable and work resumable.** Preserve the implementation,
+   command, environment, results and file hashes. A returning researcher should
+   be able to recover the question, explain what remains uncertain and choose
+   a next step without reconstructing the entire conversation.
 
 These are design commitments, not three automatically verified guarantees.
+
+## Review a design choice
+
+When resuming a review, ask **what changes if one fact changes?** The
+[design contract](design.yaml) examines three distinctions. Each links a possible
+mistake to a concrete case and says when to reconsider the design.
+
+| Decision ID | Change one fact | What to check |
+| --- | --- | --- |
+| `claim` | Ask about physical accuracy instead of agreement with a formula. | Which of the four H2 checks compared the prediction with a measurement? |
+| `evidence_and_assessment` | Change the JAX version and keep the old receipt. | What could a reviewer conclude *before* the new run? |
+| `separability` | Remove the records in a disposable copy. | Can the provider still rebuild its tables from its own inputs? |
+
+From the repository root, try any Decision ID in the first two commands.
+
+```bash
+PYTHONPATH=src python -m mceg explain mceg/design.yaml --decision separability --investigation
+PYTHONPATH=src python -m mceg check mceg/design.yaml --decision separability --root .
+PYTHONPATH=src python -m mceg explain mceg/design.yaml --claim review_transfer --investigation --json
+```
+
+In [one paired handoff](evidence/design_handoff_20261221.md), both assistants
+recognized the limit of a layout check. Only one proposed removing the hidden
+dependency. The longer prompt supplied the action itself. The last command
+retrieves both the pilot and the subsequent comparison.
+
+### Do design reasons improve handoffs?
+
+We held the rules fixed between B and C. A correct answer preserved the
+historical finding, judged the new request and identified whether the
+scientific work or review depended on the other. Two AI graders scored
+each anonymous answer independently, with a third for disagreements.
+
+| Cases | A · Task only | B · Task and rules | C · Task, rules and reasons |
+| --- | ---: | ---: | ---: |
+| [12 tasks, two repeats](evidence/review_transfer_protocol_20261221.json) · [answers](evidence/review_transfer_results_20261221.json) | 24/24 | 23/24 | 24/24 |
+| [6 additional tasks](evidence/review_archive_protocol_20261221.json) · [answers](evidence/review_archive_results_20261221.json) | 6/6 | 6/6 | 6/6 |
+
+Only case `3b` in the first round separated B and C. Both proposed changing
+optional logging. The graders counted B's suggestion as a false alarm and
+split on C's. All answers retained the historical result and judged the
+new request correctly. A already scored full marks, leaving little room to
+detect an improvement. The effect on new tasks remains `unknown`. The
+`pilot_use` Decision retains the original handoff as an example of a hidden
+dependency. Use `--decision pilot_use --root .` to check both assessments.
+
+For a new failure, preserve the task and answer, identify the unsupported
+step, then test a revised explanation on a different case. Keep the earlier
+Assessment and record a new one. See the [design history](../docs/en/design_questions.md)
+for the original investigations.
+
+### Can a researcher resume after a break?
+
+The `human_resumability` Decision records a design goal. To try the
+[Viewer](../viewer/README.md) on the handoff comparison, export the graph.
+
+```bash
+PYTHONPATH=src python -m mceg graph mceg/design.yaml --provider mceg > design.json
+```
+
+Open `design.json` and select the `review_transfer` Claim. Can you explain why
+the apparent gain remains uncertain and which comparison is still open?
+The completed paired test should stay out of the next steps. The AI handoffs
+provide no measure of how well a human resumes work.
+
+### Can an agent find MCEG from a research question?
+
+The [initial observations](evidence/agent_discovery_20261221.md) separate
+web search from advice given with an available skill. Neither measures
+unaided discovery followed by an appropriate proposal. Inspect the open
+pilot and its scoring criteria with the current checkout.
+
+```bash
+PYTHONPATH=src python -m mceg explain mceg/design.yaml --claim agent_discovery --investigation
+PYTHONPATH=src python -m mceg check mceg/design.yaml --assessment discovery_review --root .
+```
+
+Report unnecessary recommendations alongside successful ones. A suggestion,
+an agreed trial and reuse in a later investigation are separate outcomes.
 
 ## Recorded features
 
@@ -68,11 +146,11 @@ even when a release is also installed.
 
 ```bash
 export PYTHONPATH=src
-python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_20261219 --root .
-python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_trial_decision_integration_20261220 --root .
-python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_decision_support_20261220 --root .
-python -m mceg audit mceg/evidence/mathematical_model_trial_decision_integration_20261220.json --map /selected_files --root .
-python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_trial_decision_integration_20261220 --investigation --root .
+python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_20261221 --root .
+python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_20261221 --root .
+python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_20261221 --root .
+python -m mceg audit mceg/evidence/mathematical_model_20261221.json --map /selected_files --root .
+python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_20261221 --investigation --root .
 python -m mceg model mceg/contracts/mceg.mathematical_model.yaml --model declared_model_identity --format mermaid
 python -m mceg adoption mceg/adoptions/mathematical_model.yaml --root .
 python -m mceg coverage . --stage exploration
@@ -84,6 +162,18 @@ reviewed Assessment. Run it separately while [tracking](tracking.yaml) reports
 all three maintainer reviews as pending. Exploration returns `PENDING` (exit 0)
 and publication returns `FAIL` (exit 1). The graph describes software operations,
 so the adoption checks records and files without requesting SymPy identities.
+
+## Release verification on 2026-12-21
+
+For Core 0.2.2 at `8f8c0c3`, only `pyproject.toml` changed in each
+selection since its most recent run. All seven
+[document loading](evidence/read_document_20261221.json), 115
+[mathematical model](evidence/mathematical_model_20261221.json) and 52
+[symbolic](evidence/symbolic_20261221.json) regression cases passed.
+Each receipt records the captured output and selected hashes. Maintainer
+review of the model boundaries remains open. The
+[previous adoption](https://github.com/HajimeKawahara/mceg/blob/6f8ca33120f0b6a7b09839e796c617c28b93564f/mceg/adoptions/mathematical_model.yaml)
+retains the earlier mathematical model selection.
 
 ## Combined trial and Decision checks on 2026-12-20
 

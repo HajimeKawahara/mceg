@@ -110,6 +110,18 @@ def test_comparison_tasks_identify_inspected_sources_and_preserve_navigation(
     assert path.read_bytes() == before
 
 
+def test_standalone_example_distinguishes_numerical_support_from_physical_accuracy(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    Path("h2.yaml").write_bytes(V02.read_bytes())
+    for claim, expected in [("formula_evaluation", "supported"), ("physical_accuracy", "unknown")]:
+        assert main(["explain", "h2.yaml", "--claim", claim, "--json"]) == 0
+        item = json.loads(capsys.readouterr().out)["contracts"][0]["items"][0]
+        assert [(a["claim"], a["status"]) for a in item["assessments"]] == [(claim, expected)]
+        if claim == "physical_accuracy":
+            assert [task["id"] for task in item["recorded_follow_ups"]] == ["define-physical-comparison"]
+    assert list(tmp_path.iterdir()) == [tmp_path / "h2.yaml"]
+
+
 def test_physical_unknown_requires_physical_evidence_and_explicit_claim_review(capsys):
     assert main(["explain", str(V02), "--claim", "physical_accuracy"]) == 0
     output = " ".join(capsys.readouterr().out.split())

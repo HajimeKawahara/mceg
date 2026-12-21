@@ -16,8 +16,8 @@ Use Python 3.10 or newer and a **bundled Gateway wheel**. The same installation
 serves any MCEG Graph JSON: no model-specific startup script, Node.js, provider
 package or MCEG Core installation is needed for viewing.
 
-Download `mceg_ai_gateway-0.1.5-py3-none-any.whl` from the
-[MCEG 0.2.1 release](https://github.com/HajimeKawahara/mceg/releases/tag/v0.2.1).
+Download `mceg_ai_gateway-0.1.6-py3-none-any.whl` from the
+[MCEG 0.2.2 release](https://github.com/HajimeKawahara/mceg/releases/tag/v0.2.2).
 The ordinary MCEG Core wheel and the static `mceg-viewer.zip` are different
 distributions. The Gateway is distributed through GitHub Releases; it does not
 need to be published on PyPI.
@@ -27,7 +27,7 @@ install the downloaded wheel into its isolated application environment:
 
 ```sh
 pipx ensurepath
-pipx install ./mceg_ai_gateway-0.1.5-py3-none-any.whl
+pipx install ./mceg_ai_gateway-0.1.6-py3-none-any.whl
 ```
 
 Open a new terminal after `ensurepath`. The installation is persistent; you
@@ -38,7 +38,7 @@ Without pipx, a dedicated Python environment also works. On Linux/macOS:
 
 ```sh
 python3 -m venv "$HOME/.venvs/mceg-viewer"
-"$HOME/.venvs/mceg-viewer/bin/python" -m pip install ./mceg_ai_gateway-0.1.5-py3-none-any.whl
+"$HOME/.venvs/mceg-viewer/bin/python" -m pip install ./mceg_ai_gateway-0.1.6-py3-none-any.whl
 "$HOME/.venvs/mceg-viewer/bin/mceg-viewer"
 ```
 
@@ -103,7 +103,7 @@ Stop the running Gateway, download the newer bundled wheel, and install that
 file explicitly. For a pipx installation:
 
 ```sh
-pipx install --force ./mceg_ai_gateway-0.1.5-py3-none-any.whl
+pipx install --force ./mceg_ai_gateway-0.1.6-py3-none-any.whl
 mceg-viewer --version
 mceg-viewer
 ```
@@ -181,6 +181,11 @@ unrelated component trees. Incompatible selections require an explicit choice
 of another record or whole-model scope. The Responses request keeps MCEG records in a reference message and
 the actual question in a separate final user message with an explicit language.
 Only the reference records are treated as untrusted data rather than commands.
+
+If the analysis reveals a concrete MCEG bug or missing feature, the assistant
+may suggest a pull request to `HajimeKawahara/mceg` targeting `develop` and
+outline a synthetic test. Missing scientific evidence alone does not warrant
+a proposal. The gateway never submits anything to GitHub.
 
 Japanese Reading also offers **Translate the whole reading with OpenAI**. It
 sends the body, equation descriptions and symbol meanings in one previewed

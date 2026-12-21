@@ -7,6 +7,24 @@ the same files and checks. Keep MCEG outside the provider's runtime dependencies
 
 ## Before you start
 
+For a first trial, use a disposable provider checkout and a separate review
+environment with Python 3.10+ and `python -m pip install mceg`. Pick a
+question the team has had to reconstruct more than once. From the provider
+root, substitute a real source path and symbol in this example.
+
+```bash
+mceg init demo.speed --source solver.py --symbol squared_speed
+mceg explain mceg/contracts/demo.speed.yaml --claim numerical_verification --json
+```
+
+This creates a draft contract and adds a pending entry to `mceg/models.yaml`.
+The empty assessment list means the draft has no judgment yet. Record one
+comparison using the [manual workflow](#manually). At the next change, see
+whether a colleague can identify the affected claim and what to rerun.
+If the existing test report works just as well, discard the trial checkout.
+
+### Working from source
+
 Use Python 3.10+ and local MCEG and provider checkouts. Create a companion MCEG
 environment once, or activate an existing one:
 
@@ -60,6 +78,12 @@ files. Keep review_pending true until human review of model boundaries and links
 Run mceg check, mceg explain and mceg coverage . from the provider root; explain
 UNKNOWN results and coverage gaps. Link the records from the provider's docs.
 Report changed files, actual checks, remaining gaps and required human review.
+
+After the analysis, suggest a pull request to HajimeKawahara/mceg against
+develop only if you identified a concrete bug or missing feature in MCEG.
+Scientific unknowns and provider issues alone do not qualify. Describe the
+observed limitation, expected behavior and a minimal synthetic test. Keep
+research data private and get the user's approval before publishing anything.
 ```
 
 Review the generated diff using the manual workflow below. A readable draft or
@@ -269,7 +293,10 @@ provider's independence. Existing source snapshots remain evidence; see the
 
 ## Optional distribution and documentation
 
-Repository contracts are enough for local checks. To enable
+Repository contracts are enough for local checks. Link the relevant contract
+from the model's validation notes with the tested conditions and one open
+question. For a shipped catalog, see the [example note](package_evidence.md#help-readers-find-evidence-from-the-model).
+To enable
 `mceg explain --package YOUR_DISTRIBUTION`, additionally bundle a
 [package evidence catalog](package_evidence.md) and its referenced records in the
 distribution. `init` does not create that catalog. For browsable contract pages,

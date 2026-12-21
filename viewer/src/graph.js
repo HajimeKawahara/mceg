@@ -49,7 +49,8 @@ export function indexGraph(graph) {
     adjacent.get(edge.source).push(edge);
     if (edge.target !== edge.source) adjacent.get(edge.target).push(edge);
     if (edge.type === 'resolves' && nodes.get(edge.source).type === 'resolution' &&
-        nodes.get(edge.target).type === 'follow_up') completed.add(edge.target);
+        nodes.get(edge.target).type === 'follow_up' &&
+        nodes.get(edge.source).origin.source === nodes.get(edge.target).origin.source) completed.add(edge.target);
   }
   const searchable = new Map(graph.nodes.map(node => [node.id,
     JSON.stringify([node.label, node.type, node.ref, node.record]).toLocaleLowerCase()]));

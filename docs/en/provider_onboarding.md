@@ -20,8 +20,8 @@ The audited source revisions are:
 | ExoGibbs | `7dc3ce1183c0b3d74e24cde502f638cac3625b83` | 72 across two modules |
 
 The examples below assume those provider checkouts and an MCEG environment
-containing the new volatile quantity names. An older `0.2.0rc1` installation
-may reject these names; this extension is recorded under Unreleased.
+containing the volatile quantity names available since the first PyPI release.
+An older `0.2.0rc1` installation may reject these names.
 
 ## 1. Define the model before writing YAML
 

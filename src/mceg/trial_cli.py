@@ -73,6 +73,9 @@ def main(argv=None):
             for issues in (closed.input_issues, closed.capture_errors):
                 lines.extend(f"  {name}  {error}" for name, error in issues.items())
             failed = bool(closed.input_issues or closed.capture_errors)
+            if closed.execution == "completed" and not failed:
+                lines.append("If the analysis exposed a bug or missing feature in MCEG itself, "
+                             "consider a PR to HajimeKawahara/mceg against develop with a minimal synthetic test.")
         elif args.action == "restore":
             from .trial_restore import restore
 

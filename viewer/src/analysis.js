@@ -25,6 +25,30 @@ export function relatedAnalysis(node, index) {
   });
 }
 
+// Stay on the selected Claim revision. Sharing evidence does not make another
+// Claim's assessments or decisions part of this review.
+export function claimProgress({ claim, assessments, evidence }, index) {
+  const judgments = assessments.map(item => item.node);
+  const choices = new Map();
+  const open = new Map();
+  for (const target of [claim, ...judgments, ...evidence]) {
+    if (target.origin.source !== claim.origin.source) continue;
+    for (const edge of index.adjacent.get(target.id)) {
+      if (edge.target !== target.id) continue;
+      const source = index.nodes.get(edge.source);
+      if (source.origin.source !== claim.origin.source) continue;
+      if (edge.type === 'based_on' && source.type === 'decision' && target.type === 'assessment')
+        choices.set(source.id, source);
+      if (edge.type === 'targets' && source.type === 'follow_up' && !index.completed.has(source.id))
+        open.set(source.id, source);
+    }
+  }
+  if (!judgments.length && !open.size) return null;
+  const ordered = records => [...records.values()].sort((a, b) =>
+    a.origin.pointer.localeCompare(b.origin.pointer, 'en', { numeric: true }));
+  return { judgments: ordered(judgments), decisions: ordered(choices), open: ordered(open) };
+}
+
 export function narrativeRecord(href, records = []) {
   const match = typeof href === 'string' && href.match(/^#(evidence|claim|context|subject|assessment|quantity|equation|mathematical_model)\/(.+)$/);
   if (!match) return null;

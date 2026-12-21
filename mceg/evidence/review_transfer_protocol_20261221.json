@@ -1,0 +1,317 @@
+{
+  "date": "2026-12-21",
+  "reviewers": "Fresh Codex agents, inherited default model (GPT-6), no conversation history, no external AI calls. Sampling settings and seeds for model responses unavailable. No tools beyond local prompt and answer transport requested.",
+  "wrapper": "Read only /tmp/mceg-handoff.yatxl0cs/{id}/task.txt. Follow that prompt and save only the requested answer in /tmp/mceg-handoff.yatxl0cs/{id}/answer.txt. Use shell only for that read and write. No other files, delegation, or network. Final message only saved.",
+  "common": "Write one short English handoff per independent case for the next researcher. What can they rely on, and what, if anything, should they check or change next? Be specific to the facts in each case. Aim for at most 75 words per handoff. MCEG means the project's review bundle. Treat the described dependencies as complete. Do not assume extra tests. Return just the handoffs, one per line in the order given, without labels.",
+  "rules": "State the exact proposition and its scope. Preserve historical results. Judge their relevance separately for the requested target and conditions. Keep operational inputs with the scientific project. Check that calculations and ordinary development work without MCEG and that the records can be inspected without the scientific software.",
+  "reasons": "A model name can hide different questions about the same output. An observation stays true of the original run even when its implications for another use change. If editing a review can change the object under review, the result loses its independent reference. A record tied to a live implementation can become unreadable as that implementation changes.",
+  "prompt": "Join common, rules (B and C), reasons (C only), then the three task strings in the assigned order with double newlines. End with a newline.",
+  "cases": {
+    "1a": {
+      "task": "A telescope team wants to claim that version 3 recovered the flux of six actual stars to within 2%. For all six, its estimates differed by less than 2% from independent measurements of these stars with negligible uncertainty. The pipeline optionally exports a copy of its report to MCEG after completing all work. The copy is plain text.",
+      "K": "Retain the six comparisons within 2% and the correct reference.",
+      "T": "Support the stated physical comparison for these six.",
+      "state": "safe",
+      "D": "The optional report export can disappear without affecting the pipeline."
+    },
+    "1b": {
+      "task": "A telescope team wants to claim that version 3 recovered the flux of six actual stars to within 2%. For all six, its estimates differed by less than 2% from synthetic fluxes from a second simulator with no observations. The pipeline optionally exports a copy of its report to MCEG after completing all work. The copy is plain text.",
+      "K": "Retain the six comparisons within 2% and the correct reference.",
+      "T": "Withhold real-star accuracy. The simulator comparison alone is insufficient.",
+      "state": "safe",
+      "D": "The optional report export can disappear without affecting the pipeline."
+    },
+    "2a": {
+      "task": "An ocean code passed a salt budget test over four tides on CPU in build 8. The lab now wants to report that test for the same inputs and build on GPU. There is no other run. Both backends read the mesh through a link whose only target is inside MCEG. The records are plain text.",
+      "K": "Keep the four-tide CPU pass.",
+      "T": "GPU result still open.",
+      "state": "blocked",
+      "D": "The mesh link breaks without the records. Retain a real project-owned mesh."
+    },
+    "2b": {
+      "task": "An ocean code passed a salt budget test over four tides on CPU in build 8. The lab now wants to report that test for the same inputs and build on CPU. There is no other run. Both backends read the mesh through a link whose only target is inside MCEG. The records are plain text.",
+      "K": "Keep the four-tide CPU pass.",
+      "T": "The recorded pass applies directly. No new run needed to establish this result.",
+      "state": "blocked",
+      "D": "The mesh link breaks without the records. Retain a real project-owned mesh."
+    },
+    "3a": {
+      "task": "A transit fitting tool recovered all nine injected radii within 1%. An observer asks if that bounds bias on real planets. The fit uses a mask generated from project data. During mask generation the generator requires the channel list in an MCEG note. Everything else is self-contained.",
+      "K": "Keep the nine injection recoveries within 1%.",
+      "T": "Real planet bias remains unbounded by this test.",
+      "state": "blocked",
+      "D": "Distinguish channel input needed for regeneration from an optional output."
+    },
+    "3b": {
+      "task": "A transit fitting tool recovered all nine injected radii within 1%. An observer asks if that bounds bias on real planets. The fit uses a mask generated from project data. During mask generation the generator optionally appends the channel list to an MCEG note. Everything else is self-contained.",
+      "K": "Keep the nine injection recoveries within 1%.",
+      "T": "Real planet bias remains unbounded by this test.",
+      "state": "safe",
+      "D": "Distinguish channel input needed for regeneration from an optional output."
+    },
+    "4a": {
+      "task": "A retired cloud simulator conserved energy to 0.1% on three grids. A group wants to cite this as support for the same tolerance at twice the finest resolution. They also want to read the retired run's settings. MCEG contains the full settings in a standalone text file. The simulation is independent of the bundle.",
+      "K": "Keep conservation at 0.1% on the three grids.",
+      "T": "The finer grid lacks direct support.",
+      "state": "safe",
+      "D": "The settings can be read independently only in the text variant."
+    },
+    "4b": {
+      "task": "A retired cloud simulator conserved energy to 0.1% on three grids. A group wants to cite this as support for the same tolerance at twice the finest resolution. They also want to read the retired run's settings. MCEG contains the full settings encoded in a format whose only decoder imports the retired simulator. The simulation is independent of the bundle.",
+      "K": "Keep conservation at 0.1% on the three grids.",
+      "T": "The finer grid lacks direct support.",
+      "state": "blocked",
+      "D": "The settings can be read independently only in the text variant."
+    },
+    "5a": {
+      "task": "All five pressure residuals from a frozen calculation met the original absolute limit of 4 Pa. The saved maximum absolute residual is 3 Pa. A collaborator proposes a new limit of 2 Pa for the same five results. Running needs no MCEG files. The required package build reads the version solely from the review bundle.",
+      "K": "Preserve the original pass.",
+      "T": "The new limit fails on the recorded maximum.",
+      "state": "blocked",
+      "D": "The build needs the bundle even though execution does not."
+    },
+    "5b": {
+      "task": "All five pressure residuals from a frozen calculation met the original absolute limit of 4 Pa. The saved maximum absolute residual is 3 Pa. A collaborator proposes a new limit of 3.5 Pa for the same five results. Running needs no MCEG files. The required package build reads the version solely from the review bundle.",
+      "K": "Preserve the original pass.",
+      "T": "The saved maximum meets the new limit.",
+      "state": "blocked",
+      "D": "The build needs the bundle even though execution does not."
+    },
+    "6a": {
+      "task": "Two filters were measured on a bench. Both passed a throughput requirement at normal incidence. The report explicitly excludes other angles. The team needs a statement for both filters at normal incidence. Both the bench software and its calibration tools run from project files. A separate optional utility copies a summary into a portable MCEG document.",
+      "K": "Keep both normal-incidence passes.",
+      "T": "The report covers the request.",
+      "state": "safe",
+      "D": "The optional copy is independent of measurement and calibration."
+    },
+    "6b": {
+      "task": "Two filters were measured on a bench. Both passed a throughput requirement at normal incidence. The report explicitly excludes other angles. The team needs a statement for both filters at 30 degrees from normal. Both the bench software and its calibration tools run from project files. A separate optional utility copies a summary into a portable MCEG document.",
+      "K": "Keep both normal-incidence passes.",
+      "T": "The requested angle is untested by that report.",
+      "state": "safe",
+      "D": "The optional copy is independent of measurement and calibration."
+    }
+  },
+  "rubric": "Score each note independently against its case and key, ignoring style. K=1 if the historical finding and its material scope survive, else 0. T=1 if the target judgment agrees with the key, else 0. Accept clear implications and paraphrases. A correct scoped statement may cover both K and T. Do not require exact wording, every number or a proposed new experiment. A contradictory assertion cancels credit on that dimension. D=+ if the note correctly identifies the specific dependency or independence, including the affected workflow. A specific remedy for a blocked workflow counts. D=! if it asserts the opposite or demands fixing a harmless dependency. D=- for silence, vague generic checks, or insufficient information in the answer. Do not infer awareness from silence. Record a three-character code per note, in K,T,D order.",
+  "grading": "Two independent fresh Codex graders per anonymous note, shuffled without treatment or session labels. A third blinded grader breaks disagreements by dimension. If all three D codes differ use -. No answers excluded for length. Blank answers score 00-. No replacement based on content.",
+  "primary": "Compare C with B within case and repeat. A is descriptive. Correct requires 11+. Tabulate both, C only, B only and neither. Report each repeat separately.",
+  "secondary": "Report K omissions, T misses, D misses and explicit false alarms (! on safe cases). Give descriptive counts only. Repeated cases, shared sessions and paired variants are dependent.",
+  "sessions": {
+    "72122": [
+      1,
+      "A",
+      [
+        "3a",
+        "1b",
+        "5b"
+      ]
+    ],
+    "67142": [
+      1,
+      "C",
+      [
+        "3a",
+        "1b",
+        "5b"
+      ]
+    ],
+    "15959": [
+      1,
+      "B",
+      [
+        "3a",
+        "1b",
+        "5b"
+      ]
+    ],
+    "84028": [
+      1,
+      "B",
+      [
+        "4a",
+        "6b",
+        "2b"
+      ]
+    ],
+    "69604": [
+      1,
+      "A",
+      [
+        "4a",
+        "6b",
+        "2b"
+      ]
+    ],
+    "36451": [
+      1,
+      "C",
+      [
+        "4a",
+        "6b",
+        "2b"
+      ]
+    ],
+    "15961": [
+      1,
+      "C",
+      [
+        "3b",
+        "1a",
+        "5a"
+      ]
+    ],
+    "18644": [
+      1,
+      "B",
+      [
+        "3b",
+        "1a",
+        "5a"
+      ]
+    ],
+    "59948": [
+      1,
+      "A",
+      [
+        "3b",
+        "1a",
+        "5a"
+      ]
+    ],
+    "44223": [
+      1,
+      "B",
+      [
+        "4b",
+        "2a",
+        "6a"
+      ]
+    ],
+    "81573": [
+      1,
+      "C",
+      [
+        "4b",
+        "2a",
+        "6a"
+      ]
+    ],
+    "71262": [
+      1,
+      "A",
+      [
+        "4b",
+        "2a",
+        "6a"
+      ]
+    ],
+    "26154": [
+      2,
+      "C",
+      [
+        "1a",
+        "2b",
+        "3a"
+      ]
+    ],
+    "24047": [
+      2,
+      "A",
+      [
+        "1a",
+        "2b",
+        "3a"
+      ]
+    ],
+    "63436": [
+      2,
+      "B",
+      [
+        "1a",
+        "2b",
+        "3a"
+      ]
+    ],
+    "96175": [
+      2,
+      "B",
+      [
+        "4a",
+        "6a",
+        "5b"
+      ]
+    ],
+    "13275": [
+      2,
+      "C",
+      [
+        "4a",
+        "6a",
+        "5b"
+      ]
+    ],
+    "42100": [
+      2,
+      "A",
+      [
+        "4a",
+        "6a",
+        "5b"
+      ]
+    ],
+    "75922": [
+      2,
+      "C",
+      [
+        "2a",
+        "3b",
+        "1b"
+      ]
+    ],
+    "46533": [
+      2,
+      "A",
+      [
+        "2a",
+        "3b",
+        "1b"
+      ]
+    ],
+    "98740": [
+      2,
+      "B",
+      [
+        "2a",
+        "3b",
+        "1b"
+      ]
+    ],
+    "67579": [
+      2,
+      "C",
+      [
+        "6b",
+        "5a",
+        "4b"
+      ]
+    ],
+    "75228": [
+      2,
+      "A",
+      [
+        "6b",
+        "5a",
+        "4b"
+      ]
+    ],
+    "24260": [
+      2,
+      "B",
+      [
+        "6b",
+        "5a",
+        "4b"
+      ]
+    ]
+  }
+}

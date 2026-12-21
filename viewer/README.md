@@ -404,6 +404,21 @@ FollowUps are excluded from next steps, and an empty group does not imply that
 the science is settled. Catalog summaries remain separate for each explicit
 catalog selection. As elsewhere, changing UI language does not translate records.
 
+### Resume work on one Claim
+
+Select a Claim with assessments or open work to see **Judgments & next steps**
+below its statement and scope. The view follows the selected revision within
+one source snapshot. It shows assessment reasons by subject and context,
+Decisions citing those assessments and open FollowUps targeting the Claim,
+its assessments or directly linked evidence. A recorded resolution removes a
+FollowUp from this list.
+
+The first two judgments and at least one of each outcome stay visible. Expand
+the remaining records or click an excerpt to read the full entry. Multiple
+Decisions are grouped together so their order implies no priority. **Related
+analysis** opens the supporting material. The view uses recorded links and
+requires no personal bookmarks or comprehension ratings.
+
 ### Author a useful investigation brief
 
 The existing `model.description` is the entry point for a human reader. A generic

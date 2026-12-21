@@ -1,6 +1,6 @@
 # Versions and compatibility
 
-The current package release is `0.2.1`, with explicit readers for schemas
+The current package release is `0.2.2`, with explicit readers for schemas
 `"0.1"` and `"0.2"`. It also reads experimental `"0.3"`
 [equation definitions and bindings](equations.md) and `"0.4"`
 [Decision records](decisions.md), plus `"0.5"`
@@ -8,6 +8,9 @@ The current package release is `0.2.1`, with explicit readers for schemas
 [optional SymPy definitions](symbolic.md). Existing contracts keep their formats and
 semantics; older readers reject unsupported versions explicitly.
 Package versions and contract schema versions are separate.
+
+Version `0.2.2` adds [trial records](trials.md) and support for
+[version 2 adoptions](adoption.md) without changing contract schema versions.
 
 Version `0.2.1` accepts [review attribution](research.md#record-who-made-a-judgment)
 on Evidence (0.2–0.6) and Decisions (0.4–0.6), plus `rejection_reason` on
@@ -83,7 +86,7 @@ installable package version.
 
 Before the first PyPI release, development snapshots used the unpublished
 `0.2.0rc1` and `0.2.0rc2` package labels. Their features are included in `0.1.1`.
-Users with one of those snapshots installed can upgrade to `mceg==0.2.1`,
+Users with one of those snapshots installed can upgrade to `mceg==0.2.2`,
 which package installers consider newer than both development candidates.
 
 The second development candidate added optional `follow_up_resolutions` to the

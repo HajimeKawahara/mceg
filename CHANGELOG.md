@@ -2,11 +2,23 @@
 
 ## Unreleased
 
+## 0.2.2 - 2026-12-21
+
 - Record trial inputs and outputs, inspect progress and export selected
   products with `mceg trial`. Version 2 adoptions and staged coverage check
   the trial records, selected Evidence and regeneration inputs together.
   Both `check` and `coverage` suggest next steps for recording and inspecting
   trials, including machine-readable guidance in JSON reports.
+- Show the recorded support for each Decision's basis in `mceg check`
+  separately from the integrity of its pinned records.
+- Resume work on a Claim in the Viewer with scoped judgments, related
+  Decisions and open follow-ups. The standalone Viewer and Gateway 0.1.6
+  are available as GitHub release assets.
+- Try a saved example without a checkout and review when a model contract
+  would help with the optional `review-scientific-model-evidence` Agent Skill.
+  The skill is available in the repository and requires separate installation.
+- Record MCEG's design choices, exploratory AI reviews and open questions
+  about discovery and human research handoffs in `mceg/design.yaml`.
 
 ## 0.2.1 - 2026-12-19
 

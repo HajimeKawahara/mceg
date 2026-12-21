@@ -8,28 +8,18 @@ import argparse
 import ast
 import hashlib
 import json
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import sys
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import AfterValidator, Field, model_validator
+from pydantic import Field, model_validator
 import yaml
 
+from ._paths import LocalPath, _local, _relative
 from .schema import Text
 from .schema_v02 import Digest, Record
 from .trial_guidance import add_trial_guidance, add_trial_options, display_trial_guidance
 from .validator import load_contract, read_document
-
-
-def _relative(value: str) -> str:
-    path = PurePosixPath(value)
-    if (path.is_absolute() or path.as_posix() != value or value == "."
-            or ".." in path.parts or "\\" in value or ":" in value):
-        raise ValueError("Use a normalized relative POSIX path without '..' or a URI")
-    return value
-
-
-LocalPath = Annotated[Text, AfterValidator(_relative)]
 
 
 class FileReview(Record):
@@ -71,16 +61,6 @@ class Inventory(Record):
         if len(ids) != len(set(ids)):
             raise ValueError("Inventory model IDs must be unique")
         return self
-
-
-def _local(root: Path, relative: str) -> Path:
-    """Reject symlinks, including intermediate directories, without reading targets."""
-    path = root
-    for part in PurePosixPath(relative).parts:
-        path = path / part
-        if path.is_symlink():
-            raise ValueError("Symlinks are not inspected; use a local regular file")
-    return path
 
 
 def _in_scope(path: str, roots: list[str]) -> bool:

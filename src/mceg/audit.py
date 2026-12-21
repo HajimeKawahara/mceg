@@ -12,8 +12,8 @@ from typing import Literal
 from pydantic import Field, TypeAdapter, model_validator
 import yaml
 
-from .coverage import LocalPath, _local
-from .integrity import check_file, load_artifact_locations
+from ._paths import LocalPath, _local
+from .integrity import check_file, integrity_status, load_artifact_locations
 from .schema import Text
 from .schema_v02 import Artifact, Digest, Record, Review
 from .schema_v03 import Key
@@ -50,13 +50,6 @@ def _verify(root, locations, source, expected):
     return check_file(root, source, expected, stored_path=stored)
 
 
-def _status(statuses):
-    states = set(statuses)
-    if "FAIL" in states:
-        return "FAIL"
-    return "PASS" if states == {"PASS"} else "UNKNOWN"
-
-
 def _report(path, root, locations):
     root = Path(root).resolve()
     if not root.is_dir():
@@ -78,7 +71,7 @@ def audit_references(path, *, maps, root, artifact_locations=None):
         for source, value in _pin_map(document, pointer).items():
             expected = _PIN.validate_python(value, strict=True)
             report["files"].append({"map": pointer, **_verify(root, locations, source, expected)})
-    report["status"] = _status(row["status"] for row in report["files"])
+    report["status"] = integrity_status(row["status"] for row in report["files"])
     return report
 
 
@@ -192,8 +185,8 @@ def _audit_product(path, product, root, locations, only=None):
                 row = check(product.references[key])
                 report["files"].append({"id": key, **row})
                 statuses[key] = row["status"]
-        group["status"] = _status(statuses[key] for key in group["requires"])
-    report["status"] = _status(statuses.values())
+        group["status"] = integrity_status(statuses[key] for key in group["requires"])
+    report["status"] = integrity_status(statuses.values())
     return report
 
 

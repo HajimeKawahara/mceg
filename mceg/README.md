@@ -146,11 +146,11 @@ even when a release is also installed.
 
 ```bash
 export PYTHONPATH=src
-python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_20261221 --root .
-python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_20261221 --root .
-python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_20261221 --root .
-python -m mceg audit mceg/evidence/mathematical_model_20261221.json --map /selected_files --root .
-python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_20261221 --investigation --root .
+python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_layers_20261221 --root .
+python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_layers_20261221 --root .
+python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_layers_20261221 --root .
+python -m mceg audit mceg/evidence/mathematical_model_layers_20261221.json --map /selected_files --root .
+python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_layers_20261221 --investigation --root .
 python -m mceg model mceg/contracts/mceg.mathematical_model.yaml --model declared_model_identity --format mermaid
 python -m mceg adoption mceg/adoptions/mathematical_model.yaml --root .
 python -m mceg coverage . --stage exploration
@@ -162,6 +162,15 @@ reviewed Assessment. Run it separately while [tracking](tracking.yaml) reports
 all three maintainer reviews as pending. Exploration returns `PENDING` (exit 0)
 and publication returns `FAIL` (exit 1). The graph describes software operations,
 so the adoption checks records and files without requesting SymPy identities.
+
+## Layer refactoring on 2026-12-21
+
+The [loader](evidence/read_document_layers_20261221.json),
+[model](evidence/mathematical_model_layers_20261221.json) and
+[symbolic](evidence/symbolic_layers_20261221.json) runs passed 7, 116 and 52
+cases respectively. The model tests distinguish an Assessment's source audit
+from the dependencies of a reviewed model. Each working tree revision uses
+the SHA-256 of its `selected_files` map encoded by `canonical_digest`.
 
 ## Release verification on 2026-12-21
 

@@ -11,9 +11,8 @@ from uuid import uuid4
 from pydantic import AfterValidator, Field, TypeAdapter, model_validator
 import yaml
 
-from .audit import _status
-from .coverage import _local, _relative
-from .integrity import check_file, load_artifact_locations
+from ._paths import _local, _relative
+from .integrity import check_file, integrity_status, load_artifact_locations
 from .schema import Text
 from .schema_v02 import Digest, Record
 from .trial_store import capture, digest_file, directory, encode, object_path, publish, read_record
@@ -293,6 +292,6 @@ def verify(trial_id, *, store, artifact_locations=None):
         states.append("UNKNOWN")
     elif end.capture == "partial":
         states.append("FAIL")
-    return dict(trial_id=trial_id, state="closed" if end else "open", status=_status(states),
+    return dict(trial_id=trial_id, state="closed" if end else "open", status=integrity_status(states),
                 finish=end.model_dump(exclude_none=True) if end else None, files=files,
                 parent_issues=parent_issues)

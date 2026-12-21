@@ -15,6 +15,7 @@ from mceg.graph import build_graph
 from mceg.readiness import check_readiness
 from mceg.schema_v04 import decision_basis_digest, decision_basis_records
 from mceg.schema_v05 import ContractV05, mathematical_model_digest
+from mceg.verification import source_audit
 from test_mathematical_schema import mathematical_data
 
 
@@ -63,6 +64,22 @@ def write_model(tmp_path, data=None):
 
 def statuses(report, key):
     return {check["name"]: check["status"] for check in report[key] if "name" in check}
+
+
+def test_equation_source_is_in_review_but_outside_assessment_audit_and_model_digest():
+    data = mathematical_data()
+    data["evidence"].append({**data["evidence"][0], "id": "assessment_source"})
+    data["assessments"][0]["evidence"] = ["assessment_source"]
+    before = ContractV05.model_validate(data)
+    data["evidence"][0]["summary"] = "Updated account of the derivation."
+    after = ContractV05.model_validate(data)
+
+    assessment = after.assessments[0]
+    _, traces = source_audit(after, assessment.evidence)
+    assert [trace["evidence"] for trace in traces] == ["assessment_source"]
+    assert mathematical_model_digest(before, "wind", "1") == mathematical_model_digest(after, "wind", "1")
+    assert (decision_basis_digest(before, "assessment", assessment.id)
+            != decision_basis_digest(after, "assessment", assessment.id))
 
 
 @pytest.mark.parametrize("change", [

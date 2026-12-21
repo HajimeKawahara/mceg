@@ -7,11 +7,11 @@ from pathlib import Path
 
 import yaml
 
+from ._paths import _local, _relative
 from ._sources import SourceCatalog, SourceEntry, digest, load_case
 from .catalog import Catalog, _normalized_distribution, load_record, package_catalog
-from .coverage import _local, _relative
+from .dependencies import CLAIM_DEFINITION_LINKS, REVIEW_COLLECTIONS, VERSIONED
 from .equations import equation_latex
-from .schema_v04 import CLAIM_DEFINITION_LINKS
 from .validator import read_document
 
 
@@ -88,12 +88,9 @@ class _Graph:
         if data.get("migration") is not None:
             model_record["migration"] = data["migration"]
         model = self.node(source, "model", c.model.id, model_record, "", label=c.model.name)
-        collections = {"claim": "claims", "evidence": "evidence", "subject": "subjects",
-                       "context": "contexts", "condition": "conditions", "assessment": "assessments",
-                       "follow_up": "follow_ups", "resolution": "follow_up_resolutions",
-                       "equation": "equations", "binding": "bindings", "decision": "decisions",
-                       "quantity": "quantities", "mathematical_model": "mathematical_models"}
-        versioned = {"claim", "condition", "equation", "decision", "quantity", "mathematical_model"}
+        collections = {**REVIEW_COLLECTIONS, "follow_up": "follow_ups",
+                       "resolution": "follow_up_resolutions", "decision": "decisions"}
+        versioned = VERSIONED | {"decision"}
 
         def node_id(kind, key, revision=None):
             return _node_id(source, kind, key, revision)

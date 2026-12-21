@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Reject duplicate keys in YAML and JSON use manifests. Reusing a Context ID
+  now rejects changes to setting types, including a switch from `true` to `1`.
+- Load the archived ExoGibbs defaults only for the corresponding v0.1 example
+  in `check` and `explain`.
+
 ## 0.2.2 - 2026-12-21
 
 - Record trial inputs and outputs, inspect progress and export selected

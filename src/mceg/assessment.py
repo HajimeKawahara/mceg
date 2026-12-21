@@ -5,8 +5,9 @@ from pathlib import Path
 
 import yaml
 
+from .conditions import canonical_quantity, sample_signature
 from .migration import content_hash, write_document
-from .schema_v02 import (Context, ContractV02, RangeCondition, canonical_quantity)
+from .schema_v02 import Context, ContractV02, RangeCondition
 from .validator import load_contract, read_document
 
 
@@ -28,13 +29,9 @@ def compare_condition(condition, context):
                      (first.settings.keys() - context.settings.keys()))
     if missing:
         return "unknown", ["Missing sample coordinates: " + ", ".join(missing)]
-    for sample in condition.samples:
-        quantities_match = all(canonical_quantity(k, value) == canonical_quantity(k, context.quantities[k])
-                               for k, value in sample.quantities.items())
-        settings_match = all(type(value) is type(context.settings[k]) and value == context.settings[k]
-                             for k, value in sample.settings.items())
-        if quantities_match and settings_match:
-            return "at_recorded_sample", ["An explicitly recorded joint sample matches; other context fields are not evaluated."]
+    requested = sample_signature(context, first)
+    if any(sample_signature(sample) == requested for sample in condition.samples):
+        return "at_recorded_sample", ["An explicitly recorded joint sample matches; other context fields are not evaluated."]
     return "not_sampled", ["No recorded joint sample matches; interpolation and physical accuracy are not assessed."]
 
 
@@ -48,11 +45,13 @@ def assess_conditions(contract: ContractV02, context: Context, subject: str) -> 
     if subject not in subjects:
         raise ValueError(f"Unknown subject {subject!r}; choose from {sorted(subjects)}")
     existing = next((c for c in contract.contexts if c.id == context.id), None)
-    if existing is not None and existing != context:
+    inputs = context.model_dump()
+    # Use the same typed, order-independent content as the generated assessment ID.
+    if existing is not None and content_hash(existing.model_dump()) != content_hash(inputs):
         raise ValueError("Context ID already describes different inputs; use a new ID to preserve history")
     data = contract.model_dump()
     if existing is None:
-        data["contexts"].append(context.model_dump())
+        data["contexts"].append(inputs)
     previous = {a.id: a for a in contract.assessments}
     evidence = {e.id: e for e in contract.evidence}
     for condition in contract.conditions:
@@ -67,7 +66,7 @@ def assess_conditions(contract: ContractV02, context: Context, subject: str) -> 
             "classification": classification, "reasons": reasons,
         }
         record["id"] = "assessment:" + content_hash({
-            "assessment": record, "condition": condition.model_dump(), "context": context.model_dump(),
+            "assessment": record, "condition": condition.model_dump(), "context": inputs,
             "subject": subjects[subject].model_dump(),
             "evidence": [evidence[k].model_dump() for k in condition.evidence],
         })

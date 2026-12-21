@@ -11,19 +11,19 @@ from typing import Literal
 from pydantic import Field, model_validator
 import yaml
 
-from .check import integrity_checks, result, source_audit
+from ._paths import LocalPath, _local
 from .connections import Connection, check_connection
-from .coverage import LocalPath, _local
+from .dependencies import review_digest
 from .equation_checks import equation_checks
 from .fingerprints import DEFAULT_PROFILE
 from .integrity import load_artifact_locations
 from .schema import Text
 from .schema_v02 import Digest, Record
 from .schema_v03 import Key
-from .schema_v04 import decision_basis_digest
 from .schema_v05 import MathematicalModelRef
 from .trial_product import ProductPin, check_product
 from .validator import load_contract, read_document
+from .verification import integrity_checks, result, source_audit
 
 
 class AssessmentPin(Record):
@@ -93,7 +93,7 @@ def _check_selection(selection, contract, root, artifact_locations, require_conn
                for p in review.mathematical_model_pins):
         raise ValueError("Assessment must pin the adopted model revision")
 
-    actual = decision_basis_digest(contract, "assessment", pin.id)
+    actual = review_digest(contract, "assessment", pin.id)
     checks = [dict(result("assessment_snapshot", "PASS" if actual == pin.sha256 else "FAIL",
                           "Reviewed snapshot matches" if actual == pin.sha256 else
                           "Assessment or its declared dependencies changed"),

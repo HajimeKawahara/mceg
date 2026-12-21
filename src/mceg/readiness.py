@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-from hashlib import sha256
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -12,16 +11,17 @@ from typing import Literal
 from pydantic import Field, TypeAdapter, model_validator
 import yaml
 
-from .check import source_audit
-from .decisions import decision_basis_checks
-from .fingerprints import DEFAULT_PROFILE, DIGEST_PROFILES, validate_profile
+from .decisions import handles_assessment, select_decisions
+from .dependencies import review_digest
+from .fingerprints import DEFAULT_PROFILE, DIGEST_PROFILES, canonical_digest, validate_profile
 from .equation_checks import _binding_source, equation_checks
-from .integrity import file_integrity, resolve_root
+from .integrity import file_integrity, integrity_status, resolve_root
 from .schema import Text
 from .schema_v02 import Digest, Record
 from .schema_v03 import Key, PythonSymbol
-from .schema_v04 import Decision, decision_basis_digest
-from .validator import load_contract
+from .schema_v04 import Decision
+from .validator import load_contract, read_document
+from .verification import source_audit
 
 
 class UseTarget(Record):
@@ -79,9 +79,7 @@ class UseManifest(Record):
 
 def decision_digest(decision: Decision) -> str:
     """Pin the full declared choice; its basis has separate dependency pins."""
-    data = json.dumps(decision.model_dump(mode="json"), sort_keys=True,
-                      separators=(",", ":"), ensure_ascii=True, allow_nan=False)
-    return sha256(data.encode("utf-8")).hexdigest()
+    return canonical_digest(decision.model_dump(mode="json"))
 
 
 def _check(name, status, message):
@@ -90,20 +88,13 @@ def _check(name, status, message):
 
 def _decision_check(contract, requirement, target, digest_profile):
     pin = requirement.exploration_decision
-    decision = next((d for d in getattr(contract, "decisions", [])
-                     if (d.id, d.revision) == (pin.id, pin.revision)), None)
-    if decision is None:
+    matches = select_decisions(contract, pin.id, pin.revision)
+    if not matches:
         return _check("exploration_decision", "FAIL", "Selected Decision revision is missing")
-    active = not any(d.supersedes and (d.supersedes.id, d.supersedes.revision)
-                     == (decision.id, decision.revision)
-                     for d in contract.decisions)
-    valid = (active and decision.selected == pin.selected
-             and decision.subject == target.subject and decision.context == target.context
-             and decision.limitations and decision.reconsider_when
-             and decision_digest(decision) == pin.sha256
-             and any(b.kind == "assessment" and b.id == requirement.assessment
-                     for b in decision.basis)
-             and all(c["status"] == "PASS" for c in decision_basis_checks(contract, decision, digest_profile=digest_profile)))
+    decision = matches[0]
+    valid = (decision.selected == pin.selected and decision_digest(decision) == pin.sha256
+             and handles_assessment(contract, decision, requirement.assessment, target,
+                                    digest_profile=digest_profile))
     return {**_check("exploration_decision", "PASS" if valid else "FAIL",
                      "Scoped exploratory choice matches its pins" if valid else
                      "Decision is stale, superseded, unscoped, or does not select the requested option"),
@@ -119,7 +110,7 @@ def check_readiness(path, *, root=None, digest_profile=DEFAULT_PROFILE):
     """
     validate_profile(digest_profile)
     path = Path(path).resolve()
-    manifest = UseManifest.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+    manifest = UseManifest.model_validate(read_document(path))
     target = manifest.target
     root = resolve_root(root, target.subject)
     contract_path = (path.parent / target.contract).resolve()
@@ -161,7 +152,7 @@ def check_readiness(path, *, root=None, digest_profile=DEFAULT_PROFILE):
             "scope", "PASS" if (assessment.subject, assessment.context)
             == (target.subject, target.context) else "FAIL",
             f"Assessment subject={assessment.subject}; context={assessment.context}"))
-        matches = decision_basis_digest(contract, "assessment", assessment.id, digest_profile=digest_profile) == requirement.sha256
+        matches = review_digest(contract, "assessment", assessment.id, digest_profile=digest_profile) == requirement.sha256
         row["checks"].append(_check("assessment_pin", "PASS" if matches else "FAIL",
                                      "Assessment dependency snapshot matches" if matches else
                                      "Assessment or a declared dependency changed; review the requirement"))
@@ -175,8 +166,9 @@ def check_readiness(path, *, root=None, digest_profile=DEFAULT_PROFILE):
             row["integrity"] = integrity
             files = integrity["selected_files"]
             outcomes = files + integrity["artifact_hashes"]
-            state = ("FAIL" if any(f["status"] == "FAIL" for f in outcomes) else
-                     "UNKNOWN" if not files or any(f["status"] == "UNKNOWN" for f in outcomes) else "PASS")
+            state = integrity_status(f["status"] for f in outcomes)
+            if not files and state == "PASS":
+                state = "UNKNOWN"
             row["checks"].append({**_check("file_integrity", state,
                                           "Selected source and all declared artifacts checked; undeclared files are outside scope"),
                                   "details": [f"{f['source']}: {f['message']}" for f in outcomes

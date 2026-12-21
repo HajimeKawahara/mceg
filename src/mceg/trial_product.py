@@ -5,7 +5,7 @@ from hashlib import sha256
 from pydantic import TypeAdapter
 
 from .audit import ProductManifest, RecordedFile, _audit_product
-from .coverage import LocalPath, _local
+from ._paths import LocalPath, _local
 from .schema import Text
 from .schema_v02 import Digest, Record
 from .schema_v03 import Key

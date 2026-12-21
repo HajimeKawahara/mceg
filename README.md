@@ -8,6 +8,20 @@ Reviewers can inspect the saved evidence without running the model.
 · [Documentation](https://github.com/HajimeKawahara/mceg/tree/main/docs/en)
 · [Releases](https://github.com/HajimeKawahara/mceg/releases)
 
+## Three layers
+
+Start with the five concepts in the evidence core. Add either of the other
+layers when the research question calls for it.
+
+| Layer | When to use it |
+| --- | --- |
+| [Evidence core](docs/en/records.md) | Evaluate a **Claim** revision for a **Subject** and **Context**. Cite **Evidence** with its provenance and record the method, reasons and outcome in an **Assessment**. |
+| [Mathematical models](docs/en/mathematical_models.md) | Define quantities and equations, connect them in a model and link equations to code. |
+| Research workflow | Record [decisions](docs/en/decisions.md), follow up on gaps, check [readiness](docs/en/readiness.md) for a specific use and [track coverage](docs/en/tracking.md) across a project. |
+
+Only a support Assessment states whether the evidence supports a claim.
+An equation match or a decision to proceed leaves that judgment unchanged.
+
 ## When is it worth keeping a model contract?
 
 | Research question | What a record can tell you |

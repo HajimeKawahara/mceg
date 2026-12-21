@@ -1,8 +1,21 @@
 # Contract records and assessment outcomes
 
 A **Contract** groups records describing a model, its evidence and the judgments
-made about it. These are the main **record types** in schemas 0.2–0.6. Each type
-serves a different purpose. Only some have a status field.
+made about it. Three layers answer different questions.
+
+1. **Evidence core.** Does the Evidence support this Claim revision for this
+   Subject and Context? The Assessment records the method, reasons and outcome.
+2. **Mathematical models.** Which definitions and code does the Claim refer to?
+   A model snapshot includes its relations, equations, quantities and coordinates.
+3. **Research workflow.** What can we do with this result? Decisions, use
+   requirements and adoptions can pin an Assessment together with its scope,
+   evidence, source history and referenced definitions.
+
+The two optional layers share the same core. For example, a change to the
+source history of an equation can trigger review of a Decision while leaving
+the equation and model definitions unchanged.
+
+## Record types in schemas 0.2–0.6
 
 | Record type | What it records | Kinds, states and interpretation |
 | --- | --- | --- |

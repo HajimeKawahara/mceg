@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from hashlib import sha256
-import json
 from typing import Annotated, Literal
 
 from pydantic import Field, model_serializer, model_validator
 
+from .dependencies import model_records
+from .fingerprints import canonical_digest
 from .schema import Text
 from .schema_v02 import Digest, RangeAssessment, Record, SampleAssessment
 from .schema_v03 import (
@@ -183,35 +183,9 @@ class ContractV05(ContractV04):
 
 def mathematical_model_records(contract: ContractV05, model_id: str, revision: str) -> list[dict]:
     """Return the selected definition closure, without interpreting mathematics."""
-    models = {_equation_key(m): m for m in contract.mathematical_models}
-    model = models.get((model_id, revision))
-    if model is None:
-        raise ValueError(f"Unknown mathematical model revision: {model_id}@{revision}")
-    quantities = {_equation_key(q): q for q in contract.quantities}
-    equations = {_equation_key(e): e for e in contract.equations}
-    records = {("mathematical_model", model.id, model.revision): model}
-    pending = [_equation_key(q.quantity) for q in model.quantities.values()]
-    while pending:
-        key = pending.pop()
-        record_key = ("quantity", *key)
-        if record_key in records:
-            continue
-        quantity = quantities[key]
-        records[record_key] = quantity
-        pending.extend(_equation_key(ref) for ref in quantity.coordinates)
-    for relation in model.relations:
-        equation = equations[_equation_key(relation.equation)]
-        records["equation", equation.id, equation.revision] = equation
-    return [
-        {"kind": kind, "id": identifier, "revision": version,
-         "record": record.model_dump(mode="json")}
-        for (kind, identifier, version), record in sorted(records.items())
-    ]
+    return model_records(contract, model_id, revision)
 
 
 def mathematical_model_digest(contract: ContractV05, model_id: str, revision: str) -> str:
-    """Hash the model, mappings and referenced definitions; not their validity."""
-    snapshot = mathematical_model_records(contract, model_id, revision)
-    data = json.dumps(snapshot, sort_keys=True, separators=(",", ":"),
-                      ensure_ascii=True, allow_nan=False)
-    return sha256(data.encode("utf-8")).hexdigest()
+    """Hash the model, mappings and referenced definitions."""
+    return canonical_digest(mathematical_model_records(contract, model_id, revision))

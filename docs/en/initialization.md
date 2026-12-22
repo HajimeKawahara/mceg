@@ -130,9 +130,8 @@ Additional implementation/data bindings can be added during review.
 - Implementation Evidence records the location with `inspection: not_inspected`.
   Assessments, Conditions and selected-file hashes start empty. The draft
   Context records supplied choices, not a calculation or execution environment.
-- Follow-ups describe boundary review, numerical verification and empirical
-  review. `mceg explain --evidence implementation` displays the boundary task;
-  `--claim numerical_verification` and `--claim physical_accuracy` show the others.
+- `mceg explain --evidence implementation` shows the boundary review task.
+  The project supplies scientific criteria and any follow-ups for the draft Claims.
 - The inventory entry links the new contract and has `review_pending: true`.
   A reviewed shared file cannot complete review of a newly added model choice.
   No file classification or review hash is created automatically.

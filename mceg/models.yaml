@@ -49,16 +49,16 @@ files:
     role: support
     note: Compared Claim links with the snapshot traversal and checked graph targets and source pointers.
   src/mceg/documentation.py:
-    sha256: 836e345d073b37384db06a20338a28ae0ca725926d8d76fb0e50374c4e6ac3ba
+    sha256: 978dfe8211a8e47e86d8d222e1ba879d57b5a324c0867ef865297a23c97ed828
     role: support
     note: Reviewed quantity and model references and how Decision pages report the selected digest profile.
   src/mceg/check.py:
-    sha256: 16c678c72e27673e2c89900d9a965e42d36635cb2fd6c3e4e75136f771fd425a
+    sha256: dfdd4a148360da392c4d1479eb0d29aa96eaeb63babc52130fe1802d569b6b70
     role: support
     note: Reviewed scoped file checks and Decision basis reporting. Recorded support counts exclude
       stale pins and membership classifications. Trial guidance leaves the check totals unchanged.
   src/mceg/explain.py:
-    sha256: 01480736c817b08c159a63515f0a883b32b3499a098cb31255c9292c3b11138d
+    sha256: b5f90f97103a815f0e46e5689201efc043df11b6d53dbc6654865802241c95a3
     role: support
     note: Checked reporting of stale model definitions and the digest profile used in Decision investigations.
   src/mceg/readiness.py:

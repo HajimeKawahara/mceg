@@ -247,7 +247,7 @@ function App() {
     <div className="messages" aria-live="polite">{busy && <p>{t.loading}</p>}{error && <p role="alert">{t[error]}</p>}</div>
     {!graph ? <main className="welcome"><div className="welcome-art" aria-hidden="true"><span>◇</span><i>····</i><span>✿</span><i>····</i><span>?</span></div><span className="eyebrow">MODEL CONTRACTS & EVIDENCE GRAPHS</span><h1>{t.intro}</h1><p>{t.introText}</p>
       <div className="welcome-actions"><button className="primary" disabled={busy} onClick={() => input.current.click()}>{t.openFile}</button><button disabled={busy} onClick={() => load(null)}>{t.demo} →</button></div>
-      <p className="muted">{t.format}</p><code>mceg graph --package exogibbs &gt; graph.json</code><p className="muted">{t.local}</p></main> : <main className={`workspace${view === 'models' ? ' model-page' : ''}`}>
+      <p className="muted">{t.format}</p><code>mceg graph contract.yaml --provider mypkg &gt; graph.json</code><p className="muted">{t.local}</p></main> : <main className={`workspace${view === 'models' ? ' model-page' : ''}`}>
       {view !== 'models' && <div className="dataset"><div><span className="eyebrow">{demo ? t.example : filename}</span><p>{demo ? t.exampleNote : t.local}</p></div><span className="count">{graph.nodes.length} {t.records}</span></div>}
       <nav className="view-navigation" aria-label={t.navigation}>
         <button onClick={() => openSource('')} aria-current={view === 'records' && !id && !source ? 'page' : undefined}>{t.packageOverview}</button>

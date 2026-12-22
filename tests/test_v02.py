@@ -163,6 +163,26 @@ def test_joint_samples_do_not_create_a_rectangle_or_interpolation_support():
     assert compare_condition(condition, Context(id="empty", scope="Missing input."))[0] == "unknown"
 
 
+@pytest.mark.parametrize("temperature,expected", [(1735, "at_recorded_sample"), (1750, "not_sampled")])
+def test_assess_only_adds_membership_even_with_a_passing_test(temperature, expected):
+    contract = load_contract(EXAMPLE)
+    sample = Context(id="sample", scope="Synthetic point.",
+                     quantities={"temperature": {"value": 1735, "unit": "K"}})
+    contract.conditions.append(SampleCondition(
+        id="grid", revision="1", kind="samples", scope=sample.scope,
+        evidence=["numerical_tests"], samples=[sample],
+    ))
+    before = contract.model_dump()
+    context = Context(id="request", scope="New environment.", settings={"version": "2"},
+                      quantities={"temperature": {"value": temperature, "unit": "K"}})
+    result = assess_conditions(contract, context, "imported")
+    assert contract.model_dump() == before
+    assert result.assessments[:len(contract.assessments)] == contract.assessments
+    added = result.assessments[len(contract.assessments):]
+    assert [a.kind for a in added] == ["range_membership"] * 3 + ["sample_membership"]
+    assert added[-1].classification == expected
+
+
 @pytest.mark.parametrize("stored,requested", [(True, 1), (1, 1.0), (0.0, False)])
 def test_context_reuse_respects_joint_sample_setting_types(stored, requested):
     contract = load_contract(EXAMPLE)
@@ -229,4 +249,14 @@ def test_v02_check_keeps_declarations_scoped_and_rejects_ignored_context_overrid
     with pytest.raises(SystemExit) as error:
         main(["check", str(EXAMPLE), "--temperature", "1750"])
     assert error.value.code == 2
-    assert "mceg assess" in capsys.readouterr().err
+    assert "--temperature" in capsys.readouterr().err
+
+
+def test_assess_rejects_provider_policy_even_with_valid_condition_inputs(tmp_path, capsys):
+    output = tmp_path / "result.yaml"
+    with pytest.raises(SystemExit) as error:
+        main(["assess", str(EXAMPLE), "--curated", str(tmp_path), "--subject", "imported",
+              "--context", str(ROOT / "examples/v02/h2_context.json"), "--output", str(output)])
+    assert error.value.code == 2
+    assert "unrecognized arguments: --curated" in capsys.readouterr().err
+    assert not output.exists()

@@ -1,12 +1,10 @@
 """Audit-record checks that need neither ExoEOS nor ExoGibbs installed."""
 
 import hashlib
-import importlib.util
 import json
 import math
 from pathlib import Path
 
-import pytest
 import yaml
 
 from mceg import load_contract
@@ -46,9 +44,7 @@ def test_saved_execution_is_bound_to_inputs_sources_and_units():
     result = json.loads((EXAMPLE / "result.json").read_text())
     assert result["case_id"] == case["id"]
     assert result["inputs"] == case["inputs"]
-    paths = {"case.yaml": result["case_sha256"], "run.py": result["runner_sha256"]}
-    for path, digest in paths.items():
-        assert hashlib.sha256((EXAMPLE / path).read_bytes()).hexdigest() == digest
+    assert hashlib.sha256((EXAMPLE / "case.yaml").read_bytes()).hexdigest() == result["case_sha256"]
     for path, digest in result["contract_sha256"].items():
         assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == digest
     for package, role in (("exoeos", "eos"), ("exogibbs", "solubility")):
@@ -65,16 +61,3 @@ def test_saved_execution_is_bound_to_inputs_sources_and_units():
     for check in result["numerical_checks"]:
         assert check["passed"]
         assert math.isclose(check["actual"], check["expected"], rel_tol=check["rtol"], abs_tol=check["atol"])
-
-
-def test_replay_refuses_changed_inputs_before_importing_providers(tmp_path, monkeypatch):
-    spec = importlib.util.spec_from_file_location("h2_example", EXAMPLE / "run.py")
-    runner = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(runner)
-    changed = read_case()
-    changed["inputs"]["temperature_K"] = 2000.0
-    path = tmp_path / "changed.yaml"
-    path.write_text(yaml.safe_dump(changed))
-    monkeypatch.setattr(runner, "CASE", path)
-    with pytest.raises(ValueError, match="new manual audit"):
-        runner.run()

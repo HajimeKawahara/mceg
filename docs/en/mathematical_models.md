@@ -72,8 +72,8 @@ all input records. The separate composition input has only:
 Quantity and Equation definitions already belong to the input contract. The
 build does not download definitions, create private quantities, infer sharing,
 convert units, generate solver code, or infer missing closure conditions.
-Planetlib can supply pinned definitions before composition; it need not own the
-consumer's scientific choices.
+An external library can supply pinned definitions before composition.
+The project using those definitions makes the scientific choices.
 
 ```bash
 mceg build examples/mathematical_models/isothermal.yaml \

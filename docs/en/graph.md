@@ -16,11 +16,12 @@ no viewer dependency.
 mceg graph contracts/h2_solubility.yaml
 mceg graph examples/v02/h2_solubility.yaml --provider mceg
 mceg graph --case examples/html/case.yaml > graph.json
-mceg graph --package exogibbs
+mceg graph --package PACKAGE
 mceg graph --catalog path/to/mceg/index.json
 ```
 
-The CLI writes JSON to stdout. Invalid inputs produce an error on stderr and
+Replace `PACKAGE` with an installed distribution that supplies an evidence
+catalog. The CLI writes JSON to stdout. Invalid inputs produce an error on stderr and
 exit status 1 without partial JSON; argparse usage errors return 2. A successful
 export returns 0, including when records contain unknown judgments or explicitly
 unregistered components. Graph generation does not run scientific calculations.

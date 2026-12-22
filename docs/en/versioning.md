@@ -146,8 +146,8 @@ will be introduced under `schema_version: "0.1"`.
 The experimental [`mceg check`](checks.md) convenience command is additive. It
 retains the original validation and trace commands, exit codes, and report fields.
 Its check report is separate from those frozen interfaces and from the contract
-schema. Its scoped curated evaluator reuses the reviewed example policy; it does
-not change v0.1 Claim statuses or define a general scientific inference rule.
+schema. It reports v0.1 Claim statuses as supplied. Provider-specific review
+algorithms belong in the project that produces the judgment.
 
 Schema extensions now use `"0.2"`, with `mceg migrate` preserving old declarations
 as explicitly imported Assessments. `load_contract` dispatches on the exact

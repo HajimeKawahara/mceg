@@ -78,6 +78,7 @@ ExoEOSの`d7681db4393fd85904846b083013230d81d45d4e`、ExoGibbsの
 検出し、新しい手動監査を要求します。
 
 ```bash
+# Historical replay from the MCEG v0.2.3 checkout.
 PYTHONDONTWRITEBYTECODE=1 \
 PYTHONPATH=src:../exoeos/src:../exogibbs/src \
 JAX_PLATFORMS=cpu JAX_ENABLE_X64=1 \
@@ -92,7 +93,7 @@ JAX、NumPy、SciPy、提供側チェックアウトは、この再実行だけ�
 
 ## 2. 提供側リポジトリへの配置
 
-[試験スクリプト](../../examples/provider_workflow/run.py)は提供側の固定revisionの
+[試験スクリプト](https://github.com/HajimeKawahara/mceg/blob/v0.2.3/examples/provider_workflow/run.py)は提供側の固定revisionの
 Gitオブジェクトを読み、新しい出力ディレクトリに必要なファイルの部分コピーを作ります。
 既存の五つの契約を次のように配置します。
 
@@ -124,6 +125,7 @@ Pythonのシンボル、コピーしたMarkdown本文内のリンクも未確認
 MCEGのルートから、まだ存在しない出力先を指定して実行できます。
 
 ```bash
+# Historical replay from the MCEG v0.2.3 checkout.
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src \
 python examples/provider_workflow/run.py --output-dir /tmp/mceg-provider-trial
 ```

@@ -28,18 +28,17 @@ The installed `mceg docs` command is equivalent. The default configuration path
 is `mceg/docs.yaml`. All paths within the configuration resolve from that file,
 regardless of the working directory used to invoke the command.
 
-For example, ExoGibbs uses:
+This example selects all contracts from a single provider.
 
 ```yaml
 source_root: ../documents
 output: ../documents/mceg/_generated
 contracts:
-  - provider: exogibbs
+  - provider: mypkg
     root: ..
     paths:
       - mceg/contracts/*.yaml
-cases:
-  - ../examples/comparisons/mceg/h2-solubility.yaml
+cases: []
 ```
 
 `contracts` supplies provider checkouts and explicit files or glob patterns.
@@ -91,13 +90,6 @@ parser; HTML compilation can run after generation in a separate environment.
 Generation revalidates case pins; compiling previously generated RST alone does
 not reload contracts. Use the update script after changing records. A clean HTML
 build removes pages for contracts or cases that are no longer selected.
-
-Both ExoGibbs and ExoEOS use `./update_doc.sh`. Their generated entry pages are
-`documents/_build/html/mceg/index.html`. ExoGibbs additionally accepts
-`-D plot_gallery=0` to skip numerical gallery examples. Its pinned H2 case needs
-a sibling ExoEOS checkout. ExoEOS selects all its registered local contracts and
-has no default calculation case. Existing provider API documentation may import
-provider packages; MCEG source generation does not.
 
 For MCEG's own documentation, install `.[docs,symbolic]` and run:
 
@@ -163,9 +155,9 @@ are not inferred from imports, and transformations are not executed. Optional
 `temperature_K`; these do not create an assessed Context.
 
 For v0.2, select both `subject` and `context` and explicitly list `assessments`.
-Every selected assessment must belong to that Subject and Context. Missing
-selections leave case support unknown. Historical records are not selected by
-date or reused automatically.
+Every selected assessment must belong to that Subject and Context. An empty
+selection displays no judgment. Only a recorded assessment can report
+`unknown` support.
 
 The optional `legacy_case` adapter pins an existing v0.1 manual example case,
 checks its references, and uses its inputs exclusively. The reference H2 example
@@ -182,10 +174,10 @@ The CLI uses the same source-only API:
 from pathlib import Path
 from mceg.documentation import build
 
-checkout = Path("/path/to/exoeos")
+checkout = Path("/path/to/provider")
 build(
     contract_sources=[{
-        "provider": "exoeos", "root": checkout,
+        "provider": "mypkg", "root": checkout,
         "paths": ["mceg/contracts/*.yaml"],
     }],
     case_paths=[],

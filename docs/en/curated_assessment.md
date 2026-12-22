@@ -1,11 +1,13 @@
-# Curated gas: scoped reuse of numerical evidence
+# Archived experiment on numerical evidence reuse
 
-ExoGibbs [PR #284](https://github.com/HajimeKawahara/exogibbs/pull/284) adds
-source audits, adoption decisions, and a continuous gas preset. This experiment
-uses the merged `e21a5d0eafd19db350c84b9a75cdd29517e367e9` snapshot to exercise
-the proposed Claim/Evidence/Assessment separation. Its evaluator is shared with
-the optional `mceg check` command; v0.1 contracts keep their existing fields and
-meanings.
+The [saved assessment](../../examples/curated_gas/assessment.json) records a
+project-specific review of the ExoGibbs
+[PR #284](https://github.com/HajimeKawahara/exogibbs/pull/284) snapshot
+`e21a5d0eafd19db350c84b9a75cdd29517e367e9`. The
+[historical evaluator](https://github.com/HajimeKawahara/mceg/blob/v0.2.3/src/mceg/_curated.py)
+is available in the 0.2.3 source. Current MCEG reads judgments supplied by
+projects and checks [declared conditions](v02.md). It ships no review
+policy or default context for this model.
 
 The provider owns its contract, implementation and numerical archives.
 [`review.json`](../../examples/curated_gas/review.json) pins the inspected
@@ -41,33 +43,13 @@ been reviewed and the corresponding pin updated. Repinning alone does not
 turn an unexecuted FastChem comparison into support. Hash consistency is limited
 to the receipt's selected files; it is not a complete dependency audit.
 
-## Replay without provider imports
+## Inspect the archive
 
-For terminal inspection, use the [check command](checks.md) from the ExoGibbs
-checkout: `mceg check -k curated`, or add `--temperature 1750` to compare a
-different requested temperature. The installed package bundles the reviewed pins
-and archived example context, so this does not require an MCEG source checkout.
-
-From an MCEG checkout with its normal dependencies installed:
-
-```bash
-PYTHONPATH=src python examples/curated_gas/assess.py \
-  --exogibbs /path/to/exogibbs \
-  --context examples/curated_gas/context.json \
-  --output /tmp/curated-assessment.json
-```
-
-The context uses kelvin and bar and describes the requested target environment;
-the script does not inspect the installed numerical environment or execute a
-solver. Omitted context fields lead to unknown support. Invalid quantities,
-unsupported fields and paths outside the checkout are errors.
-[`assessment.json`](../../examples/curated_gas/assessment.json) is an actual
-file-check replay against the merged provider snapshot, not a new numerical run.
-Tests use explicitly synthetic fixtures and require neither ExoGibbs nor JAX.
-The replay script and CLI use the same internal evaluator in
-[`mceg._curated`](../../src/mceg/_curated.py). The saved assessment was replayed
-after extraction to record that evaluator's hash; historical numerical evidence
-and all assessment outcomes are unchanged.
+The [requested context](../../examples/curated_gas/context.json) and review
+belong to the historical experiment. The report records the evaluator and
+review hashes alongside the file comparisons. Reproducing the policy requires
+the [archived example](https://github.com/HajimeKawahara/mceg/tree/v0.2.3/examples/curated_gas)
+and the reviewed provider revision. Inspecting the saved files requires neither.
 
 ## Consequences for v0.2
 
@@ -84,11 +66,8 @@ and all assessment outcomes are unchanged.
 - Treat cross-contract source paths as locators. Automatic propagation of
   support or limitations across source-adoption contracts remains unimplemented.
 
-The [v0.2 candidate](v02.md) now provides version dispatch, common records and
-migration fixtures preserving old declarations and different assessments for
-different revisions and contexts. `mceg assess --curated` exports this reviewed
-policy into those records. This example deliberately handles one reviewed
-numerical claim; it does not define a general inference policy.
+The [v0.2 reader](v02.md) preserves earlier declarations and separate
+assessments for different revisions and contexts.
 The imported Claim text still contains its old evaluative wording. Rewriting
 it as an outcome-independent proposition needs an explicit Claim revision;
 extracting its status must not silently change what was asserted.

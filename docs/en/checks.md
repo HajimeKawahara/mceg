@@ -4,18 +4,15 @@
 each result and a summary. It requires only MCEG's normal dependencies.
 
 ```bash
-source /path/to/mceg/.venv/bin/activate
-cd /path/to/exogibbs
+cd /path/to/provider
 mceg check
-mceg check -k curated
-mceg check -k curated --temperature 1750
-mceg check -k curated --jax 0.10.2
-mceg check -k curated -v
-mceg check -k curated --plain
-mceg check -k curated --json > /tmp/curated-check.json
+mceg check -k water -v
+mceg check -k water --plain
+mceg check -k water --json > /tmp/water-check.json
 ```
 
-No Python snippet, JAX installation, or provider import is needed. These checks
+Replace `water` with part of a contract filename in your project.
+No numerical package or provider import is needed. These checks
 read contracts and saved evidence; they do not execute numerical tests or modify
 provider files. A `PASS` describes the named check's scope.
 
@@ -59,8 +56,8 @@ external translation service are involved. Parser help and diagnostic errors
 retain their original language.
 
 ```bash
-mceg check -k curated --lang ja
-mceg explain -k curated --temperature 1750 --lang ja
+mceg check -k water --lang ja
+mceg explain -k water --lang ja
 ```
 
 ## Discovery and selection
@@ -72,14 +69,14 @@ paths. This also works directly inside `mceg/contracts`. Explicit files and
 multiple paths are accepted, and overlapping discoveries are deduplicated:
 
 ```bash
-mceg check /path/to/exogibbs
-mceg check /path/to/exogibbs/mceg/contracts/curated_gas.yaml
+mceg check /path/to/provider
+mceg check /path/to/provider/mceg/contracts/water.yaml
 ```
 
 `-k NAME` selects a case-insensitive substring of the contract path, not a pytest
 boolean expression. `-v` shows source-audit gaps and recorded Claim declarations.
-`--json` writes a machine-readable report to stdout, including the scoped
-curated assessment and selected file hashes when available.
+`--json` writes a machine-readable report to stdout, including recorded
+assessments and selected file hashes when available.
 
 The existing `mceg FILE.yaml` and `mceg --trace ID FILE.yaml` commands retain their
 v0.1 behavior. If a file literally named `check` exists in the current directory,
@@ -134,8 +131,8 @@ failures. An empty file selection retains exit 5.
 
 The JSON report records `audit_scope`, `audited_evidence` and the selected
 Assessment. `explain --assessment` uses the same source audit and displays only
-its dependency gaps. Context override flags apply to the curated v0.1 workflow;
-use `mceg assess` to create a new v0.2 Context/Assessment instead.
+its dependency gaps. Use [`mceg assess`](v02.md) to compare a new Context
+with a contract's declared ranges and samples.
 
 ## What each result means
 
@@ -144,20 +141,14 @@ use `mceg assess` to create a new v0.2 Context/Assessment instead.
 | `structure` | Consistency with the declared [schema](versioning.md) and its local references |
 | `source_audit` | Whether supplied records declare complete primary-source inspection and comparison; unresolved traces are `UNKNOWN` |
 | `recorded_support` | With `--assessment`, the selected support Assessment's stored status and origin; no new support evaluation |
-| `selected_files` | Curated receipt hashes, or the selected Subjects' file hashes when `--root` is supplied |
+| `selected_files` | The selected Subjects' file hashes when `--root` is supplied |
 | `artifact_hashes` | With `--root`, artifact hashes in the selected Assessment, Evidence or Decision dependency closure |
 | `decision_basis` | Whether the cited Evidence and Assessment snapshots match the pins in the [Decision](decisions.md) |
 | `mathematical_model_definitions` | Whether the selected [model definitions](mathematical_models.md) match the Assessment's model pins |
-| `temperature_range` | Whether the requested temperature is within the reviewed 1500--4000 K numerical interval |
-| `sample_coverage` | Whether T/P/network matches an archived curated sample; interpolation is not assessed |
-| `evidence_reuse` | Whether the explicitly reviewed numerical declaration is reusable for the selected files and requested context |
-| `physical_validation` | Whole-mixture physical accuracy remains `UNKNOWN` |
+| Condition ID | Membership in that declared range or set of samples for the recorded Context |
+| `evidence_reuse` | Always `UNKNOWN` in an overview. The project decides whether a result transfers to a new context. |
 
-All contracts receive structure and source-audit checks. The curated-specific
-checks apply only to ExoGibbs's provider-owned
-`mceg/contracts/curated_gas.yaml` and its pinned review. Other models report
-`UNKNOWN` for evidence reuse when no Assessment is selected; they have no
-automatic reuse rule yet. For a selected support Assessment, `recorded_support`
+All providers receive the same checks. For a selected support Assessment, `recorded_support`
 reports its declaration. For a selected range/sample Assessment, only that
 membership result is recomputed. An empty Evidence list leaves `source_audit`
 UNKNOWN, and a completed trace never promotes unknown support.
@@ -170,69 +161,13 @@ implicit current scientific judgment. A failed file-integrity check or provider
 execution never rewrites a stored Assessment to `contradicted`. See the
 [three support states](v02.md#support-contradiction-and-missing-knowledge).
 
-For the reviewed curated snapshot and default context, the terminal result
-(with explanations omitted here) is:
-
-```text
-✓ PASS    Structure
-? UNKNOWN Source audit
-✓ PASS    Selected files
-✓ PASS    Temperature range
-✓ PASS    Sample coverage
-✓ PASS    Evidence reuse
-? UNKNOWN Physical validation
-
-5 passed, 0 failed, 2 unknown
-```
-
-At **1750 K**, the temperature check still passes, but sample coverage and
-evidence reuse become `UNKNOWN`: this temperature is between archived samples.
-At **4001 K**, the numerical interval check fails. That failure says nothing
-about physical validity outside the interval. Changing a selected input or
-output fails its hash check and makes reuse unknown. Changing the pinned contract
-or receipt makes reuse unknown and explicitly requests scope review; the command
-never repins records automatically. Historical numerical passes and v0.1 Claim
-statuses remain unchanged.
-
-## Requested context
-
-The bundled defaults describe an archived example: 1735 K, 0.01 bar, ion-inclusive
-network, normalized Asplund 2021 nuclear budget, Python 3.12.3, JAX 0.11.2, CPU,
-float64, and epsilon 1e-13. The terminal displays the effective context and its
-origin. **Installed Python/JAX versions are not inspected.**
-
-`--temperature K`, `--pressure BAR`, `--network ions|neutral`, and `--jax VERSION`
-override individual requested values. To specify other values or start with an
-incomplete context, supply a JSON object:
-
-```json
-{
-  "temperature_K": 1750,
-  "pressure_bar": 0.01,
-  "network": "ions"
-}
-```
-
-```bash
-mceg check -k curated --context context.json
-```
-
-An explicit file replaces the default context; missing fields remain missing.
-CLI overrides then apply to that file. Missing composition, environment, or
-tolerance leaves reuse unknown. The other accepted context keys are `composition`,
-`python`, `jax`, `backend`, `dtype`, and `epsilon_crit`.
-
-This command uses the original reviewed receipt. The separate
-[lifecycle experiment](assessment_lifecycle.md) contains later numerical runs;
-the command does not select among those archives or launch a new run.
-
 ## Exit codes
 
 | Code | Meaning |
 | --- | --- |
 | `0` | At least one contract selected, with no failed check; `UNKNOWN` may remain |
 | `1` | At least one check failed |
-| `2` | Invalid command arguments, context, or discovery path |
+| `2` | Invalid command arguments or discovery path |
 | `5` | No contracts selected and no layout failure |
 
 `UNKNOWN` is a visible review or coverage gap, not a failed scientific claim.
@@ -294,13 +229,11 @@ recorded response; it does not require scientific readiness.
 ## Inspect the next step
 
 When UNKNOWN or FAIL remains, `check` prints one `Next steps: mceg explain ...`
-command preserving the selected paths, filter, Assessment ID and context overrides. Detailed
-work instructions appear only when requested:
+command preserving the selected paths, filter and record selectors.
 
 ```bash
-mceg explain -k curated --temperature 1750
-mceg explain -k curated --evidence source_choices
-mceg explain -k curated --plain
+mceg explain -k water
+mceg explain -k water --plain
 mceg explain -h
 mceg explain /path/to/mceg/examples/v02/h2_solubility.yaml --evidence experimental_fit
 mceg explain /path/to/mceg/examples/v02/h2_solubility.yaml --claim physical_accuracy
@@ -314,7 +247,7 @@ evidence and reason for that judgment. `--decision ID` shows the recorded
 choices and their basis checks. `--json` includes the complete records.
 `--plain` retains the original record layout and previews large joint-sample
 lists. `mceg -h` lists commands and examples; `mceg explain -h` lists its selectors,
-context options, language and output modes.
+language and output modes.
 
 For an unchecked or discrepant comparison, the suggested task identifies the
 upstream Evidence ID, source links, recorded page/equation location, inspection
@@ -333,17 +266,13 @@ open tasks remain visible. JSON retains the deferred suggestions in
 `historical_steps` and the source matches in `completed_comparisons`; the original
 records and source audit are unchanged.
 
-Each proposed task includes what to do, any material required, and completion
-criteria. Authored v0.2 follow-ups are labeled **Recorded next step**; guidance
-derived from gap categories is labeled **Suggested next step**. For example:
-
-| Gap | Next work |
-| --- | --- |
-| Original H2 fit not inspected | Obtain authorized full text, possibly through a human's institution/library, then inspect the exact fit and concentration/unit transformations |
-| Missing curated context | Supply the actual missing composition/environment/tolerance fields |
-| 1750 K or a different environment | Obtain numerical evidence for those conditions and review its coverage; keep a separate receipt and Assessment |
-| Changed selected files | Inspect the listed changes; restore the archived inputs for a replay or obtain evidence for the changed model |
-| Physical accuracy unknown | Define observable, accuracy criterion and conditions, then compare independent physical measurements |
+**Recorded next step** shows a follow-up supplied by the project, including
+its completion criteria. **Suggested next step** covers record inspection,
+such as finding an unchecked source comparison or a missing file pin.
+A Claim or support Assessment alone generates no research plan. In the H2
+example the request for independent measurements comes from the recorded
+`define-physical-comparison` follow-up. Without that record the physical
+accuracy judgment stays visible without a request for measurements.
 
 No sources are fetched, provider code executed, or evidence edited. Stored
 access failures are historical notes, not fresh availability checks. A local
@@ -431,9 +360,9 @@ remain visible when a new Context is added.
 Stored support Assessments are not automatically treated as judgments about
 an implicit current calculation. The reuse check stays UNKNOWN; select the
 intended record with `explain --assessment ID` to see its scoped status. `-v`
-also lists Assessment IDs and outcomes. The old curated context flags are
-rejected for v0.2 artifacts: use `mceg assess CONTRACT --context FILE --subject ID
---output NEW_FILE` to append a new assessment. See the [v0.2 guide](v02.md).
+also lists Assessment IDs and outcomes. To append membership results for
+a new Context, use `mceg assess CONTRACT --context FILE --subject ID --output NEW_FILE`.
+See the [v0.2 guide](v02.md).
 
 ### Verify local file hashes
 

@@ -1,4 +1,4 @@
-# Assessment lifecycle trial toward v0.2
+# Archived assessment lifecycle trial
 
 This example tests how a new execution can supply evidence for a changed
 environment while earlier Evidence and Assessments retain their identities.
@@ -50,9 +50,8 @@ Each run directory retains the untouched provider receipt, CSVs, compressed
 arrays, thermal checks and execution log. See, for example, the
 [JAX 0.10.2 receipt](../../examples/curated_gas/runs/jax-0.10.2/receipt.json).
 `execution.json` additionally records the observed environment, command, process
-exit code, selected input hashes, comparator hash and receipt hash. The optional
-capture script runs the provider's existing validator without importing it into
-MCEG. It refuses to overwrite a directory. GPU-plugin discovery warnings appear
+exit code, selected input hashes, comparator hash and receipt hash.
+GPU-plugin discovery warnings appear
 in the logs; the observed backend was CPU and both processes exited successfully.
 
 ## What changes in an Assessment
@@ -99,9 +98,9 @@ establish semantic equivalence of implementations. The full provider revision
 is preserved in execution provenance. Current-file comparison is limited to
 the selected manifest and is not an exhaustive transitive dependency audit.
 
-[`migrate.py`](../../examples/curated_gas/migrate.py) removes each Claim's
+[The original migration script](https://github.com/HajimeKawahara/mceg/blob/v0.2.3/examples/curated_gas/migrate.py) moved each Claim's
 `status` and evaluative `evidence` links into a separate imported Assessment.
-It preserves the original contract hash, implementation identity, all Claim
+It preserved the original contract hash, implementation identity, all Claim
 text and scopes, Evidence IDs, provenance and execution outcomes. Structured
 conditions remain absent when the old declaration did not supply them.
 Reconstructing the v0.1 data gives exactly the original validated content for:
@@ -151,36 +150,14 @@ This is one manually inspected dependency path. Cross-contract paths in v0.1
 remain locators; no generic support propagation, automatic source ranking or
 counting of independent evidence has been introduced.
 
-## Reproduce
+## Inspect the history
 
-Reassess the stored executions, reproduce the two migrations and run the
-dependency probe without importing ExoGibbs, NumPy or JAX:
-
-```bash
-PYTHONPATH=src python examples/curated_gas/lifecycle.py \
-  --exogibbs /path/to/reviewed/exogibbs --output /tmp/lifecycle.json
-PYTHONPATH=src python examples/curated_gas/migrate.py \
-  contracts/h2_solubility.yaml --output /tmp/h2-migration.json
-```
-
-To obtain new numerical evidence, prepare two Python environments with the
-versions above and a reviewed FastChem build. The controlled run here used
-the same base Python packages, with JAX/jaxlib 0.10.2 supplied from an isolated
-environment. No global environment was modified. Run once for each Python,
-always into a new directory:
+The [original scripts](https://github.com/HajimeKawahara/mceg/tree/v0.2.3/examples/curated_gas)
+describe how the records were made. MCEG now checks the stored artifacts
+without running that provider-specific procedure. Inspect the design decision
+that cites this comparison from the MCEG checkout.
 
 ```bash
-python examples/curated_gas/rerun.py \
-  --exogibbs /path/to/reviewed/exogibbs \
-  --python /path/to/environment/bin/python \
-  --fastchem /path/to/reviewed/fastchem --output-dir /tmp/new-curated-run
-PYTHONPATH=src python examples/curated_gas/reassess.py \
-  --exogibbs /path/to/reviewed/exogibbs \
-  --run /tmp/new-curated-run --output /tmp/new-assessment.json
+mceg explain mceg/design.yaml --decision scientific_judgment --investigation
+mceg check mceg/design.yaml --decision scientific_judgment --root .
 ```
-
-A different validator, provider execution revision, selected scientific input,
-comparator binary or Claim criterion requires a new explicit review. The
-artifact hashes are bookkeeping records, not authenticated attestations.
-Ordinary MCEG tests verify the saved archives and synthetic failure controls
-offline; they do not rerun the numerical solvers.

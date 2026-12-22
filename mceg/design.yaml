@@ -353,6 +353,33 @@ decisions:
   limitations: [*pilot_limit]
   reconsider_when:
   - A reviewer cannot reconstruct what was known just before a rerun without seeing its outcome.
+- id: scientific_judgment
+  revision: '1'
+  question: Who decides what the evidence supports and what research to do next?
+  scope: MCEG records, checks and reports across providers.
+  options:
+  - id: built_in_policy
+    description: Select a review algorithm by model ID and derive support from a saved test result.
+    rejection_reason: A change to one project's acceptance criteria would require a change to MCEG.
+  - id: external_judgment
+    description: >-
+      MCEG describes the structure of scientific judgments. Researchers and external
+      tools supply the criteria, judgments and research strategy. Algorithms that
+      generate scientific judgments stay outside MCEG.
+  selected: external_judgment
+  reasons:
+  - >-
+    The same passing result can support different conclusions in different contexts.
+    MCEG can check consistency, compare declared ranges and samples, and evaluate
+    explicit use requirements while preserving each recorded judgment.
+  basis:
+  - kind: evidence
+    id: environment_change
+    sha256: 7dcd390a8765642d8bcafc81b6c9ad7ed3a8eb81117160418c60d7839b9d860e
+  limitations:
+  - A successful check cannot establish whether the project chose adequate criteria.
+  reconsider_when:
+  - A new feature needs provider-specific rules, assigns scientific support, selects a model or prescribes research.
 - id: separability
   revision: '1'
   question: Why must the provider and its records be separable?

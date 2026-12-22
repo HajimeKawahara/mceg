@@ -6,10 +6,9 @@ import shlex
 
 import pytest
 
-from mceg import _curated, load_contract
+from mceg import load_contract
 from mceg.__main__ import main
 from mceg.explain import SOURCE_ACTIONS
-from test_curated_assessment import example
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,20 +26,16 @@ def test_language_does_not_change_json_or_exit_status(command, options, code, ca
         assert capsys.readouterr().out == original
 
 
-def test_japanese_handoff_preserves_language_context_and_quoted_paths(example, monkeypatch, capsys):
-    provider, _, review = example
-    moved = provider.with_name("provider with spaces")
-    provider.rename(moved)
-    original = _curated.run
-    monkeypatch.setattr(_curated, "run", lambda root, inputs: original(root, inputs, review))
-    assert main(["check", str(moved), "-k", "curated", "--temperature", "1750", "--lang", "ja"]) == 0
+def test_japanese_handoff_preserves_language_and_quoted_paths(tmp_path, capsys):
+    moved = tmp_path / "contract with spaces.yaml"
+    moved.write_bytes(H2.read_bytes())
+    assert main(["check", str(moved), "--lang", "ja"]) == 1
     text = capsys.readouterr().out
     hint = next(line.removeprefix("次の作業: ") for line in text.splitlines() if line.startswith("次の作業: "))
     args = shlex.split(hint)[1:]
     assert str(moved) in args and args[-2:] == ["--lang", "ja"]
     assert main(args) == 0
     text = capsys.readouterr().out
-    assert "temperature_K: 1750.0" in text and "数値検証を実行" in text
     link = next(line.strip().removeprefix("詳しく確認: ") for line in text.splitlines()
                 if line.strip().startswith("詳しく確認: "))
     assert shlex.split(link)[-2:] == ["--lang", "ja"]

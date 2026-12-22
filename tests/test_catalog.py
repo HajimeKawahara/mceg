@@ -90,6 +90,7 @@ def test_recorded_support_and_unknown_remain_scoped(catalog, capsys):
     assert main(["explain", "--catalog", str(path), "--species", "HCN", "--plain"]) == 0
     output = capsys.readouterr().out
     assert "physical_accuracy: unknown" in output
+    assert "fixed_pressure_linearity: no selected assessment" in output
     assert "Claim: " in output
     assert "not an uncertainty distribution" in output
     assert "Your conditions: not evaluated" in output
@@ -205,8 +206,8 @@ def test_invalid_catalogs_are_not_silently_accepted(catalog, change, reason):
         explain_catalog(catalog=path)
 
 
-@pytest.mark.parametrize("extra", [["--temperature", "2500"], ["--claim", "physical_accuracy"], ["contract.yaml"]])
-def test_catalog_context_is_not_silently_discarded(catalog, extra, capsys):
+@pytest.mark.parametrize("extra", [["--claim", "physical_accuracy"], ["contract.yaml"]])
+def test_catalog_rejects_contract_selectors(catalog, extra, capsys):
     path, _ = catalog
     with pytest.raises(SystemExit) as error:
         main(["explain", "--catalog", str(path), *extra])

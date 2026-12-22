@@ -36,7 +36,7 @@ mceg = "mceg.__main__:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-mceg = ["data/curated_gas/*.json", "_static/*.css"]
+mceg = ["_static/*.css"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

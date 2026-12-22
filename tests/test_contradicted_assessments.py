@@ -156,8 +156,8 @@ def test_selected_contradiction_and_repaired_support_keep_separate_history(contr
     report = json.loads(capsys.readouterr().out)["contracts"][0]
     item = report["items"][0]
     assert item["record"]["status"] == "contradicted"
-    assert "Investigate the recorded contradiction" in json.dumps(item["suggested_steps"])
-    assert "preserving this judgment" in json.dumps(item["suggested_steps"])
+    assert item["record"]["reasons"] == contrary_data["assessments"][0]["reasons"]
+    assert item["suggested_steps"] == []
     assert any(a["record"]["status"] == "contradicted" for a in report["investigation"]["assessments"])
     assert path.read_bytes() == before
 

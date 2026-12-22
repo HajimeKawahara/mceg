@@ -30,29 +30,12 @@ to a separate `provider_test_run` evidence entry. Original source inspections,
 calibration caveats and physical `unknown` claims are preserved.
 
 Local evidence paths resolve from the provider repository root. The
-[consumer runner](../../examples/provider_h2/run.py) checks the recognized local
+[archived consumer runner](https://github.com/HajimeKawahara/mceg/blob/v0.2.3/examples/provider_h2/run.py) checks the recognized local
 files, including the provider's saved numerical artifacts. It reports remote
 URLs, bibliography and fragments as unchecked using the limited resolver from
 the [placement trial](provider_trials.md). File existence is not inspection.
 
-## Replay from the consumer
-
-Use the two provider branches containing these pilot files and an environment
-with their optional calculation dependencies. From an MCEG checkout:
-
-```bash
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src \
-JAX_PLATFORMS=cpu JAX_ENABLE_X64=1 \
-python examples/provider_h2/run.py \
-  --exoeos /path/to/exoeos \
-  --exogibbs /path/to/exogibbs \
-  --output /tmp/provider-h2-result.json
-```
-
-Checkout arguments are explicit; they need not be siblings of MCEG. The runner
-verifies the actual imported module locations. It requires the audited Git
-objects to be available, so a shallow checkout without those objects is
-insufficient for this example.
+## Saved consumer replay
 
 The unchanged [original case](../../examples/h2_solubility/case.yaml) supplies
 1700 K, 7500 bar and its nine manual assessments. Before reusing them, the runner

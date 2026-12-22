@@ -7,6 +7,8 @@ import shutil
 import pytest
 
 from mceg.__main__ import main
+from mceg.check import check_contract
+from mceg.explain import explain_contract
 
 
 CONTRACTS = Path(__file__).resolve().parents[1] / "contracts"
@@ -60,7 +62,7 @@ def test_invalid_contract_does_not_stop_other_checks(tmp_path, capsys):
     assert invalid["checks"][0]["details"]
 
 
-def test_unsupported_models_leave_reuse_unknown_and_do_not_rewrite_claims(capsys):
+def test_inspection_leaves_reuse_unknown_and_does_not_rewrite_claims(capsys):
     path = CONTRACTS / "ideal_gas.yaml"
     before = path.read_bytes()
     assert main(["check", str(path), "-v"]) == 0
@@ -71,25 +73,19 @@ def test_unsupported_models_leave_reuse_unknown_and_do_not_rewrite_claims(capsys
     assert path.read_bytes() == before
 
 
-@pytest.mark.parametrize("option,value", [("--temperature", "nan"), ("--pressure", "0"),
-                                         ("--temperature", "inf"), ("--pressure", "-1")])
-def test_invalid_overrides_are_usage_errors(capsys, option, value):
+@pytest.mark.parametrize("command", ["check", "explain"])
+@pytest.mark.parametrize("option", ["--context", "--temperature", "--pressure", "--network", "--jax"])
+def test_inspection_does_not_accept_provider_overrides(command, option, capsys):
     with pytest.raises(SystemExit) as error:
-        main(["check", str(CONTRACTS), option, value])
+        main([command, str(CONTRACTS), option, "1"])
     assert error.value.code == 2
-    assert not capsys.readouterr().out
+    assert f"unrecognized arguments: {option}" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("content", ["{", "[]", '{"temperature_C": 1750}'])
-def test_invalid_context_is_a_usage_error(tmp_path, capsys, content):
-    context = tmp_path / "context.json"
-    context.write_text(content)
-    with pytest.raises(SystemExit) as error:
-        main(["check", str(CONTRACTS), "--context", str(context), "--json"])
-    assert error.value.code == 2
-    captured = capsys.readouterr()
-    assert not captured.out
-    assert "error:" in captured.err
+@pytest.mark.parametrize("inspect", [check_contract, explain_contract])
+def test_inspection_rejects_new_contexts_in_python(inspect):
+    with pytest.raises(ValueError, match="mceg assess"):
+        inspect(CONTRACTS / "ideal_gas.yaml", context={"temperature_K": 1750})
 
 
 def test_legacy_file_named_check_and_trace_remain_available(tmp_path, monkeypatch, capsys):

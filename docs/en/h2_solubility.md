@@ -29,8 +29,8 @@ The two model contracts are [pure-H2 EOS](../../contracts/zhang_duan_h2.yaml) an
 [`case.yaml`](../../examples/h2_solubility/case.yaml) records the inputs,
 connection, and nine **manually authored** assessments. It is an example-specific
 format, not a new contract schema; do not pass it to the `mceg` CLI.
-[`run.py`](../../examples/h2_solubility/run.py) replays the fixed calculation,
-and [`result.json`](../../examples/h2_solubility/result.json) records numerical
+The [archived runner](https://github.com/HajimeKawahara/mceg/blob/v0.2.3/examples/h2_solubility/run.py)
+produced [`result.json`](../../examples/h2_solubility/result.json), which records numerical
 outputs, checks, environment, upstream revisions, and selected source hashes.
 The runner does not compute or update the scientific classifications.
 
@@ -93,11 +93,10 @@ uniform correction for this case; the result is **not divided by ten**.
 
 ## Partial automatic range assessment
 
-[`assess.py`](../../examples/h2_solubility/assess.py) evaluates three marginal
-intervals in [`conditions.yaml`](../../examples/h2_solubility/conditions.yaml),
-separately from the fixed EOS calculation and its manual assessments. These are
-example-only formats, not additions to the v0.1 contract or public API. Neither
-provider nor JAX is needed. No new experimental evidence is asserted.
+The [v0.2 contract](../../examples/v02/h2_solubility.yaml) includes the
+three reviewed intervals from [`conditions.yaml`](../../examples/h2_solubility/conditions.yaml).
+Use the standard membership check with an explicit Context and Subject.
+This requires only MCEG and the files in this checkout.
 
 The conditions retain each source's scope: implementation temperature metadata,
 Seo's basaltic temperature interval, and the original abstract's study-wide
@@ -106,7 +105,9 @@ is automatic. The differing temperature bounds are not merged, intersected,
 or interpreted as a demonstrated error in either source.
 
 ```bash
-PYTHONPATH=src python examples/h2_solubility/assess.py --temperature-k 1750 --melt-pressure 7500 --pressure-unit bar --output /tmp/h2-assessment.json
+mceg assess examples/v02/h2_solubility.yaml --subject imported \
+  --context examples/v02/h2_context.json --output /tmp/h2-assessment.json
+mceg explain /tmp/h2-assessment.json
 ```
 
 | Context | Metadata temperature | Seo temperature | Study-wide pressure |
@@ -117,26 +118,16 @@ PYTHONPATH=src python examples/h2_solubility/assess.py --temperature-k 1750 --me
 | 1700 K, 5000 bar | Within | Within | Outside |
 | Temperature omitted, 7500 bar | Unknown | Unknown | Within |
 
-The [saved assessment](../../examples/h2_solubility/assessment.json) is the actual
-output of the 1750 K command. It contains no EOS or concentration result at that
-temperature. Its three `range_membership` assessments include condition IDs,
-evidence references, scopes, converted values, classifications and reasons.
-The report binds the context, conditions, evaluator and contract with SHA-256,
-and records the implementation revision described by that contract. This is
-assessment against the pinned audit, not a check of installed provider code.
+The [original assessment](../../examples/h2_solubility/assessment.json)
+records the three classifications at 1750 K in the
+[prototype's format](https://github.com/HajimeKawahara/mceg/blob/v0.2.3/examples/h2_solubility/assess.py).
+The current command writes a v0.2 contract and preserves existing records,
+including assessments for an identical request. To try different conditions,
+use a new Context ID and output path as in the [v0.2 guide](v02.md).
 
-Temperatures use K. Pressures accept Pa, bar, MPa or GPa; the command defaults to
-bar. `--melt-pressure` means actual total melt pressure. For the original interface
-case it is assumed equal to the total gas pressure; supply that physical quantity
-explicitly. H2 fugacity is a distinct quantity even when expressed in bar.
-The Python `run(inputs)` entry point can record `hydrogen_fugacity`, but never
-uses it to fill a missing `melt_total_pressure`.
-
-Each missing quantity yields `classification: unknown` with `reason: missing_input`.
-Nonfinite values, nonpositive absolute temperatures, negative pressures, boolean
-or string values, unsupported units, and misspelled fields are input errors.
-They do not receive scientific classifications. Uncertainty-bearing inputs and
-Celsius conversion are outside this small example and are rejected.
+Supply temperature in K and `melt_total_pressure` in Pa, bar, MPa or GPa.
+Hydrogen fugacity cannot supply a missing total pressure. Each missing
+quantity yields `classification: unknown`.
 
 Bounds use closed intervals over the recorded decimal endpoints. Decimal unit
 scaling preserves boundary inclusion; it adds no experimental precision or
@@ -147,12 +138,9 @@ The output explicitly leaves these questions unevaluated and physical validation
 unknown. In particular, a basaltic temperature comparison can be within range
 while the melt's composition is unspecified.
 
-The conditions pin the source contract's hash. If it changes, review the selected
-evidence, values and scopes before updating the conditions and replaying this
-assessment. Merely replacing the hash is not a source review. Tests also compare
-the original 1700 K case with the recorded manual projections, and reproduce the
-saved assessment including all hashes. The original `case.yaml`, numerical
-`run.py`, and numerical receipts retain their existing meaning.
+The [tests](../../tests/test_h2_assessment.py) compare the current
+membership results with the archived projections. The numerical receipt
+and the original assessment retain their recorded hashes.
 
 ## Verification
 
@@ -167,24 +155,11 @@ example's fugacity-unit/melt-pressure test passed **8 tests** in total.
 These verify constants, formulas, and connection conventions; they do not
 validate the final concentration against experiments.
 
-From the MCEG repository root, using the audited sibling checkouts and an
-environment containing their dependencies:
-
-```bash
-export PYTHONDONTWRITEBYTECODE=1
-export PYTHONPATH=src:../exoeos/src:../exogibbs/src:../exogibbs
-export JAX_PLATFORMS=cpu JAX_ENABLE_X64=1
-python -m pytest -q -p no:cacheprovider ../exoeos/tests/unittests/zhang_duan_test.py::test_published_species_factory_inserts_table_parameters
-python -m pytest -q -p no:cacheprovider ../exogibbs/tests/unittests/solubility/meltyq_test.py::test_meltyq_laws_match_independent_reference_values ../exogibbs/tests/unittests/solubility/meltyq_test.py::test_laws_broadcast_array_inputs ../exogibbs/tests/unittests/examples/solubility_comparison_test.py::test_exoeos_fugacity_units_and_actual_melt_pressure
-python examples/h2_solubility/run.py --output /tmp/h2-solubility-result.json
-```
-
 The runner's four checks passed: adapter agreement with a direct EOS call, EOS
 pressure round-trip, and both solubility formulas using actual melt pressure.
 It also computes an ideal-fugacity control at the same actual pressure. These
 are numerical checks sharing upstream implementations, not independent physical
-evidence. ExoEOS and ExoGibbs remain optional for this example and are not MCEG
-runtime dependencies. Source tracing is an optional addition to the core schema.
+evidence. Reading the saved result requires neither provider.
 
 ## What to investigate next
 

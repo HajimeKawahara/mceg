@@ -12,7 +12,6 @@ import textwrap
 
 import yaml
 
-from . import _curated_cli as curated_cli
 from .verification import integrity_checks, result, source_audit
 from .validator import load_contract
 from .schema_v02 import ContractV02
@@ -24,7 +23,7 @@ from .decisions import decision_basis_checks, decision_records, select_decisions
 from .handling import assessment_handling, handling_check
 from .layout import check_layout
 from .trial_guidance import add_trial_guidance, add_trial_options, display_trial_guidance
-from ._display import (add_language_argument, check_message, detail, language_command,
+from ._display import (add_language_argument, detail, language_command,
                        translate, wrap)
 
 
@@ -65,10 +64,12 @@ def scope_message(scope):
             f"context={scope['context']}")
 
 
-def check_contract(path, context, assessment_id=None, *, root=None,
+def check_contract(path, context=None, assessment_id=None, *, root=None,
                    decision_id=None, decision_revision=None, require_handling=False,
                    evidence_id=None, artifact_locations=None, digest_profile=DEFAULT_PROFILE):
     """Return checks, or None when a valid contract does not contain the selected ID."""
+    if context:
+        raise ValueError("Use mceg assess to check a new Context against declared conditions")
     validate_profile(digest_profile)
     root = resolve_root(root, assessment_id, evidence_id=evidence_id, decision_id=decision_id)
     if artifact_locations is not None and root is None:
@@ -166,10 +167,6 @@ def check_contract(path, context, assessment_id=None, *, root=None,
         if selected is None:
             entry["checks"].append(result("evidence_reuse", "UNKNOWN",
                 "Stored support assessments are scoped records; inspect a specific assessment with mceg explain"))
-    elif curated_cli.matches(entry):
-        checks, assessment = curated_cli.checks(path, context)
-        entry["checks"].extend(checks)
-        entry["assessment"] = assessment
     else:
         entry["checks"].append(result("evidence_reuse", "UNKNOWN", "No automatic evidence-reuse rule for this model"))
     return entry
@@ -197,10 +194,8 @@ def display(report, verbose, plain=False, lang="en"):
             text = wrap(text, width, indent, lang)
         print(paint(text, code) if code else text)
 
-    write(t("MCEG checks: recorded structure, source audits and scoped evidence reuse"), "1")
+    write(t("MCEG checks"), "1")
     write(t(f"Collected {report['collected']} contracts; selected {len(report['contracts'])}"))
-    if report["context"] is not None:
-        curated_cli.display_context(report, write, t)
     show_support = False
     for contract in [*report.get("layout", []), *report["contracts"]]:
         path = Path(contract["path"])
@@ -215,7 +210,7 @@ def display(report, verbose, plain=False, lang="en"):
         if "integrity" in contract:
             write("File root: " + contract["integrity"]["root"], "2")
         for check in contract["checks"]:
-            message = check_message(check, lang)
+            message = t(check["message"])
             name = t(check["name"].replace("_", " ").capitalize())
             if terminal:
                 status = check["status"]
@@ -297,7 +292,6 @@ def main(argv=None):
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--plain", action="store_true", help="Use the original text format without color or symbols")
     output.add_argument("--json", action="store_true", help="Write the full check report as JSON to stdout")
-    curated_cli.add_context_arguments(parser)
     add_language_argument(parser)
     add_trial_options(parser)
     args = parser.parse_args(argv)
@@ -309,7 +303,6 @@ def main(argv=None):
         root = resolve_root(args.root, args.assessment, evidence_id=args.evidence, decision_id=args.decision)
         if args.artifact_locations is not None and root is None:
             raise ValueError("--artifact-locations requires --root DIR")
-        request = curated_cli.ContextRequest(args)
         inputs = args.paths or [Path.cwd()]
         paths = discover(inputs)
         layout = check_layout([*inputs, *paths, *([root] if root is not None else [])])
@@ -318,14 +311,12 @@ def main(argv=None):
     selected = [p for p in paths if args.k.casefold() in str(p).casefold()]
     try:
         contracts = [entry for p in selected
-                     if (entry := check_contract(p, request, args.assessment, root=root,
+                     if (entry := check_contract(p, assessment_id=args.assessment, root=root,
                                                  decision_id=args.decision,
                                                  decision_revision=args.decision_revision,
                                                  require_handling=args.require_handling, evidence_id=args.evidence,
                                                  artifact_locations=args.artifact_locations,
                                                  digest_profile=args.digest_profile)) is not None]
-        context = request.for_report(contracts,
-            "For v0.2+ contexts, use mceg assess CONTRACT --context FILE --subject ID --output NEW_FILE")
     except (OSError, ValueError, yaml.YAMLError) as exc:
         parser.error(str(exc))
     if args.assessment is not None and selected and not contracts:
@@ -337,7 +328,7 @@ def main(argv=None):
     counts = Counter(check["status"] for entry in [*layout, *contracts] for check in entry["checks"])
     report = {"format": "mceg_check_report_v1", "collected": len(paths), "contracts": contracts,
               "layout": layout,
-              "context": context, "context_source": request.source if context is not None else None,
+              "context": None, "context_source": None,
               "summary": {s: counts[s] for s in ("PASS", "FAIL", "UNKNOWN")},
               "explain_command": shlex.join(["mceg", "explain", *map(str, args.paths),
                                              *(["-k", args.k] if args.k else []),
@@ -347,8 +338,7 @@ def main(argv=None):
                                              *(["--evidence", args.evidence] if args.evidence is not None else []),
                                              *(["--root", str(args.root)] if args.root is not None else []),
                                              *(["--artifact-locations", str(args.artifact_locations)] if args.artifact_locations is not None else []),
-                                             "--digest-profile", args.digest_profile,
-                                             *request.options])}
+                                             "--digest-profile", args.digest_profile])}
     add_trial_guidance(report, args, root=root, inputs=inputs)
     if args.json:
         print(json.dumps(report, indent=2, allow_nan=False))

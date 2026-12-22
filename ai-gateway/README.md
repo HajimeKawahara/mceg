@@ -86,12 +86,13 @@ command matching your input:
 ```sh
 mceg graph path/to/contract.yaml > graph.json
 mceg graph --catalog path/to/mceg/index.json > graph.json
-mceg graph --package exogibbs > graph.json
+mceg graph --package PACKAGE > graph.json
 mceg graph contract.yaml --build-map build-map.json > graph.json
 ```
 
-ExoEOS, ExoGibbs, ExoInventory and other providers keep their own records; the
-Viewer uses the exported JSON and does not import them. Use a Core version
+Replace `PACKAGE` with the distribution name of a provider that supplies a
+catalog. The Viewer reads the exported JSON without importing the provider.
+Use a Core version
 that supports the contract's schema. See the [graph export guide](../docs/en/graph.md)
 and [composed-model guide](../docs/en/mathematical_models.md) for catalog and
 build-map requirements. The export is a separate authoring step, not part of

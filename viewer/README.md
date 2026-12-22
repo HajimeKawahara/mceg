@@ -29,15 +29,16 @@ solubility example, or **Open graph JSON** to read your own export (up to 20 MiB
 Export from a provider environment where MCEG is installed:
 
 ```bash
-mceg graph --package exogibbs > graph.json
+mceg graph --package PACKAGE > graph.json
 mceg graph --catalog path/to/mceg/index.json > graph.json
 mceg graph path/to/contract.yaml > graph.json
 mceg graph --case path/to/case.yaml > graph.json
 ```
 
-For an ExoEOS or ExoGibbs checkout, use its contract or catalog path. The viewer
-does not import or execute either provider. JSON files are read in browser
-memory, not uploaded or persisted. Only the interface language is saved locally.
+Replace `PACKAGE` with the distribution name of a provider that supplies a
+catalog. The Viewer reads exported records without importing the provider.
+JSON files are read in browser memory, not uploaded or persisted.
+Only the interface language is saved locally.
 Reloading the page requires opening the file again. Clicking an external HTTP(S)
 source link opens that site in a new tab; local paths remain recorded text.
 
@@ -616,10 +617,10 @@ for clickable records, pan/zoom, React detail panels and
 needs large-network analysis and graph algorithms. This first version prioritizes
 reading a small neighborhood, so a deterministic two-column neighborhood layout
 avoids introducing an additional layout engine. Model view starts with a separate
-component overview and offers the complete quantity–relation layout on demand. A
-whole-contract evidence-network overview,
-automatic investigation synthesis, edits, and live synchronization are deferred
-until actual ExoEOS/ExoGibbs usage clarifies their value.
+component overview and offers the complete quantity–relation layout on demand.
+The Viewer leaves investigation planning to the project. A whole-contract
+evidence-network overview, edits and live synchronization are deferred
+pending feedback from users.
 
 The lavender, mint, rose and cream palette distinguishes record types without
 using color as the sole status indicator. On smaller screens the list, graph

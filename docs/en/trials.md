@@ -151,6 +151,54 @@ The list reads metadata only. A follow-up plan can identify an earlier
 closed trial in this store with `parent: {trial_id: ..., finish_sha256: ...}`
 from the finish event.
 
+## Find reusable code from another session
+
+An external reviewer or AI can look for methods worth contributing to a
+shared library while an analysis runs. Use the same store as the recorder.
+For example, check for new or changed code since the last review.
+
+```bash
+store=results/trial-store
+mceg trial sources --store "$store" --study example --since 2026-12-19T00:00:00Z --changes-only --json
+```
+
+After the analysis, omit `--since` to survey all versions. Drop
+`--changes-only` to trace every later use of a candidate. Copy a full
+`sha256` from the report to read that version, then inspect any
+`previous_sha256` entries the same way.
+
+```bash
+mceg trial sources --store "$store" --changes-only --json
+mceg trial sources --store "$store" --path 'src/method.py' --json
+mceg trial sources --store "$store" --show "$sha256" --json
+```
+
+- Each `sources` entry groups identical bytes across paths in the selected
+  studies. `input_count` and `output_count` count recorded paths. Counts,
+  first and last times and trial IDs include history before the cutoff.
+- Each occurrence compares one path within one study with its most recent
+  strictly earlier observation. A new path is `first` even for familiar
+  bytes. A return to an older version is `changed`. Conflicting versions
+  at the previous timestamp make the comparison `ambiguous`.
+  `--changes-only` hides `unchanged` occurrences.
+- The inclusive cutoff applies to inputs at start, including open trials,
+  and captured outputs at finish. Use `trial list` to check the scope,
+  follow a late finish or inspect results. Invalid records appear in
+  `invalid` and cause exit 1.
+- The default matches common source suffixes including `.py`, `.ipynb`,
+  `.jl`, `.R` and `.f90`. A quoted `--path` glob replaces this filter.
+  Only declared local files are considered.
+
+The listing reads metadata only. `--show` checks one archived object against
+its digest before returning its UTF-8 `text`. Omit `--json` to pipe just
+the source into a search or diff tool. The command never runs code or reads
+the live workspace. For `referenced_bytes` without an archived object, use
+the [original files or a backup](#limit-storage-for-large-local-files).
+
+For a library proposal, cite the digest, trial IDs, method and a small
+comparison with the existing library. A recorded input alone cannot show
+that a function ran. The reviewer judges originality and scientific value.
+
 ## Trace several upstream trials
 
 When a calculation combines several results, put their closed trial IDs

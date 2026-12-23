@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Preview and create compact copies of closed trial histories with
+  `mceg trial compact`. Check retained files independently with
+  `mceg trial audit`. Original trial records and full verification stay unchanged.
 - Removed `mceg assess --curated`, `mceg.curated`, bundled review data and
   provider-specific example runners. The [0.2.3 checkout](https://github.com/HajimeKawahara/mceg/tree/v0.2.3)
   retains the historical code. Use `mceg assess CONTRACT --context FILE

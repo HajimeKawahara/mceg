@@ -218,6 +218,68 @@ backups and reviewed digests. Anyone with write access can still modify
 the store. An interrupted writer may leave unreferenced objects or temporary
 files. There is no automatic deletion.
 
+## Compact a closed history
+
+Use `trial compact` to make a **separate store** for historical review.
+The provider chooses what needs to remain available. All original start and
+finish records, including failures, metrics and parent pins, stay byte-for-byte
+intact. Choose a level for each trial ID in a YAML or JSON plan.
+
+| Level | Archived objects to keep |
+| --- | --- |
+| `full` (default for unlisted trials) | Inputs and captured outputs |
+| `results` | Captured outputs |
+| `summary` | Only the records and their digests are required |
+
+For example, replace the sample IDs and digest in `retention.yaml` with
+your own. Use the optional `keep_sha256` list to protect specific archived
+objects such as scripts, observations or files needed by reviewed products.
+
+```yaml
+trials:
+  "00000000000000000000000000000001": results
+  "00000000000000000000000000000002": summary
+keep_sha256:
+  - "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+```
+
+Retention takes the union of requirements across every study. A shared
+object is copied once if any retained use needs it. External inputs and
+files recorded by reference keep their original declarations. The tool
+does not search outside the trial records for products, adoptions, extra
+files or backups. Identify those dependencies before selecting a level.
+
+```bash
+mceg trial compact retention.yaml --store results/trial-store --dry-run
+# Save the reported retention SHA-256 separately and use it as $pin.
+mceg trial compact retention.yaml --store results/trial-store --root review --expect "$pin"
+mceg trial audit --store review --sha256 "$pin"
+mceg trial restore "$id" --store review --root comparison --outputs
+```
+
+Both preview and creation check the original archived bytes, including
+proposed omissions. Add `--json` for the list of omitted digests and sizes.
+Use an idle store with all trials closed. Creation
+requires a new destination outside the source. With `--expect`, changes
+to the plan or records since preview stop the copy. The command never
+deletes the source. Reported byte counts cover distinct trial objects
+and exclude metadata and filesystem overhead.
+
+The new `retention.json` pins the plan, original finish digests and
+intentionally omitted objects with their sizes. Keep its SHA-256 outside
+the copy. A successful `trial audit` confirms the retained snapshot.
+Missing retained objects and altered records fail the audit. Set counts
+describe the local files kept at compaction. Failed executions, partial
+captures and external dependencies keep their original meaning.
+`trial verify` remains strict and reports missing archived files as failures
+even for planned omissions. Restore requires all files of the requested
+group. Exporting a regenerable product still requires its inputs.
+
+New trials can use the copy. The audit covers the pinned history only.
+To compact again, supply `--previous "$pin"` and a plan covering the old
+and new trials. Only previously declared omissions may already be absent.
+Restoring an earlier trial to `full` requires its original bytes.
+
 ## Restore a working copy
 
 Copy the local inputs to a **new** directory under an existing parent.

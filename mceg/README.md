@@ -151,11 +151,11 @@ even when a release is also installed.
 
 ```bash
 export PYTHONPATH=src
-python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_judgment_20261222 --root .
-python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_judgment_20261222 --root .
-python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_judgment_20261222 --root .
-python -m mceg audit mceg/evidence/mathematical_model_judgment_20261222.json --map /selected_files --root .
-python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_judgment_20261222 --investigation --root .
+python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_release_024_20261223 --root .
+python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_release_024_20261223 --root .
+python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_release_024_20261223 --root .
+python -m mceg audit mceg/evidence/mathematical_model_release_024_20261223.json --map /selected_files --root .
+python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_release_024_20261223 --investigation --root .
 python -m mceg model mceg/contracts/mceg.mathematical_model.yaml --model declared_model_identity --format mermaid
 python -m mceg adoption mceg/adoptions/mathematical_model.yaml --root .
 python -m mceg coverage . --stage exploration
@@ -167,6 +167,15 @@ reviewed Assessment. Run it separately while [tracking](tracking.yaml) reports
 all three maintainer reviews as pending. Exploration returns `PENDING` (exit 0)
 and publication returns `FAIL` (exit 1). The graph describes software operations,
 so the adoption checks records and files without requesting SymPy identities.
+
+## Release verification for 0.2.4
+
+At `efabc3f`, only `pyproject.toml` changed in each selection since the
+previous run. All 7 [document loading](evidence/read_document_release_024_20261223.json),
+116 [mathematical model](evidence/mathematical_model_release_024_20261223.json)
+and 52 [symbolic](evidence/symbolic_release_024_20261223.json) cases passed.
+The [previous adoption](https://github.com/HajimeKawahara/mceg/blob/115d1349713aba1d709fe2b1e117381af01c8aec/mceg/adoptions/mathematical_model.yaml)
+retains the earlier model selection. Maintainer review remains pending.
 
 ## External scientific judgment on 2026-12-22
 

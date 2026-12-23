@@ -15,6 +15,8 @@
   apply the same checks to every provider. `init` and `explain` leave research
   plans to the project. Authored follow-ups and historical judgments remain
   readable without a schema change.
+- Trace source versions across open and closed trials with `mceg trial sources`.
+  Filter changes by time, study or path and inspect a verified snapshot by digest.
 
 ## 0.2.3 - 2026-12-21
 

@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+import sys
 
 import yaml
 
@@ -42,8 +43,15 @@ def main(argv=None):
     restore_cmd.add_argument("--outputs", action="store_true", help="Restore outputs instead of inputs")
     restore_cmd.add_argument("--json", action="store_true")
     listing = sub.add_parser("list", help="Show trial events without reading the stored objects")
-    listing.add_argument("--study")
-    listing.add_argument("--since", help="Inclusive UTC timestamp ending in Z")
+    sources = sub.add_parser("sources", help="Trace source versions and later occurrences across trials")
+    sources.add_argument("--store", type=Path, required=True, help="Trial directory, usually results/trial-store")
+    sources.add_argument("--path", metavar="GLOB", help="Match recorded paths instead of common source suffixes")
+    sources.add_argument("--changes-only", action="store_true", help="Omit unchanged occurrences but keep all counts")
+    sources.add_argument("--show", metavar="SHA256", help="Read one verified archived source as UTF-8 text")
+    sources.add_argument("--json", action="store_true")
+    for command in (listing, sources):
+        command.add_argument("--study")
+        command.add_argument("--since", help="Inclusive UTC timestamp ending in Z")
     graph = sub.add_parser("graph", help="Show declared trial parents")
     graph.add_argument("--study", help="Keep this study and its upstream trials")
     graph.add_argument("--match-files", action="store_true",
@@ -127,6 +135,25 @@ def main(argv=None):
             lines.extend(f"OPEN  {row['trial_id']}  {row['scope']}" for row in report["open"])
             lines.extend(f"INVALID  {row['trial_id']}  {row['error']}" for row in report["invalid"])
             failed = bool(report["invalid"])
+        elif args.action == "sources":
+            from .trial_sources import trial_sources
+
+            report = trial_sources(store=args.store, study=args.study, since=args.since,
+                                   path=args.path, changes_only=args.changes_only, show=args.show)
+            errors = [f"INVALID  {row['trial_id']}  {row['error']}" for row in report["invalid"]]
+            failed = bool(errors)
+            if args.show and not args.json:
+                for error in errors:
+                    print(error, file=sys.stderr)
+                print(report["sources"][0]["text"], end="")
+                return int(failed)
+            lines = []
+            for source in report["sources"]:
+                lines.append(f"{source['sha256']}  first={source['first_seen']}  last={source['last_seen']}  "
+                             f"inputs={source['input_count']}  outputs={source['output_count']}")
+                lines.extend(f"  {row['at']}  {row['trial_id']}  {row['study']}  {row['execution'] or 'open'}  "
+                             f"{row['role']}  {row['change']}  {row['path']}" for row in source["occurrences"])
+            lines.extend(errors)
         elif args.action == "graph":
             from .trial_graph import trial_graph
 

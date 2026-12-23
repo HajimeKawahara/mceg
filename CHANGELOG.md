@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.4 - 2026-12-23
 
 - Preview and create compact copies of closed trial histories with
   `mceg trial compact`. Check retained files independently with

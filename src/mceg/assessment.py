@@ -79,28 +79,16 @@ def assess_conditions(contract: ContractV02, context: Context, subject: str) -> 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="mceg assess", description=__doc__)
-    parser.add_argument("contract", type=Path, nargs="?")
-    parser.add_argument("--curated", type=Path, help="ExoGibbs checkout for the existing reviewed curated-gas reuse policy")
-    parser.add_argument("--context", type=Path, required=True,
-                        help="Context record, or the existing flat curated JSON context when --curated is used")
-    parser.add_argument("--subject", help="Evaluated Subject ID; required for a v0.2 or newer contract")
-    parser.add_argument("--output", type=Path, required=True, help="New contract with appended assessments; never overwritten")
+    parser.add_argument("contract", type=Path, help="Contract with declared conditions (v0.2 or newer)")
+    parser.add_argument("--context", type=Path, required=True, help="Context record")
+    parser.add_argument("--subject", required=True, help="Evaluated Subject ID")
+    parser.add_argument("--output", type=Path, required=True, help="New contract with appended membership assessments")
     args = parser.parse_args(argv)
     try:
-        if bool(args.contract) == bool(args.curated):
-            raise ValueError("Specify a v0.2 or newer contract or --curated CHECKOUT, but not both")
-        if args.curated:
-            if args.subject:
-                raise ValueError("--curated identifies its subject from the observed files; omit --subject")
-            from .curated import assess_curated
-            result = assess_curated(args.curated, read_document(args.context))
-        else:
-            if not args.subject:
-                raise ValueError("A condition assessment requires --subject ID")
-            result = assess_conditions(load_contract(args.contract), Context.model_validate(read_document(args.context)),
-                                       args.subject)
+        context = Context.model_validate(read_document(args.context))
+        result = assess_conditions(load_contract(args.contract), context, args.subject)
         write_document(result.model_dump(exclude_none=True), args.output)
     except (OSError, ValueError, yaml.YAMLError) as exc:
         parser.error(str(exc))
-    print(f"Wrote {args.output}; scoped assessments added, historical declarations preserved")
+    print(f"Wrote {args.output} with condition membership results and unchanged support records")
     return 0

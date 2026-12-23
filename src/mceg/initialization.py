@@ -62,7 +62,7 @@ def _contract(model_id, binding, repository, revision):
              "scope": "TODO: Define the tested implementation, inputs and tolerances."},
             {"id": "physical_accuracy", "revision": "draft", "kind": "physical_validation",
              "statement": "TODO: State the physical accuracy claim.",
-             "scope": "TODO: Define the material, conditions and independent empirical comparison."},
+             "scope": "TODO: Record the material, conditions and project-defined criteria."},
         ],
         "evidence": [{"id": "implementation", "kind": "implementation",
                       "summary": "Implementation location awaiting review.", "sources": [binding.path],
@@ -81,12 +81,6 @@ def _contract(model_id, binding, repository, revision):
             {"id": "review_model", "target_kind": "evidence", "target": "implementation",
              "action": "Review equations, sources, units, assumptions and model choices; update the contract and inventory.",
              "completion": "Boundaries and links reviewed, source files classified and pinned; clear review_pending."},
-            {"id": "verify_numerics", "target_kind": "claim", "target": "numerical_verification", "revision": "draft",
-             "action": "Define the numerical claim, run relevant tests and archive inputs, environment and results.",
-             "completion": "A scoped Assessment links the revised Claim, Subject, Context and actual numerical evidence."},
-            {"id": "review_physical_support", "target_kind": "claim", "target": "physical_accuracy", "revision": "draft",
-             "action": "Inspect original sources and independent empirical evidence for the intended material and conditions.",
-             "completion": "A scoped Assessment records physical support and any remaining unknowns."},
         ],
     }
     ContractV02.model_validate(data)

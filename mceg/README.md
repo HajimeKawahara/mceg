@@ -1,6 +1,6 @@
 # MCEG for MCEG
 
-These optional records describe [why MCEG makes three distinctions](#review-a-design-choice)
+These optional records describe [MCEG's design choices](#review-a-design-choice)
 and [what its software tests cover](#recorded-features). The software inventory
 covers selected files and functions. The design review sits outside that inventory.
 
@@ -13,23 +13,28 @@ covers selected files and functions. The design review sits outside that invento
 2. **Separate structure from scientific support.** Parsing and schema validation
    do not establish scientific truth. Passing software tests supports only their
    stated behavior and scope.
-3. **Make evidence inspectable and work resumable.** Preserve the implementation,
+3. **Keep scientific judgment external.** MCEG describes the structure of
+   scientific judgments, checks consistency and evaluates declared conditions.
+   Researchers and external tools supply the criteria, judgments and research
+   plans. Algorithms that generate judgments stay outside MCEG.
+4. **Make evidence inspectable and work resumable.** Preserve the implementation,
    command, environment, results and file hashes. A returning researcher should
    be able to recover the question, explain what remains uncertain and choose
    a next step without reconstructing the entire conversation.
 
-These are design commitments, not three automatically verified guarantees.
+Review these commitments when adding a feature.
 
 ## Review a design choice
 
 When resuming a review, ask **what changes if one fact changes?** The
-[design contract](design.yaml) examines three distinctions. Each links a possible
+[design contract](design.yaml) examines four distinctions. Each links a possible
 mistake to a concrete case and says when to reconsider the design.
 
 | Decision ID | Change one fact | What to check |
 | --- | --- | --- |
 | `claim` | Ask about physical accuracy instead of agreement with a formula. | Which of the four H2 checks compared the prediction with a measurement? |
 | `evidence_and_assessment` | Change the JAX version and keep the old receipt. | What could a reviewer conclude *before* the new run? |
+| `scientific_judgment` | Change the project's acceptance criteria for the same run. | Can the project record its new judgment without changing MCEG or overwriting the old one? |
 | `separability` | Remove the records in a disposable copy. | Can the provider still rebuild its tables from its own inputs? |
 
 From the repository root, try any Decision ID in the first two commands.
@@ -146,11 +151,11 @@ even when a release is also installed.
 
 ```bash
 export PYTHONPATH=src
-python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_release_023_20261221 --root .
-python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_release_023_20261221 --root .
-python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_release_023_20261221 --root .
-python -m mceg audit mceg/evidence/mathematical_model_release_023_20261221.json --map /selected_files --root .
-python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_release_023_20261221 --investigation --root .
+python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_release_024_20261223 --root .
+python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_release_024_20261223 --root .
+python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_release_024_20261223 --root .
+python -m mceg audit mceg/evidence/mathematical_model_release_024_20261223.json --map /selected_files --root .
+python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_release_024_20261223 --investigation --root .
 python -m mceg model mceg/contracts/mceg.mathematical_model.yaml --model declared_model_identity --format mermaid
 python -m mceg adoption mceg/adoptions/mathematical_model.yaml --root .
 python -m mceg coverage . --stage exploration
@@ -162,6 +167,25 @@ reviewed Assessment. Run it separately while [tracking](tracking.yaml) reports
 all three maintainer reviews as pending. Exploration returns `PENDING` (exit 0)
 and publication returns `FAIL` (exit 1). The graph describes software operations,
 so the adoption checks records and files without requesting SymPy identities.
+
+## Release verification for 0.2.4
+
+At `efabc3f`, only `pyproject.toml` changed in each selection since the
+previous run. All 7 [document loading](evidence/read_document_release_024_20261223.json),
+116 [mathematical model](evidence/mathematical_model_release_024_20261223.json)
+and 52 [symbolic](evidence/symbolic_release_024_20261223.json) cases passed.
+The [previous adoption](https://github.com/HajimeKawahara/mceg/blob/115d1349713aba1d709fe2b1e117381af01c8aec/mceg/adoptions/mathematical_model.yaml)
+retains the earlier model selection. Maintainer review remains pending.
+
+## External scientific judgment on 2026-12-22
+
+After removing provider-specific review code, the selected software tests
+passed all 7 [loader](evidence/read_document_judgment_20261222.json),
+116 [model](evidence/mathematical_model_judgment_20261222.json) and 52
+[symbolic](evidence/symbolic_judgment_20261222.json) cases. The
+[previous adoption](https://github.com/HajimeKawahara/mceg/blob/11c80c1c37a1b58cd3bba16d52a5a76a93556f78/mceg/adoptions/mathematical_model.yaml)
+preserves the earlier selection. Separate [membership](../tests/test_v02.py)
+and [explanation](../tests/test_explain.py) tests cover the design decision.
 
 ## Release verification for 0.2.3
 

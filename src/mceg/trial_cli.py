@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+import sys
 
 import yaml
 
@@ -42,19 +43,35 @@ def main(argv=None):
     restore_cmd.add_argument("--outputs", action="store_true", help="Restore outputs instead of inputs")
     restore_cmd.add_argument("--json", action="store_true")
     listing = sub.add_parser("list", help="Show trial events without reading the stored objects")
-    listing.add_argument("--study")
-    listing.add_argument("--since", help="Inclusive UTC timestamp ending in Z")
+    sources = sub.add_parser("sources", help="Trace source versions and later occurrences across trials")
+    sources.add_argument("--store", type=Path, required=True, help="Trial directory, usually results/trial-store")
+    sources.add_argument("--path", metavar="GLOB", help="Match recorded paths instead of common source suffixes")
+    sources.add_argument("--changes-only", action="store_true", help="Omit unchanged occurrences but keep all counts")
+    sources.add_argument("--show", metavar="SHA256", help="Read one verified archived source as UTF-8 text")
+    sources.add_argument("--json", action="store_true")
+    for command in (listing, sources):
+        command.add_argument("--study")
+        command.add_argument("--since", help="Inclusive UTC timestamp ending in Z")
     graph = sub.add_parser("graph", help="Show declared trial parents")
     graph.add_argument("--study", help="Keep this study and its upstream trials")
     graph.add_argument("--match-files", action="store_true",
                        help="Include possible file reuse within each study")
     check = sub.add_parser("verify", help="Check archived bytes, referenced files and optional external inputs")
     check.add_argument("--artifact-locations", type=Path, help="External input map relative to the store")
+    reduce = sub.add_parser("compact", help="Preview or copy a closed history with selected objects")
+    reduce.add_argument("plan", type=Path, help="YAML or JSON retention plan with per-trial levels")
+    destination = reduce.add_mutually_exclusive_group(required=True)
+    destination.add_argument("--dry-run", action="store_true", help="Verify and preview without writing")
+    destination.add_argument("--root", type=Path, help="New store with an existing parent")
+    reduce.add_argument("--previous", help="Trusted retention SHA-256 when compacting a previous copy")
+    reduce.add_argument("--expect", help="Require the retention SHA-256 from a previous preview")
+    audit = sub.add_parser("audit", help="Check a compact snapshot against a trusted retention digest")
+    audit.add_argument("--sha256", required=True, help="Expected SHA-256 of retention.json")
     bundle = sub.add_parser("export", help="Prepare a review directory for one product")
     bundle.add_argument("--root", type=Path, required=True)
     bundle.add_argument("--product", required=True)
     bundle.add_argument("--adopt", metavar="KEY=OUTPUT", action="append", required=True)
-    for command in (start, end, listing, graph, check, bundle):
+    for command in (start, end, listing, graph, check, bundle, reduce, audit):
         command.add_argument("--store", type=Path, required=True,
                              help="Trial directory, usually results/trial-store")
     for command in (start, end):
@@ -63,7 +80,7 @@ def main(argv=None):
         command.add_argument("--work", type=Path, help="Source directory for files recorded by reference")
     for command in (check, bundle):
         command.add_argument("trial_id")
-    for command in (end, listing, graph, check, bundle):
+    for command in (end, listing, graph, check, bundle, reduce, audit):
         command.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
@@ -83,6 +100,22 @@ def main(argv=None):
             if closed.execution == "completed" and not failed:
                 lines.append("If the analysis exposed a bug or missing feature in MCEG itself, "
                              "consider a PR to HajimeKawahara/mceg against develop with a minimal synthetic test.")
+        elif args.action in ("compact", "audit"):
+            from .trial_compact import audit_retention, compact
+
+            if args.action == "audit":
+                report = audit_retention(store=args.store, expected=args.sha256)
+                title = "PASS  Retained snapshot"
+            else:
+                report = compact(read_document(args.plan), store=args.store, root=args.root,
+                                 expected=args.expect, previous=args.previous)
+                title = "Preview" if args.dry_run else f"Compact copy at {args.root}"
+            lines = [f"{title}  trials={report['trials']}  partial={report['partial_captures']}",
+                     f"Archived sets  inputs={report['input_sets']}  outputs={report['output_sets']}"
+                     f"  file references={report['referenced_files']}",
+                     f"Retained bytes={report['retained_bytes']}  omitted bytes={report['omitted_bytes']}",
+                     f"Retention SHA-256  {report['retention_sha256']}"]
+            failed = False
         elif args.action == "restore":
             from .trial_restore import restore
 
@@ -102,6 +135,25 @@ def main(argv=None):
             lines.extend(f"OPEN  {row['trial_id']}  {row['scope']}" for row in report["open"])
             lines.extend(f"INVALID  {row['trial_id']}  {row['error']}" for row in report["invalid"])
             failed = bool(report["invalid"])
+        elif args.action == "sources":
+            from .trial_sources import trial_sources
+
+            report = trial_sources(store=args.store, study=args.study, since=args.since,
+                                   path=args.path, changes_only=args.changes_only, show=args.show)
+            errors = [f"INVALID  {row['trial_id']}  {row['error']}" for row in report["invalid"]]
+            failed = bool(errors)
+            if args.show and not args.json:
+                for error in errors:
+                    print(error, file=sys.stderr)
+                print(report["sources"][0]["text"], end="")
+                return int(failed)
+            lines = []
+            for source in report["sources"]:
+                lines.append(f"{source['sha256']}  first={source['first_seen']}  last={source['last_seen']}  "
+                             f"inputs={source['input_count']}  outputs={source['output_count']}")
+                lines.extend(f"  {row['at']}  {row['trial_id']}  {row['study']}  {row['execution'] or 'open'}  "
+                             f"{row['role']}  {row['change']}  {row['path']}" for row in source["occurrences"])
+            lines.extend(errors)
         elif args.action == "graph":
             from .trial_graph import trial_graph
 

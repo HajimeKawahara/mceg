@@ -695,13 +695,12 @@ def case_pages(catalog, case, entries, legacy):
         entry = entries[key]
         assessments.append(heading(text(key), 3))
         if component.subject is None:
-            assessments.append("No v0.2 assessment selected. Case-specific support remains **unknown**; "
-                               "historical declarations on the model page are not reused automatically.\n")
+            assessments.append("No v0.2 assessment selected. Historical declarations stay on the model page.\n")
         else:
             assessments += ["Subject: " + entry.link("subject", component.subject) + ". Context: "
                             + entry.link("context", component.context) + "\n",
                             "Selected assessments: " + (", ".join(entry.link("assessment", a) for a in component.assessments)
-                                                        or "None; support remains unknown") + "\n"]
+                                                        or "None") + "\n"]
     for a in manual:
         refs = []
         for locator in a["evidence"]:

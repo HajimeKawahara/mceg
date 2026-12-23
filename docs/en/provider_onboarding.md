@@ -19,9 +19,8 @@ The audited source revisions are:
 | ExoEOS | `37b9173f37866495949fd7c90340a02b7ceaa78d` | 877 across ten modules |
 | ExoGibbs | `7dc3ce1183c0b3d74e24cde502f638cac3625b83` | 72 across two modules |
 
-The examples below assume those provider checkouts and an MCEG environment
-containing the volatile quantity names available since the first PyPI release.
-An older `0.2.0rc1` installation may reject these names.
+The survey illustrates the choices involved. Run the commands in your own
+project with its paths, record IDs and criteria.
 
 ## 1. Define the model before writing YAML
 
@@ -102,15 +101,11 @@ unit conversions, an independent reference, amount derivatives, host response,
 boundaries or conservation. Add a regression only when a needed behavior lacks
 coverage. Record an unexecuted test as `not_run`.
 
-For example, from ExoGibbs, using its numerical Python environment:
+Run the selected tests in the provider's own numerical environment.
+For a project using pytest, substitute its test path here.
 
 ```bash
-mkdir -p /tmp/sun-yao-review
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src JAX_PLATFORMS=cpu JAX_ENABLE_X64=1 \
-python -m pytest -q -p no:cacheprovider \
-  tests/unittests/solubility/sun_yao2026_test.py \
-  --junitxml=/tmp/sun-yao-review/tests.xml \
-  > /tmp/sun-yao-review/tests.log 2>&1
+python -m pytest -q tests/test_model.py --junitxml=results.xml
 ```
 
 Check the exit status and JUnit outcomes before declaring a pass. Save a receipt
@@ -129,11 +124,9 @@ provider artifact, not an additional MCEG schema.
 
 ## 5. Author the v0.2 records
 
-Use a small existing provider contract such as
-`exogibbs/mceg/contracts/ch4_ardia2013.yaml` as a structural example, replacing
-every model-specific statement, source, identity and hash. Sun-Yao additionally
-illustrates joint samples with oxide settings; ExoEOS `mass_fraction_solute.yaml`
-illustrates a mathematical construction without an empirical calibration.
+Use the [saved H2 contract](../../examples/v02/h2_solubility.yaml) as a
+structural example. Supply the project's own statements, sources, identities
+and hashes.
 
 | Record | What to supply |
 | --- | --- |
@@ -158,14 +151,15 @@ and oxide fractions in explicit Context settings when using joint samples.
 
 ## 6. Validate structure, bytes and intended outcomes
 
-From the provider root, with the companion MCEG environment active:
+From the provider root, activate the MCEG environment and substitute your
+contract path and Assessment IDs.
 
 ```bash
 mceg coverage .
-mceg mceg/contracts/h2o_sun_yao2026.yaml
-mceg check mceg/contracts/h2o_sun_yao2026.yaml \
-  --assessment numerical_review --root .
-mceg explain mceg/contracts/h2o_sun_yao2026.yaml --assessment physical_review
+contract=mceg/contracts/mypkg.water.yaml
+mceg "$contract"
+mceg check "$contract" --assessment numerical_review --root .
+mceg explain "$contract" --assessment physical_review
 ```
 
 Coverage checks the inventory independently and returns 1 for known remaining
@@ -176,16 +170,16 @@ judgment; it does not rerun the solver. `explain` describes the empirical gap.
 With matching files, this survey's selected numerical checks pass and physical
 support stays unknown. An unrestricted check also includes source-review gaps.
 
-Exercise at least one meaningful Context for structured Conditions:
+For a contract with structured Conditions, supply a Context file and the
+Subject ID to check.
 
 ```bash
-mceg assess mceg/contracts/h2o_sun_yao2026.yaml \
-  --context mceg/contexts/sun_yao_formula_sample.json --subject survey_20261020 \
-  --output /tmp/sun-yao-assessed.yaml
-mceg check /tmp/sun-yao-assessed.yaml
+mceg assess "$contract" --context mceg/contexts/sample.json \
+  --subject implementation_v1 --output /tmp/assessed.yaml
+mceg check /tmp/assessed.yaml
 ```
 
-The supplied Context reproduces one joint formula sample. Test that a missing
+In the survey, one Context reproduced a joint formula sample. Test that a missing
 water partial pressure stays unknown when only total pressure is supplied,
 that changing composition loses exact sample membership, and that passing
 marginal bounds does not alter the physical Assessment. Output paths must be

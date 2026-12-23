@@ -72,21 +72,11 @@ those original PDFs. Its MCEG evidence therefore remains secondary, and its
 provenance trace remains incomplete. This preserves the distinction learned
 from the [H2 primary-source audit](h2_primary_audit.md).
 
-### Replay
+### Archived execution
 
-Use the same source revisions as the baseline: ExoEOS
-`d7681db4393fd85904846b083013230d81d45d4e` and ExoGibbs
-`6b4cef45d2a6f1eb1462afd6cb6d3f1c77dba8ea`. The runner requires clean tracked
-files and refuses changed case inputs before importing optional providers.
-
-```bash
-PYTHONDONTWRITEBYTECODE=1 \
-PYTHONPATH=src:../exoeos/src:../exogibbs/src \
-JAX_PLATFORMS=cpu JAX_ENABLE_X64=1 \
-python examples/virial_mixture/run.py --output /tmp/mceg-virial-result.json
-```
-
-JAX, NumPy, SciPy and the provider checkouts are optional replay dependencies.
+The [original runner](https://github.com/HajimeKawahara/mceg/blob/v0.2.3/examples/virial_mixture/run.py)
+used ExoEOS `d7681db4393fd85904846b083013230d81d45d4e` and ExoGibbs
+`6b4cef45d2a6f1eb1462afd6cb6d3f1c77dba8ea`.
 The receipt preserves versions, source revisions, selected file hashes and
 input/runner/contract hashes. It is not a complete environment archive. The
 existing upstream tests were read, but are marked `not_run` in these new records;
@@ -94,7 +84,7 @@ the actual execution evidence is this 35-check replay.
 
 ## 2. Provider-local contract placement
 
-The [workflow runner](../../examples/provider_workflow/run.py) reads pinned Git
+The [archived workflow runner](https://github.com/HajimeKawahara/mceg/blob/v0.2.3/examples/provider_workflow/run.py) reads pinned Git
 objects from the providers and creates partial source snapshots under a new
 output directory. It copies all five baseline contracts into:
 
@@ -125,18 +115,6 @@ Remote URLs, fragments such as line ranges or Markdown anchors, Python entry
 points, and links inside copied Markdown are also unchecked. File existence
 does not mean that a citation is correct or that the relevant passage was read.
 The snapshots are not installable providers or complete offline archives.
-
-Run from the MCEG root, choosing a directory that does not already exist:
-
-```bash
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src \
-python examples/provider_workflow/run.py --output-dir /tmp/mceg-provider-trial
-```
-
-`--exoeos` and `--exogibbs` accept alternative checkout locations. The recorded
-trial was executed with `/tmp` as the current directory, using absolute script
-and import paths. It needs Git and MCEG, but never imports the providers or JAX.
-The sibling checkouts are only read; generated files stay in the output directory.
 
 ## 3. An implementation update without inherited passing evidence
 

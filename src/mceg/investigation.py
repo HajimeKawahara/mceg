@@ -139,10 +139,6 @@ def build_investigation(contract, path, *, evidence_id=None, claim_id=None, asse
         for claim in chosen:
             item = claim_detail(contract, path, claim)
             apply_resolutions(contract, path, item)
-            identity = {"target_kind": "claim", "target": claim.id}
-            if hasattr(claim, "revision"):
-                identity["revision"] = claim.revision
-            suggestions.extend({**identity, **step} for step in item["suggested_steps"])
             next_commands.extend(item["next_commands"])
 
     return {

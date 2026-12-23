@@ -7,9 +7,8 @@ import sys
 
 import pytest
 
-from mceg import _curated, load_contract
+from mceg import load_contract
 from mceg.__main__ import main
-from test_curated_assessment import example, write_json
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,18 +16,28 @@ H2 = ROOT / "contracts/h2_solubility.yaml"
 V02 = ROOT / "examples/v02/h2_solubility.yaml"
 
 
-@pytest.mark.parametrize("command,expected", [("check", 1), ("explain", 0)])
-def test_unrelated_contracts_do_not_read_curated_defaults(command, expected, monkeypatch, tmp_path, capsys):
-    monkeypatch.setattr(_curated, "HERE", tmp_path)
-    # The v0.2 example contains one outside-range assessment.
-    assert main([command, str(H2), str(V02), "--json"]) == expected
-    report = json.loads(capsys.readouterr().out)
-    assert report["context"] is None
-    if command == "check":
-        assert report["context_source"] is None
+@pytest.mark.parametrize("command", ["check", "explain"])
+def test_model_identity_never_selects_a_review_policy(command, tmp_path, capsys):
+    path = tmp_path / "mceg/contracts/curated_gas.yaml"
+    path.parent.mkdir(parents=True)
+    data = load_contract(H2).model_dump()
+    reports = []
+    for model in ("exogibbs.curated_gas.v1", "other.model"):
+        data["model"]["id"] = model
+        path.write_text(json.dumps(data))
+        assert main([command, str(path), "--json"]) == 0
+        report = json.loads(capsys.readouterr().out)
+        assert report["context"] is None
+        entry = report["contracts"][0]
+        assert entry.pop("model") == model
+        if command == "check":
+            assert entry["declarations"] == data["claims"]
+            assert "assessment" not in entry
+        reports.append(entry)
+    assert reports[0] == reports[1]
 
 
-def test_condition_name_alone_does_not_select_curated_guidance(tmp_path, capsys):
+def test_condition_name_does_not_select_domain_guidance(tmp_path, capsys):
     contract = tmp_path / "renamed.yaml"
     contract.write_text(V02.read_text().replace("temperature_seo", "temperature_range"))
     assert main(["explain", str(contract), "--json"]) == 0
@@ -90,7 +99,7 @@ def test_comparison_tasks_identify_inspected_sources_and_preserve_navigation(
                        "location": "model.py:pressure", "note": "Synthetic review.", "derived_from": links},
     })
     path = tmp_path / "review with spaces.json"
-    write_json(path, data)
+    path.write_text(json.dumps(data))
     before = path.read_bytes()
     args = ["explain", str(path), "--evidence", "review"]
     assert main([*args, "--json"]) == 0
@@ -142,41 +151,46 @@ def test_standalone_example_distinguishes_numerical_support_from_physical_accura
     assert list(tmp_path.iterdir()) == [tmp_path / "h2.yaml"]
 
 
-def test_physical_unknown_requires_physical_evidence_and_explicit_claim_review(capsys):
+def test_physical_claim_shows_only_the_authored_research_plan(capsys):
     assert main(["explain", str(V02), "--claim", "physical_accuracy"]) == 0
     output = " ".join(capsys.readouterr().out.split())
-    assert "independent measurements" in output
     assert "explicit Claim revision" in output
-    assert "numerical solver agreement alone" in output
+    assert "Recorded next step" in output
+    assert "Suggested next step" not in output
     assert main(["explain", str(V02), "--assessment", "imported:physical_accuracy", "--json"]) == 0
     item = json.loads(capsys.readouterr().out)["contracts"][0]["items"][0]
     assert item["record"]["status"] == "unknown"
     assert item["record"]["origin"] == "imported_v0.1_declaration"
     assert item["context"]["quantities"] == {}
     assert item["subject"]["id"] == "imported"
+    assert item["suggested_steps"] == []
+    assert [f["id"] for f in item["recorded_follow_ups"]] == ["define-physical-comparison"]
 
 
-def test_check_hint_preserves_conditions_and_explain_proposes_actual_verification(example, monkeypatch, capsys):
-    provider, _, review = example
-    original = _curated.run
-    monkeypatch.setattr(_curated, "run", lambda root, inputs: original(root, inputs, review))
-    assert main(["check", str(provider), "-k", "curated", "--temperature", "1750"]) == 0
-    output = capsys.readouterr().out
-    assert "institutional library" not in output
-    hint = next(line.removeprefix("Next steps: ") for line in output.splitlines() if line.startswith("Next steps:"))
-    assert main(shlex.split(hint)[1:]) == 0
-    detail = " ".join(capsys.readouterr().out.split())
-    assert "temperature_K: 1750" in detail
-    assert "Run the provider verification for the requested conditions and environment" in detail
-    assert "UNKNOWN" in detail
+def test_reasons_are_records_and_do_not_trigger_research_instructions(tmp_path, capsys):
+    data = load_contract(V02).model_dump()
+    data["follow_ups"] = []
+    assessment = next(a for a in data["assessments"] if a["id"] == "imported:physical_accuracy")
+    assessment["reasons"] = ["no_recorded_sample", "unreviewed_context", "Missing context: setting"]
+    path = tmp_path / "review.json"
+    path.write_text(json.dumps(data))
+    assert main(["explain", str(path), "--claim", "physical_accuracy", "--investigation", "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)["contracts"][0]
+    assert report["items"][0]["suggested_steps"] == []
+    bundle = report["investigation"]
+    assert bundle["pending_follow_ups"] == []
+    assert bundle["assessments"][0]["record"]["reasons"] == assessment["reasons"]
+    assert all(step["target_kind"] == "evidence" for step in bundle["suggested_steps"])
 
 
-def test_cross_contract_navigation_is_a_locator_not_support_inference(example, tmp_path, capsys):
-    provider, _, review = example
-    path = provider / json.loads(review.read_text())["contract"]["path"]
-    data = load_contract(path).model_dump()
-    data["evidence"][0]["sources"].append("mceg/contracts/linked.yaml")
-    write_json(path, data)
+def test_cross_contract_navigation_is_a_locator_not_support_inference(tmp_path, capsys):
+    path = tmp_path / "mceg/contracts/source.yaml"
+    path.parent.mkdir(parents=True)
+    data = load_contract(H2).model_dump()
+    data["evidence"].append({"id": "verification", "kind": "benchmark",
+                             "summary": "Linked source.", "sources": ["mceg/contracts/linked.yaml"],
+                             "scope": "Synthetic example.", "result": "passed"})
+    path.write_text(json.dumps(data))
     linked = path.parent / "linked.yaml"
     linked.write_bytes(H2.read_bytes())
     assert main(["explain", str(path), "--evidence", "verification", "--json"]) == 0
@@ -191,7 +205,7 @@ def test_receiving_a_source_is_not_automatically_inspection(tmp_path, capsys):
     evidence["sources"].append("local-authorized-copy.pdf")
     evidence["provenance"]["note"] = "A human supplied a copy; the required equations are not yet inspected."
     path = tmp_path / "received.yaml"
-    write_json(path, data)
+    path.write_text(json.dumps(data))
     assert main(["explain", str(path), "--evidence", "experimental_fit", "--json"]) == 0
     item = json.loads(capsys.readouterr().out)["contracts"][0]["items"][0]
     assert "source_not_fully_inspected" in item["issues"]
@@ -234,7 +248,7 @@ def test_terminal_preserves_record_values_without_turning_a_historical_pass_into
     assert evidence["result"] == "passed"
     evidence["summary"] = "Source audit"  # Matches a UI translation; authored text must stay original.
     path = tmp_path / "historical.json"
-    write_json(path, data)
+    path.write_text(json.dumps(data))
     before = path.read_bytes()
     monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
     monkeypatch.setenv("TERM", "xterm")

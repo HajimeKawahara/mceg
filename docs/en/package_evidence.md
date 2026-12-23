@@ -24,10 +24,10 @@ with the optional [MCEG reader](https://pypi.org/project/mceg/) using
 
 ## Inspect a catalog
 
-For an ExoGibbs distribution containing the curated/HCN catalog:
+Use the distribution name, model ID and species from your catalog.
 
 ```bash
-mceg explain --package exogibbs --model exogibbs.curated_gas.v1 --species HCN
+mceg explain --package example-solver --model example.gas --species HCN
 ```
 
 Omit `--model` to inspect all models in the catalog, or omit `--species` to see
@@ -49,7 +49,7 @@ Legacy editable installs with `egg-info/SOURCES.txt` are supported, including
 For a checkout without discoverable catalog metadata, supply the catalog:
 
 ```bash
-mceg explain --catalog /path/to/exogibbs/src/exogibbs/data/mceg/index.json --species HCN
+mceg explain --catalog /path/to/project/src/example_solver/data/mceg/index.json --species HCN
 ```
 
 An editable distribution may not list its source data in its installed metadata.
@@ -71,9 +71,8 @@ and contexts. In particular, a reported difference between databases is not an
 accuracy ranking, calibrated error bar, or uncertainty distribution. The command
 does not propagate it to a spectrum or inferred parameter.
 
-Package/catalog mode rejects context arguments such as `--temperature`, rather
-than silently implying that these conditions have been evaluated. To investigate
-a record further, follow its `mceg explain CONTRACT --assessment ID` command.
+To investigate a record further, follow its
+`mceg explain CONTRACT --assessment ID` command.
 Existing [condition assessment](v02.md) and source inspection remain available
 as separate operations. Run-receipt matching is outside this first interface.
 

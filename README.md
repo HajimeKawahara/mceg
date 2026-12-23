@@ -19,8 +19,10 @@ layers when the research question calls for it.
 | [Mathematical models](docs/en/mathematical_models.md) | Define quantities and equations, connect them in a model and link equations to code. |
 | Research workflow | Record [decisions](docs/en/decisions.md), follow up on gaps, check [readiness](docs/en/readiness.md) for a specific use and [track coverage](docs/en/tracking.md) across a project. |
 
-Only a support Assessment states whether the evidence supports a claim.
-An equation match or a decision to proceed leaves that judgment unchanged.
+**MCEG describes the structure of scientific judgments.** Researchers and
+external tools supply the criteria, judgments and research plans. MCEG checks
+record consistency and evaluates declared conditions. A matching sample or
+a passed readiness check leaves the recorded support for a claim unchanged.
 
 ## When is it worth keeping a model contract?
 
@@ -63,7 +65,8 @@ Install the current release with `python -m pip install mceg` in a review
 environment. Keep it outside the model's runtime dependencies.
 
 If an installed package provides an [evidence catalog](https://github.com/HajimeKawahara/mceg/blob/main/docs/en/package_evidence.md),
-inspect it from the same environment with, for example, `mceg explain --package exogibbs`.
+inspect it from the same environment with `mceg explain --package PACKAGE`,
+using the installed distribution name.
 
 From the [MCEG checkout](https://github.com/HajimeKawahara/mceg), inspect the
 saved assessments and export their relationships.

@@ -29,7 +29,7 @@ ExoGibbsの既存の
 [`case.yaml`](../../examples/h2_solubility/case.yaml)には入力、接続方法、
 **手作業で記述した**9件の判定を保存しました。これはこの例専用の形式であり、
 新しい契約スキーマではありません。`mceg` CLIには渡さないでください。
-[`run.py`](../../examples/h2_solubility/run.py)は固定条件で計算を再実行し、
+[`run.py`](https://github.com/HajimeKawahara/mceg/blob/v0.2.3/examples/h2_solubility/run.py)は固定条件で計算を再実行し、
 [`result.json`](../../examples/h2_solubility/result.json)には数値結果、検査結果、
 環境、上流revision、選択したソースのhashを記録します。
 実行スクリプトは科学的な分類を計算・更新しません。
@@ -103,6 +103,7 @@ pytest 8.3.3、CPU、x64です。ExoEOSの公開パラメーター生成テス�
 MCEGのルートから次のように実行できます。
 
 ```bash
+# Historical replay from the MCEG v0.2.3 checkout.
 export PYTHONDONTWRITEBYTECODE=1
 export PYTHONPATH=src:../exoeos/src:../exogibbs/src:../exogibbs
 export JAX_PLATFORMS=cpu JAX_ENABLE_X64=1

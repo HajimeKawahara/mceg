@@ -14,32 +14,15 @@ JA = {
     "Open trials lack a finish record. Check the job before using mceg trial finish with its ticket.": "終了記録のない試行があります。ジョブの状態を確認し、終了していれば保存したチケットで mceg trial finish を実行してください。",
     "Inspect trial records and capture errors with mceg trial list.": "試行記録や保存時のエラーは mceg trial list で確認できます。",
     "Use mceg trial list with --since to review changes.": "mceg trial list に --since を指定して前回からの差分を確認できます。",
-    "MCEG checks: recorded structure, source audits and scoped evidence reuse": "MCEG確認：記録の構造、出典の確認、条件を指定した証拠の再利用",
+    "MCEG checks": "MCEG確認",
     "Structure": "構造",
     "Source audit": "出典の確認",
     "Selected files": "対象ファイル",
-    "Temperature range": "温度範囲",
-    "Sample coverage": "試験点の対応",
     "Evidence reuse": "証拠の再利用",
-    "Physical validation": "物理的妥当性",
-    "Curated context": "curated gasの指定条件",
-    "archived example defaults with CLI overrides": "保存済み例の既定値とコマンドで指定した値",
     "Invalid contract": "契約の形式に問題があります",
-    "Cannot read the reviewed evidence": "レビュー済みの証拠を読み込めません",
-    "Use the provider-owned mceg/contracts/curated_gas.yaml": "提供元のmceg/contracts/curated_gas.yamlを指定してください",
-    "Requested T/P/network is an archived sample": "指定した温度・圧力・反応ネットワークに一致する試験点が記録されています",
-    "No archived sample established for the requested T/P/network": "指定した温度・圧力・反応ネットワークに対応する試験点を確認できません",
-    "Recorded files changed or are missing": "記録されたファイルに変更または欠落があります",
-    "The recorded numerical comparison is incomplete": "記録された数値比較が未完了です",
-    "Requested condition is not covered by an archived sample": "指定した条件は記録済みの試験点に含まれていません",
-    "Temperature is outside the numerical evaluation interval": "温度が数値評価の範囲外です",
-    "Reviewed evidence supports this context": "レビュー済みの証拠が指定した条件での主張を支持しています",
-    "Support is limited to the explicitly reviewed equilibrium_verification claim.": "支持の対象は、明示的にレビューしたequilibrium_verificationの主張に限られます。",
-    "Whole-mixture physical accuracy is unestablished": "混合物全体の物理的な精度は確認されていません",
     "No automatic evidence-reuse rule for this model": "このモデルには証拠の再利用を自動判定する規則がありません",
     "Stored support assessments are scoped records; inspect a specific assessment with mceg explain": "支持の評価は対象と条件ごとの記録です。mceg explainで個別の評価を確認してください",
     "Recorded classification differs from the current Condition/Context; review the changed record.": "記録された判定が現在のCondition/Contextと一致しません。変更された記録を確認してください。",
-    "  Context describes the requested target; the installed numerical environment is not inspected.": "  これは評価対象として指定された条件です。インストール済みの計算環境は調査していません。",
     "  Recorded v0.1 declarations (not reassessed by structure/source checks):": "  記録済みのv0.1宣言（構造・出典の確認では再評価しません）：",
     "  Recorded v0.2 assessments (each bound to its own subject and context):": "  記録済みのv0.2評価（それぞれ固有の対象と条件に対応）：",
     "UNKNOWN identifies missing support or review gaps. These checks do not run numerical solvers.": "UNKNOWNは証拠や確認が不足している箇所を示します。この確認では数値ソルバーを実行しません。",
@@ -51,7 +34,6 @@ JA = {
     "No contracts selected.": "契約が選択されていません。",
     "MCEG next steps: recorded gaps and suggested work; no evidence is changed.": "MCEGの次の作業：記録された未確認事項と作業案を表示します。証拠は変更しません。",
     "Contract text, authored instructions and IDs are shown in their original language.": "契約の本文、記録された作業指示、IDは原文のまま表示します。",
-    "Requested curated context (not an inspection of the installed environment):": "curated gasの指定条件（インストール済み環境の調査結果ではありません）：",
     "Use --json to inspect all joint samples.": "すべての試験点の組み合わせを見るには--jsonを指定してください。",
     "Recorded next step": "記録された次の作業（原文）",
     "Suggested next step": "提案する次の作業",
@@ -152,33 +134,12 @@ JA = {
     "After inspecting both sources, record where you compared them, what agrees and what differs.": "両方の資料を確認してから、見比べたページ・式・表と、一致した点・異なる点を記録してください。",
     "The comparison found differences. Check whether units, definitions, conditions or transcription explain them before changing a claim.": "比較は済んでいますが、違いが見つかっています。単位・定義・対象条件や転記の誤りで説明できるかを確認してください。",
     "Record how each difference was explained, or which differences still need investigation.": "違いの理由が分かった点と、まだ調べる必要がある点を記録してください。",
-    "Define the physical observable, accuracy criterion and calculation conditions, then obtain relevant independent measurements or observations.": "何をどの条件で、どれくらいの誤差まで再現したいかを決め、その条件に合う実験・観測データを用意してください。",
-    "Record the comparison as new physical Evidence and a scoped Assessment; numerical solver agreement alone does not establish physical accuracy.": "実験・観測との比較結果と、確認できた精度・条件を新しいEvidenceとAssessmentに記録してください。計算同士の一致だけでは、実験に合うかは分かりません。",
-    "Review the claim's scope and evidence for the intended implementation and conditions.": "使用する実装と条件に対して、主張の範囲と証拠を確認してください。",
-    "Record a separate scoped support Assessment; preserve the earlier declaration and execution results.": "対象を明示した支持のAssessmentを別に記録し、以前の宣言と実行結果を保持してください。",
-    "Review the imported declaration before using it for a new context.": "取り込んだ宣言を新しい条件で使う前に、その適用範囲を確認してください。",
-    "Keep the imported Assessment attached to its original Claim revision; add a separate reviewed Assessment for the new target.": "取り込んだAssessmentは元のClaimの版に対応させたまま、新しい対象への評価を別にレビューして追加してください。",
-    "Create a new context and run mceg assess with a new output file; preserve this assessment.": "新しいContextと出力ファイルを指定してmceg assessを実行し、この評価も保持してください。",
-    "Run the provider verification for the requested conditions and environment, retaining a new execution receipt and outputs.": "指定した条件と環境で提供元の数値検証を実行し、新しい実行記録と出力を保存してください。",
-    "Review the new run's coverage and Claim criteria before adding its support Assessment.": "新しい実行が確認した範囲とClaimの判定基準をレビューしてから、支持のAssessmentを追加してください。",
     "Supply the missing quantities or settings identified in the reasons, using a new Context ID.": "理由に示された不足する量や設定を、新しいContext IDで指定してください。",
     "Run mceg assess with the new context and a new output file; retain the old assessment.": "新しい条件と出力ファイルでmceg assessを実行し、以前の評価も保持してください。",
-    "Obtain numerical evidence at the requested joint conditions, or review an explicit interpolation method.": "指定した条件の組み合わせで数値的な証拠を取得するか、明示的な補間方法をレビューしてください。",
-    "Record actual new samples and their evidence; range inclusion alone is insufficient.": "実際に確認した新しい試験点と証拠を記録してください。範囲内にあるだけでは十分ではありません。",
-    "Review whether the intended calculation requires evidence beyond this source's reported interval.": "計算の目的に対して、この出典の報告範囲を超える証拠が必要か確認してください。",
-    "Use an evidenced condition or obtain new scoped evidence; do not widen an interval merely to clear this result.": "証拠のある条件を使うか、新しい範囲の証拠を取得してください。この結果を解消するためだけに範囲を広げないでください。",
     "Correct the field or local reference identified in the validation error.": "形式の検証エラーで示された項目や参照先を修正してください。",
     "Run mceg check again; valid structure permits inspection but does not establish scientific support.": "mceg checkを再実行してください。構造が正しくても、科学的な支持が確立したわけではありません。",
     "Select an evidence ID below to see the source, recorded access/inspection notes and upstream comparisons.": "下の証拠IDを指定すると、出典、入手・確認状況の記録、元の資料との比較を見られます。",
     "Complete the scoped inspection and comparisons; obtaining a document alone does not complete the audit.": "必要な範囲の内容確認と比較を完了してください。文献を入手しただけでは確認完了になりません。",
-    "Inspect the changed or missing paths listed below.": "下に示された変更・欠落したファイルを確認してください。",
-    "Restore the archived files for a replay, or produce and review new evidence for the changed implementation; do not replace hashes to manufacture a pass.": "再現確認には保存時のファイルを復元するか、変更した実装の証拠を新たに作成・レビューしてください。ハッシュの書き換えだけでPASSにしないでください。",
-    "Review the requested temperature, pressure and network against the archived scope.": "指定した温度・圧力・反応ネットワークを、記録された検証範囲と照合してください。",
-    "For a new condition, obtain actual new numerical evidence and a scoped review; no interpolation support is inferred.": "新しい条件では、実際の数値検証の証拠とその範囲のレビューが必要です。補間の妥当性は自動推定しません。",
-    "Use --context with the actual intended quantities, composition, environment and tolerance.": "実際に使用する量、組成、環境、許容誤差を--contextで指定してください。",
-    "A provider environment and the relevant numerical comparator; mceg explain does not execute them.": "提供元の計算環境と対応する比較用の数値計算。mceg explain自体はこれらを実行しません。",
-    "Inspect the recorded Claim/Assessment scope and any changed contract or receipt.": "記録されたClaim/Assessmentの範囲と、契約や実行記録の変更を確認してください。",
-    "Define or review a scoped reuse policy with evidence for the intended target; imported support is not a new evaluation.": "使用する対象への証拠に基づき、再利用できる範囲と規則を定めるかレビューしてください。取り込んだ支持の宣言は新しい評価ではありません。",
     "Inspect the recorded assessment and its context using --assessment ID.": "--assessment IDで記録された評価とその条件を確認してください。",
     "Address the stated reason and append a separately identified assessment; preserve the old record.": "示された理由に対応し、別のIDの評価を追加してください。以前の記録も保持してください。",
 }
@@ -188,14 +149,7 @@ TEMPLATES = {
     "{opened} open, {closed} closed ({partial} partial), {invalid} invalid": "終了記録なし {opened}件、終了記録あり {closed}件（うち保存不完全 {partial}件）、不正な記録 {invalid}件",
     "Collected {count} contracts; selected {selected}": "{count}件の契約を検出、{selected}件を選択",
     "v{version} structure and local references are consistent": "v{version}の構造と内部の参照先は整合しています",
-    "{count} recorded input/output hashes match": "記録された入出力ハッシュの{count}件が一致しています",
     "{count} evidence records have complete declared source traces": "証拠の{count}件で、記録上の出典確認が完了しています",
-    "{temperature} K; within numerical interval {bounds} K": "{temperature} Kは数値評価の範囲{bounds} Kの内側です",
-    "{temperature} K; outside numerical interval {bounds} K": "{temperature} Kは数値評価の範囲{bounds} Kの外側です",
-    "Missing temperature K; not compared with numerical interval {bounds} K": "温度が未指定です。数値評価の範囲{bounds} Kとの比較はできません",
-    "Missing context: {fields}": "不足する条件項目：{fields}",
-    "Different context: {fields}": "記録と異なる条件項目：{fields}",
-    "Historical numerical result: {result}": "過去の数値検証結果：{result}",
     "Assessment: {id}": "評価ID：{id}",
     "Missing quantity: {name}": "不足する量：{name}",
     "Missing sample coordinates: {names}": "試験点との比較に必要な条件が不足しています：{names}",
@@ -206,8 +160,6 @@ TEMPLATES = {
     "context={context}; at_recorded_sample": "条件={context}；記録された試験点に一致",
     "context={context}; not_sampled": "条件={context}；記録された試験点に一致しない",
     "context={context}; unknown": "条件={context}；必要な情報が不足",
-    "Supply context fields: {fields}": "不足する条件項目を指定してください：{fields}",
-    "Supply the actual context fields: {fields}": "実際に使用する条件を指定してください：{fields}",
     "{passed} passed, {failed} failed, {unknown} unknown": "PASS {passed}件、FAIL {failed}件、UNKNOWN {unknown}件",
 }
 
@@ -230,15 +182,6 @@ def translate(message, lang):
         if match:
             return target.format_map(match.groupdict())
     return message
-
-
-def check_message(check, lang):
-    message = check["message"]
-    if message in JA:
-        return translate(message, lang)
-    if check["name"] == "evidence_reuse" and lang == "ja":
-        return "；".join(translate(part, lang) for part in message.split("; "))
-    return translate(message, lang)
 
 
 def detail(message, lang):

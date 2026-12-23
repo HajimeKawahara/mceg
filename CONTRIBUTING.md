@@ -14,6 +14,18 @@ Keep the change focused. Explain the problem, add a regression test for a bug
 fix and update examples or documentation when behavior changes. Include the
 checks you ran in the PR. Ask a maintainer to review it and wait for CI to pass.
 
+## Keep scientific judgment external
+
+For each new feature, identify who supplies the criteria and who decides the
+outcome. MCEG can record a judgment, check its references and evaluate
+declared conditions. Keep provider rules, algorithms that assign scientific
+support, model choices and research plans in the project that owns them.
+See the [design decision](mceg/README.md#review-a-design-choice).
+
+Test with a synthetic record. Changing a model ID alone should leave checks
+unchanged. Changing a declared condition can change membership or readiness
+while preserving the original Assessments and Decisions.
+
 ## Run the checks
 
 From the repository root, use Python 3.10 or newer and install Graphviz

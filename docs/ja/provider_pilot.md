@@ -28,7 +28,7 @@ ExoEOSのmainは以前の監査revisionと同じでした。ExoGibbsのdevelop�
 一次資料の確認状況、較正上の注意、物理的な精度の`unknown`は維持しています。
 
 ローカルの証拠パスは、各提供側リポジトリのルートを基準に解決します。
-[利用側のスクリプト](../../examples/provider_h2/run.py)は、提供側の数値実行記録も
+[利用側のスクリプト](https://github.com/HajimeKawahara/mceg/blob/v0.2.3/examples/provider_h2/run.py)は、提供側の数値実行記録も
 含め、認識対象のローカルファイルを確認します。外部URL、文章による書誌情報、アンカーは、
 [配置試験](provider_trials.md)の限定的な確認処理を使って未確認として報告します。
 ファイルの存在と内容の確認は別です。
@@ -39,6 +39,7 @@ ExoEOSのmainは以前の監査revisionと同じでした。ExoGibbsのdevelop�
 MCEGのチェックアウトから、次のように実行できます。
 
 ```bash
+# Historical replay from the MCEG v0.2.3 checkout.
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src \
 JAX_PLATFORMS=cpu JAX_ENABLE_X64=1 \
 python examples/provider_h2/run.py \

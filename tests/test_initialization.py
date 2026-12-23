@@ -38,7 +38,7 @@ def inventory(root):
     return Inventory.model_validate(read_document(root / "mceg/models.yaml"))
 
 
-def test_new_draft_is_valid_unassessed_and_has_actionable_followups(provider):
+def test_new_draft_leaves_scientific_follow_ups_to_the_project(provider):
     path = start(provider, settings={"water_model": "power_law"})
     contract = load_contract(path)
     assert contract.schema_version == "0.2"
@@ -51,7 +51,7 @@ def test_new_draft_is_valid_unassessed_and_has_actionable_followups(provider):
     assert contract.evidence[0].provenance.inspection == "not_inspected"
     assert not contract.subjects[0].selected_files
     assert contract.contexts[0].settings == {"water_model": "power_law"}
-    assert {item.target for item in contract.follow_ups} == {"implementation", "numerical_verification", "physical_accuracy"}
+    assert [item.target for item in contract.follow_ups] == ["implementation"]
     assert not contract.follow_up_resolutions
     checks = check_contract(path, {})["checks"]
     assert all(check["status"] == "UNKNOWN" for check in checks if check["name"] != "structure")

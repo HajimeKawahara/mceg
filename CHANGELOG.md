@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.4 - 2026-12-23
+
+- Preview and create compact copies of closed trial histories with
+  `mceg trial compact`. Check retained files independently with
+  `mceg trial audit`. Original trial records and full verification stay unchanged.
+- Removed `mceg assess --curated`, `mceg.curated`, bundled review data and
+  provider-specific example runners. The [0.2.3 checkout](https://github.com/HajimeKawahara/mceg/tree/v0.2.3)
+  retains the historical code. Use `mceg assess CONTRACT --context FILE
+  --subject ID --output NEW_FILE` for range and sample membership. Supply
+  scientific support assessments from the research project.
+- `check` and `explain` no longer accept `--context`, `--temperature`,
+  `--pressure`, `--network` or `--jax`. They inspect recorded contexts and
+  apply the same checks to every provider. `init` and `explain` leave research
+  plans to the project. Authored follow-ups and historical judgments remain
+  readable without a schema change.
+- Trace source versions across open and closed trials with `mceg trial sources`.
+  Filter changes by time, study or path and inspect a verified snapshot by digest.
+
 ## 0.2.3 - 2026-12-21
 
 - Skip temporary copies of files already in the trial store. Use

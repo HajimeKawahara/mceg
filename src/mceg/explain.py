@@ -11,7 +11,6 @@ import textwrap
 
 import yaml
 
-from . import _curated_cli as curated_cli
 from .check import audit_scope, check_contract, discover, scope_message
 from .verification import integrity_checks, source_audit
 from .integrity import resolve_root, load_artifact_locations
@@ -22,7 +21,7 @@ from .equation_checks import equation_checks
 from .decisions import decision_detail, select_decisions
 from .handling import assessment_handling, handling_check
 from .validator import load_contract
-from ._display import (add_language_argument, check_message, detail, language_command,
+from ._display import (add_language_argument, detail, language_command,
                        translate, wrap)
 
 
@@ -51,14 +50,6 @@ SOURCE_ACTIONS = {
         "The comparison found differences. Check whether units, definitions, conditions or transcription explain them before changing a claim.",
         "Record how each difference was explained, or which differences still need investigation."),
 }
-
-VALIDATION_ACTION = action(
-    "Define the physical observable, accuracy criterion and calculation conditions, then obtain relevant independent measurements or observations.",
-    "Record the comparison as new physical Evidence and a scoped Assessment; numerical solver agreement alone does not establish physical accuracy.")
-
-CHANGED_FILES_ACTION = action(
-    "Inspect the changed or missing paths listed below.",
-    "Restore the archived files for a replay, or produce and review new evidence for the changed implementation; do not replace hashes to manufacture a pass.")
 
 
 def command(path, *options):
@@ -136,9 +127,7 @@ def claim_detail(contract, path, claim):
     return {"id": claim.id, "record": claim.model_dump(),
             "assessments": [a.model_dump() for a in assessments],
             "recorded_follow_ups": follow_ups,
-            "suggested_steps": [VALIDATION_ACTION] if claim.kind == "physical_validation" else [action(
-                "Review the claim's scope and evidence for the intended implementation and conditions.",
-                "Record a separate scoped support Assessment; preserve the earlier declaration and execution results.")],
+            "suggested_steps": [],
             "next_commands": next_commands + [command(path, "--evidence", key) for key in evidence]}
 
 
@@ -148,24 +137,6 @@ def assessment_detail(contract, path, assessment):
     steps = []
     if assessment.kind == "evidence_support":
         claim = next(c for c in contract.claims if (c.id, c.revision) == (assessment.claim, assessment.claim_revision))
-        if assessment.origin == "imported_v0.1_declaration":
-            steps.append(action("Review the imported declaration before using it for a new context.",
-                                "Keep the imported Assessment attached to its original Claim revision; add a separate reviewed Assessment for the new target."))
-        if assessment.status == "contradicted":
-            steps.append(action(
-                "Investigate the recorded contradiction for this Claim revision, Subject and Context.",
-                "Review the contrary evidence and failure criterion; record new evidence and a separate Assessment after a repair or revised scope, preserving this judgment."))
-        if assessment.status == "unknown":
-            steps += claim_detail(contract, path, claim)["suggested_steps"]
-            missing = [r.removeprefix("Missing context: ") for r in assessment.reasons if r.startswith("Missing context: ")]
-            if missing:
-                steps.append(action("Supply the actual context fields: " + ", ".join(missing),
-                                    "Create a new context and run mceg assess with a new output file; preserve this assessment."))
-            if {"unreviewed_context", "no_recorded_sample"} & set(assessment.reasons):
-                steps.append(action("Run the provider verification for the requested conditions and environment, retaining a new execution receipt and outputs.",
-                                    "Review the new run's coverage and Claim criteria before adding its support Assessment."))
-            if "selected_files_changed_or_missing" in assessment.reasons:
-                steps.append(CHANGED_FILES_ACTION)
         target = {"claim": claim.model_dump()}
         follow_ups = recorded_follow_ups(contract, "claim", claim.id, claim.revision)
     else:
@@ -176,12 +147,6 @@ def assessment_detail(contract, path, assessment):
         if assessment.classification == "unknown":
             steps.append(action("Supply the missing quantities or settings identified in the reasons, using a new Context ID.",
                                 "Run mceg assess with the new context and a new output file; retain the old assessment."))
-        elif assessment.classification == "not_sampled":
-            steps.append(action("Obtain numerical evidence at the requested joint conditions, or review an explicit interpolation method.",
-                                "Record actual new samples and their evidence; range inclusion alone is insufficient."))
-        elif assessment.classification == "outside_reported_range":
-            steps.append(action("Review whether the intended calculation requires evidence beyond this source's reported interval.",
-                                "Use an evidenced condition or obtain new scoped evidence; do not widen an interval merely to clear this result."))
     return {"id": assessment.id, "record": assessment.model_dump(), "subject": subject.model_dump(),
             "context": context.model_dump(), **target,
             "recorded_follow_ups": recorded_follow_ups(contract, "assessment", assessment.id) + follow_ups,
@@ -191,31 +156,22 @@ def assessment_detail(contract, path, assessment):
 
 def check_steps(name, entry):
     if name == "handling_coverage":
-        return [action("Record how each unresolved Assessment will be investigated or used provisionally.",
-                       "Link an open FollowUp to the Assessment, or record a scoped Decision with its pinned basis, limitations and reconsideration conditions; preserve the scientific judgment.")]
+        return [action("Check how the project handles the unresolved Assessment.",
+                       "Identify the open FollowUp or scoped Decision linked to this Assessment.")]
     if name == "decision_basis":
         return [action("Review the missing or changed basis for this recorded choice.",
                        "Keep the earlier Decision; add a separately reviewed revision if its choice or basis changes.")]
     if name == "structure":
         return [action("Correct the field or local reference identified in the validation error.",
                        "Run mceg check again; valid structure permits inspection but does not establish scientific support.")]
-    if name == "physical_validation":
-        return [VALIDATION_ACTION]
     if name == "source_audit":
         return [action("Select an evidence ID below to see the source, recorded access/inspection notes and upstream comparisons.",
                        "Complete the scoped inspection and comparisons; obtaining a document alone does not complete the audit.")]
     if name in {"selected_files", "artifact_hashes"} and "integrity" in entry:
         return [action("Inspect the listed file pins against the supplied root, including any unchecked sources.",
                        "Resolve path or access issues, or review new evidence for changed bytes. Missing pins and URI sources remain unchecked; matching hashes do not establish scientific support.")]
-    if name == "selected_files":
-        return [CHANGED_FILES_ACTION]
-    if curated_cli.matches(entry):
-        steps = curated_cli.check_steps(name, entry.get("assessment"), action, CHANGED_FILES_ACTION)
-        if steps:
-            return steps
     if name == "evidence_reuse":
-        return [action("Inspect the recorded Claim/Assessment scope and any changed contract or receipt.",
-                       "Define or review a scoped reuse policy with evidence for the intended target; imported support is not a new evaluation.")]
+        return []
     return [action("Inspect the recorded assessment and its context using --assessment ID.",
                    "Address the stated reason and append a separately identified assessment; preserve the old record.")]
 
@@ -298,9 +254,11 @@ def apply_resolutions(contract, path, item):
     ]))
 
 
-def explain_contract(path, context, evidence_id=None, claim_id=None, assessment_id=None, *, root=None,
+def explain_contract(path, context=None, evidence_id=None, claim_id=None, assessment_id=None, *, root=None,
                      investigation=False, decision_id=None, decision_revision=None,
                      artifact_locations=None, digest_profile=DEFAULT_PROFILE):
+    if context:
+        raise ValueError("Use mceg assess to check a new Context against declared conditions")
     if sum(x is not None for x in (evidence_id, claim_id, assessment_id, decision_id)) > 1:
         raise ValueError("Select one Evidence, Claim, Assessment or Decision")
     if decision_revision is not None and decision_id is None:
@@ -317,7 +275,7 @@ def explain_contract(path, context, evidence_id=None, claim_id=None, assessment_
     except (OSError, ValueError, yaml.YAMLError):
         if evidence_id or claim_id or assessment_id or decision_id:
             raise
-        entry = check_contract(path, context, digest_profile=digest_profile)
+        entry = check_contract(path, digest_profile=digest_profile)
         return {"path": str(path), "model": None, "schema_version": None, "view": "overview",
                 "items": [{**check, "suggested_steps": check_steps("structure", entry)} for check in entry["checks"]]}
     report = {"path": str(path), "model": contract.model.id, "schema_version": contract.schema_version,
@@ -362,7 +320,7 @@ def explain_contract(path, context, evidence_id=None, claim_id=None, assessment_
                 report["items"].append({**check, "suggested_steps":
                                         check_steps("handling_coverage", report) if check["status"] != "PASS" else []})
     else:
-        entry = check_contract(path, context, digest_profile=digest_profile)
+        entry = check_contract(path, digest_profile=digest_profile)
         report["audit_scope"] = entry["audit_scope"]
         gaps = {}
         for evidence in contract.evidence:
@@ -378,7 +336,7 @@ def explain_contract(path, context, evidence_id=None, claim_id=None, assessment_
                       decisions=[{"id": d.id, "revision": d.revision, "selected": d.selected,
                                   "question": d.question} for d in select_decisions(contract)])
     if root is not None and (evidence_id or decision_id) and report["items"]:
-        entry = check_contract(path, context, root=root, evidence_id=evidence_id,
+        entry = check_contract(path, root=root, evidence_id=evidence_id,
                                decision_id=decision_id, decision_revision=decision_revision,
                                artifact_locations=artifact_locations, digest_profile=digest_profile)
         report.update(integrity=entry["integrity"], audit_scope=entry["audit_scope"],
@@ -534,8 +492,6 @@ def display(report, lang="en", plain=False):
             write(note, "", "2")
         else:
             print(note)
-    if report["context"] is not None:
-        curated_cli.explain_context(report["context"], paint, t, terminal_record if terminal else None)
     for contract in report["contracts"]:
         path = Path(contract["path"])
         print()
@@ -590,7 +546,7 @@ def display(report, lang="en", plain=False):
                     for reason in assessment["reasons"]:
                         write(reason, "      ")
             else:
-                message = check_message(item, lang)
+                message = t(item["message"])
                 write(message if terminal else f"{item['status']}: {message}")
                 # Source gaps already have their own navigation list below.
                 if not terminal or item["name"] != "source_audit":
@@ -670,14 +626,12 @@ def main(argv=None):
         prog="mceg explain", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "Examples:\n"
-            "  mceg explain -k curated --temperature 1750\n"
-            "  mceg explain -k curated --evidence source_choices --lang ja\n"
+            "  mceg explain -k water --lang ja\n"
             "  mceg explain contract.yaml --claim physical_accuracy\n"
             "  mceg explain contract.yaml --assessment imported:physical_accuracy\n"
             "  mceg explain contract.yaml --evidence source_choices --investigation --json\n"
-            "  mceg explain --package exogibbs --model exogibbs.curated_gas.v1 --species HCN\n"
-            "  mceg explain -k curated --plain\n"
-            "  mceg explain -k curated --json\n\n"
+            "  mceg explain --package mypkg --model mypkg.water\n"
+            "  mceg explain contract.yaml --plain\n\n"
             "Terminals use highlighted output; pipes and --plain use the original text layout."
         ),
     )
@@ -703,7 +657,6 @@ def main(argv=None):
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--plain", action="store_true", help="Use the original text layout without color or markers")
     output.add_argument("--json", action="store_true", help="Write the complete machine-readable report")
-    curated_cli.add_context_arguments(parser)
     add_language_argument(parser)
     args = parser.parse_args(argv)
     try:
@@ -712,10 +665,10 @@ def main(argv=None):
         if args.investigation and not (args.evidence or args.claim or args.assessment or args.decision):
             raise ValueError("--investigation requires --evidence, --claim, --assessment or --decision")
         if args.package or args.catalog:
-            if (args.paths or args.k or args.root or args.artifact_locations or args.evidence or args.claim or args.assessment or args.decision or args.investigation
-                    or curated_cli.context_options(args)):
-                raise ValueError("Package/catalog lookup cannot be combined with contract selectors or context options; "
-                                 "inspect the reported contract separately for those views")
+            if (args.paths or args.k or args.root or args.artifact_locations or args.evidence
+                    or args.claim or args.assessment or args.decision or args.investigation):
+                raise ValueError("Package/catalog lookup cannot be combined with contract selectors. "
+                                 "Inspect the reported contract separately for those views")
             from .catalog import display_catalog, explain_catalog
             report = explain_catalog(package=args.package, catalog=args.catalog,
                                      model=args.model, species=args.species)
@@ -727,21 +680,19 @@ def main(argv=None):
         if args.model or args.species:
             raise ValueError("--model and --species require --package or --catalog")
         root = resolve_root(args.root, args.assessment, evidence_id=args.evidence, decision_id=args.decision)
-        request = curated_cli.ContextRequest(args)
         paths = [p for p in discover(args.paths or [Path.cwd()]) if args.k.casefold() in str(p).casefold()]
-        contracts = [explain_contract(p, request, args.evidence, args.claim, args.assessment, root=root,
+        contracts = [explain_contract(p, evidence_id=args.evidence, claim_id=args.claim,
+                                     assessment_id=args.assessment, root=root,
                                      investigation=args.investigation, decision_id=args.decision,
                                      decision_revision=args.decision_revision, artifact_locations=args.artifact_locations,
                                      digest_profile=args.digest_profile) for p in paths]
-        context = request.for_report(contracts,
-            "v0.2+ contexts belong to recorded assessments; use --assessment ID or mceg assess")
         if args.evidence or args.claim or args.assessment or args.decision:
             contracts = [c for c in contracts if c["items"]]
             if paths and not contracts:
                 raise ValueError("Requested ID not found in the selected contracts")
     except (OSError, ValueError, yaml.YAMLError) as exc:
         parser.error(str(exc))
-    report = {"format": "mceg_explanation_v1", "context": context, "contracts": contracts}
+    report = {"format": "mceg_explanation_v1", "context": None, "contracts": contracts}
     if args.json:
         print(json.dumps(report, indent=2, allow_nan=False))
     else:

@@ -1,6 +1,6 @@
 # Versions and compatibility
 
-The current package release is `0.2.3`, with explicit readers for schemas
+The current package release is `0.2.4`, with explicit readers for schemas
 `"0.1"` and `"0.2"`. It also reads experimental `"0.3"`
 [equation definitions and bindings](equations.md) and `"0.4"`
 [Decision records](decisions.md), plus `"0.5"`
@@ -8,6 +8,11 @@ The current package release is `0.2.3`, with explicit readers for schemas
 [optional SymPy definitions](symbolic.md). Existing contracts keep their formats and
 semantics; older readers reject unsupported versions explicitly.
 Package versions and contract schema versions are separate.
+
+Version `0.2.4` adds [source history](trials.md#find-reusable-code-from-another-session)
+and [compact trial copies](trials.md#compact-a-closed-history). It removes
+`mceg assess --curated` and `mceg.curated`. Projects supply scientific judgments.
+`check` and `explain` now use recorded contexts. Contract schemas are unchanged.
 
 Version `0.2.3` adds an optional [per-file storage limit](trials.md#limit-storage-for-large-local-files).
 Trials with a limit use start v3 and finish v2 and require MCEG 0.2.3 or
@@ -91,7 +96,7 @@ installable package version.
 
 Before the first PyPI release, development snapshots used the unpublished
 `0.2.0rc1` and `0.2.0rc2` package labels. Their features are included in `0.1.1`.
-Users with one of those snapshots installed can upgrade to `mceg==0.2.3`,
+Users with one of those snapshots installed can upgrade to `mceg==0.2.4`,
 which package installers consider newer than both development candidates.
 
 The second development candidate added optional `follow_up_resolutions` to the
@@ -146,8 +151,8 @@ will be introduced under `schema_version: "0.1"`.
 The experimental [`mceg check`](checks.md) convenience command is additive. It
 retains the original validation and trace commands, exit codes, and report fields.
 Its check report is separate from those frozen interfaces and from the contract
-schema. Its scoped curated evaluator reuses the reviewed example policy; it does
-not change v0.1 Claim statuses or define a general scientific inference rule.
+schema. It reports v0.1 Claim statuses as supplied. Provider-specific review
+algorithms belong in the project that produces the judgment.
 
 Schema extensions now use `"0.2"`, with `mceg migrate` preserving old declarations
 as explicitly imported Assessments. `load_contract` dispatches on the exact

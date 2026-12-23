@@ -151,6 +151,54 @@ The list reads metadata only. A follow-up plan can identify an earlier
 closed trial in this store with `parent: {trial_id: ..., finish_sha256: ...}`
 from the finish event.
 
+## Find reusable code from another session
+
+An external reviewer or AI can look for methods worth contributing to a
+shared library while an analysis runs. Use the same store as the recorder.
+For example, check for new or changed code since the last review.
+
+```bash
+store=results/trial-store
+mceg trial sources --store "$store" --study example --since 2026-12-19T00:00:00Z --changes-only --json
+```
+
+After the analysis, omit `--since` to survey all versions. Drop
+`--changes-only` to trace every later use of a candidate. Copy a full
+`sha256` from the report to read that version, then inspect any
+`previous_sha256` entries the same way.
+
+```bash
+mceg trial sources --store "$store" --changes-only --json
+mceg trial sources --store "$store" --path 'src/method.py' --json
+mceg trial sources --store "$store" --show "$sha256" --json
+```
+
+- Each `sources` entry groups identical bytes across paths in the selected
+  studies. `input_count` and `output_count` count recorded paths. Counts,
+  first and last times and trial IDs include history before the cutoff.
+- Each occurrence compares one path within one study with its most recent
+  strictly earlier observation. A new path is `first` even for familiar
+  bytes. A return to an older version is `changed`. Conflicting versions
+  at the previous timestamp make the comparison `ambiguous`.
+  `--changes-only` hides `unchanged` occurrences.
+- The inclusive cutoff applies to inputs at start, including open trials,
+  and captured outputs at finish. Use `trial list` to check the scope,
+  follow a late finish or inspect results. Invalid records appear in
+  `invalid` and cause exit 1.
+- The default matches common source suffixes including `.py`, `.ipynb`,
+  `.jl`, `.R` and `.f90`. A quoted `--path` glob replaces this filter.
+  Only declared local files are considered.
+
+The listing reads metadata only. `--show` checks one archived object against
+its digest before returning its UTF-8 `text`. Omit `--json` to pipe just
+the source into a search or diff tool. The command never runs code or reads
+the live workspace. For `referenced_bytes` without an archived object, use
+the [original files or a backup](#limit-storage-for-large-local-files).
+
+For a library proposal, cite the digest, trial IDs, method and a small
+comparison with the existing library. A recorded input alone cannot show
+that a function ran. The reviewer judges originality and scientific value.
+
 ## Trace several upstream trials
 
 When a calculation combines several results, put their closed trial IDs
@@ -217,6 +265,68 @@ working files. Repeated content shares a stored object. Keep independent
 backups and reviewed digests. Anyone with write access can still modify
 the store. An interrupted writer may leave unreferenced objects or temporary
 files. There is no automatic deletion.
+
+## Compact a closed history
+
+Use `trial compact` to make a **separate store** for historical review.
+The provider chooses what needs to remain available. All original start and
+finish records, including failures, metrics and parent pins, stay byte-for-byte
+intact. Choose a level for each trial ID in a YAML or JSON plan.
+
+| Level | Archived objects to keep |
+| --- | --- |
+| `full` (default for unlisted trials) | Inputs and captured outputs |
+| `results` | Captured outputs |
+| `summary` | Only the records and their digests are required |
+
+For example, replace the sample IDs and digest in `retention.yaml` with
+your own. Use the optional `keep_sha256` list to protect specific archived
+objects such as scripts, observations or files needed by reviewed products.
+
+```yaml
+trials:
+  "00000000000000000000000000000001": results
+  "00000000000000000000000000000002": summary
+keep_sha256:
+  - "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+```
+
+Retention takes the union of requirements across every study. A shared
+object is copied once if any retained use needs it. External inputs and
+files recorded by reference keep their original declarations. The tool
+does not search outside the trial records for products, adoptions, extra
+files or backups. Identify those dependencies before selecting a level.
+
+```bash
+mceg trial compact retention.yaml --store results/trial-store --dry-run
+# Save the reported retention SHA-256 separately and use it as $pin.
+mceg trial compact retention.yaml --store results/trial-store --root review --expect "$pin"
+mceg trial audit --store review --sha256 "$pin"
+mceg trial restore "$id" --store review --root comparison --outputs
+```
+
+Both preview and creation check the original archived bytes, including
+proposed omissions. Add `--json` for the list of omitted digests and sizes.
+Use an idle store with all trials closed. Creation
+requires a new destination outside the source. With `--expect`, changes
+to the plan or records since preview stop the copy. The command never
+deletes the source. Reported byte counts cover distinct trial objects
+and exclude metadata and filesystem overhead.
+
+The new `retention.json` pins the plan, original finish digests and
+intentionally omitted objects with their sizes. Keep its SHA-256 outside
+the copy. A successful `trial audit` confirms the retained snapshot.
+Missing retained objects and altered records fail the audit. Set counts
+describe the local files kept at compaction. Failed executions, partial
+captures and external dependencies keep their original meaning.
+`trial verify` remains strict and reports missing archived files as failures
+even for planned omissions. Restore requires all files of the requested
+group. Exporting a regenerable product still requires its inputs.
+
+New trials can use the copy. The audit covers the pinned history only.
+To compact again, supply `--previous "$pin"` and a plan covering the old
+and new trials. Only previously declared omissions may already be absent.
+Restoring an earlier trial to `full` requires its original bytes.
 
 ## Restore a working copy
 

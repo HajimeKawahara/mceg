@@ -57,6 +57,9 @@ def test_generation_preserves_sources_outcomes_and_stable_pages(tmp_path):
     for suffix in ("assessments", "setup", "records"):
         assert f"case-h2-solubility-{suffix}" in case
         assert (tmp_path / f"case-h2-solubility-{suffix}.rst").exists()
+    selections = (tmp_path / "case-h2-solubility-assessments.rst").read_text().split("Selected v0.2 assessments")[1]
+    assert "No v0.2 assessment selected" in selections
+    assert "unknown" not in selections
     legacy = read_document(ROOT / "examples/h2_solubility/case.yaml")
     for assessment in legacy["assessments"]:
         path = tmp_path / ("case-h2-solubility-assessment-" + docs.identity(assessment["id"]) + ".rst")

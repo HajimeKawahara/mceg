@@ -1,0 +1,127 @@
+schema_version: "0.6"
+model:
+  id: profile
+  name: Two synthetic profiles
+  description: A finer grid improves the integral. The measured total still admits both shapes.
+  implementation: &table
+    repository: local:example
+    revision: "1"
+    entry_points: [samples.csv]
+subjects:
+  - id: table
+    implementation: *table
+    selected_files:
+      samples.csv: &hash 0a2496568fe870bad39066605a7307948988fda96f46584f2e1c0de36419d570
+contexts:
+  - id: synthetic
+    scope: Dimensionless profiles on the unit interval
+assumptions:
+  - statement: Both comparisons use an absolute tolerance of 0.02.
+    evidence: [total]
+limitations:
+  - statement: The synthetic observation contains no spatial information.
+    evidence: [total]
+domains:
+  - kind: numerical_evaluation
+    status: documented
+    description: Uniform trapezoidal integration of x squared.
+    conditions: [Two or four equal panels on the unit interval]
+    evidence: [two, four]
+claims:
+  - {id: coarse, revision: "1", kind: numerical_verification, scope: Two panels, statement: The absolute integration error is at most 0.02.}
+  - {id: refined, revision: "1", kind: numerical_verification, scope: Four panels, statement: The absolute integration error is at most 0.02.}
+  - {id: shape, revision: "1", kind: physical_validation, scope: Synthetic observation, statement: The underlying profile is quadratic.}
+evidence:
+  - id: two
+    kind: numerical_test
+    result: failed
+    subject: table
+    context: synthetic
+    scope: Every other quadratic sample
+    summary: The two-panel integral is 0.375.
+    sources: &sources [samples.csv]
+    artifacts: &files [{source: samples.csv, sha256: *hash}]
+    provenance: &source
+      role: primary
+      location: samples.csv
+      inspection: inspected
+      note: Checked the tabulated samples and the synthetic total against the declared tolerance.
+  - id: four
+    kind: numerical_test
+    result: passed
+    subject: table
+    context: synthetic
+    scope: All five quadratic samples
+    summary: The four-panel integral is 0.34375.
+    sources: *sources
+    artifacts: *files
+    provenance: *source
+  - id: total
+    kind: observation
+    subject: table
+    context: synthetic
+    scope: One synthetic integral
+    summary: The observed total is 0.34 with an absolute tolerance of 0.02.
+    sources: *sources
+    artifacts: *files
+    provenance: *source
+assessments:
+  - id: coarse_review
+    kind: evidence_support
+    origin: reviewed
+    subject: table
+    context: synthetic
+    claim: coarse
+    claim_revision: "1"
+    method: &rule
+      id: trapezoids
+      revision: "1"
+      description: Multiply the sum of adjacent sample means by the panel width and compare with 1/3.
+    evidence: [two]
+    status: contradicted
+    reasons: [The absolute error of 1/24 exceeds 0.02.]
+  - id: refined_review
+    kind: evidence_support
+    origin: reviewed
+    subject: table
+    context: synthetic
+    claim: refined
+    claim_revision: "1"
+    method: *rule
+    evidence: [four]
+    status: supported
+    reasons: [The absolute error of 1/96 is below 0.02.]
+  - id: shape_review
+    kind: evidence_support
+    origin: reviewed
+    subject: table
+    context: synthetic
+    claim: shape
+    claim_revision: "1"
+    method: {id: identifiability, revision: "1", description: Compare both analytic integrals with the allowed interval.}
+    evidence: [total]
+    status: unknown
+    reasons: ["The integrals 1/3 and 0.34 both lie in [0.32, 0.36]."]
+follow_ups:
+  - id: sample_midpoint
+    target_kind: assessment
+    target: shape_review
+    action: Obtain a separate observation at x = 0.5.
+    completion: Compare the measurement and its uncertainty with 0.25 and 0.34.
+decisions:
+  - id: grid
+    revision: "1"
+    question: Which grid should we use for this example?
+    scope: Integration of the quadratic profile
+    subject: table
+    context: synthetic
+    options:
+      - {id: coarse, description: Use two panels., rejection_reason: The integral misses the tolerance.}
+      - {id: refined, description: Use four panels.}
+    selected: refined
+    reasons: [Only the four-panel grid met the accuracy target.]
+    basis:
+      - {kind: assessment, id: coarse_review, sha256: 429ca029913cafbe50cce9cbdba72ff8c16862ae30cacdf31b3d63910bdc9319}
+      - {kind: assessment, id: refined_review, sha256: c5e3cfbf4a6c3a7b9dfe23059c951fc9311879b0ee8f92f03e75dc870aa4332c}
+    limitations: [One smooth profile.]
+    reconsider_when: [The profile or tolerance changes.]

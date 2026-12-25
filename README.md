@@ -1,12 +1,34 @@
 # MCEG · Model Contracts and Evidence Graphs
 
-**Which scientific claims do our simulation tests actually support?** MCEG
-links each claim to its equations, implementation, test results and limits.
-Reviewers can inspect the saved evidence without running the model.
+**What did this study establish, under which assumptions, and what remains open?**
+Build a research result in MCEG as you investigate it. Start with a question,
+link each claim to its evidence and limits, then freeze a scoped answer that
+others can inspect without running the model.
 
 [Presentation at Tohoku University (Dec 17, 2026)](https://github.com/user-attachments/files/36577792/MCEG_20261217_tohoku_univ.pdf)
 · [Documentation](https://github.com/HajimeKawahara/mceg/tree/main/docs/en)
 · [Releases](https://github.com/HajimeKawahara/mceg/releases)
+
+## From question to research result
+
+In the [worked study](docs/en/studies.md), a coarse integration grid misses
+the accuracy target. A finer grid passes. Both candidate profiles still fit
+the observation. All three findings belong in the final result.
+
+From this checkout with the development version installed, compare the
+initial goals with the reviewed evidence.
+
+```bash
+cd examples/research/study
+out=$(mktemp -d)
+mceg state study.yaml --compare initial.yaml
+mceg state study.yaml --freeze "$out/release.json"
+mceg state study.yaml --verify "$out/release.json"
+```
+
+Share the study, contracts, selected files and release record together.
+The same study can evolve as new evidence arrives. A paper or figure can
+cite the exact version it uses.
 
 ## Three layers
 

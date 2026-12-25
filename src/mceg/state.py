@@ -1,0 +1,148 @@
+"""Inspect study goals, compare versions or verify a frozen selection offline."""
+
+import argparse
+import json
+from pathlib import Path
+
+import yaml
+
+from .migration import write_document
+from .study import release_record, study_state
+from .validator import read_document
+
+
+def _release(report, dest, reference):
+    if not report["complete"]:
+        return dict(status="FAIL", error="Incomplete or invalid study")
+    current = release_record(report)
+    if dest is not None:
+        write_document(current, dest)
+        return dict(status="PASS", written=str(dest))
+    saved = read_document(reference)
+    if (not isinstance(saved, dict) or saved.get("format") != current["format"]
+            or not isinstance(saved.get("files"), dict)
+            or any(not isinstance(k, str) for k in saved.keys() | saved["files"].keys())):
+        raise ValueError("Expected a mceg-study-release-v1 record")
+    if saved != current:
+        fields = sorted(k for k in saved.keys() | current.keys() if saved.get(k) != current.get(k))
+        files = saved.get("files")
+        changed = sorted(k for k in files.keys() | current["files"].keys()
+                         if files.get(k) != current["files"].get(k))
+        return dict(status="FAIL", error="Release differs from the current study", fields=fields, files=changed)
+    return dict(status="PASS", verified=str(reference))
+
+
+def _labels(row, field):
+    labels = []
+    for item in row.get(field, []):
+        label = item["id"]
+        if field == "decisions":
+            label += f"@{item['revision']} ({item['selected']})"
+        if "resolution" in item:
+            label += " (resolved)"
+        labels.append(label)
+    return ", ".join(labels) or "(none)"
+
+
+def _delta(diff):
+    yield f"Changes from {diff['base']}"
+    for field, change in diff["study"].items():
+        yield f"  {field}  {change['before'] or '(pending)'} -> {change['after'] or '(pending)'}"
+    for item in diff["goals"]:
+        left, right = item["before"], item["after"]
+        yield f"  {item['kind']} {item['id']}"
+        for key, row in (("before", left), ("after", right)):
+            if row:
+                selection = row.get("selection", {})
+                support = row.get("support") or ("unresolved reference" if selection else "unassessed")
+                yield f"    {key}  {row['revision']}  {row['disposition']}  {support}  {selection.get('assessment', '')}"
+        for field in ("evidence", "decisions", "follow_ups"):
+            previous, current = _labels(left, field), _labels(right, field)
+            if previous != current:
+                yield f"    {field}  {previous} -> {current}"
+        if left.get("selection") and right.get("selection"):
+            yield f"    Changed fields  {', '.join(item['fields'])}"
+    if not diff["study"] and not diff["goals"]:
+        yield "  No changes to recorded goals or answer."
+
+
+def _lines(report):
+    yield f"Study {report['id']}  {report['question']}"
+    yield f"Answer  {report['answer'] or '(pending)'}"
+    for g in report["goals"]:
+        support = g["support"] or ("unresolved reference" if g.get("selection") else "unassessed")
+        role = "required" if g["required"] else "optional"
+        yield f"  {g['id']}@{g['revision']}  {role}  {g['disposition']}  {support}"
+        yield f"    Scope  {g['scope']}"
+        yield f"    Completion  {g['completion']}"
+        for key in ("answer", "comparison", "sensitivity", "alternatives", "reconsider_when"):
+            if g.get(key):
+                yield f"    {key.replace('_', ' ').capitalize()}  {g[key]}"
+        if g["support"] is None:
+            continue
+        s = g["selection"]
+        yield f"    {s['contract']}  {s['claim']}  {s['subject']}/{s['context']}  {s['assessment']}"
+        yield f"    Selected because  {s['reason']}"
+        yield f"    Claim  {g['statement']}  ({g['claim_scope']})"
+        yield f"    Review  {' '.join(g['reasons'])}"
+        for e in g["evidence"]:
+            yield f"    Evidence {e['id']}  {e['summary']}"
+        for other in g["competing"]:
+            yield f"    Other review {other['id']}  {other['status']}  {' '.join(other['reasons'])}"
+        for key, label in (("assumptions", "Assumption"), ("limitations", "Limit")):
+            for text in g[key]:
+                yield f"    {label}  {text}"
+        for d in g["decisions"]:
+            yield f"    Decision {d['id']}@{d['revision']}  {d['selected']}  {d['scope']}"
+            for text in d["reconsider_when"]:
+                yield f"      Reconsider when  {text}"
+        for f in g["follow_ups"]:
+            state = "Resolved" if "resolution" in f else "Pending"
+            yield f"    {state} {f['id']}  {f['action']}  {f['completion']}"
+        for c in g["checks"]:
+            if c["status"] != "PASS":
+                yield f"    {c['status']}  {c['name']}  {c['message']}"
+                for detail in c["details"]:
+                    yield f"      {detail}"
+        for f in g["files"]:
+            if f["status"] != "PASS":
+                yield f"      {f['source']}  {f['message']}"
+    for item in report["invalid"]:
+        yield f"INVALID  {item['goal']}  {item['error']}"
+    if diff := report.get("changes"):
+        yield from _delta(diff)
+    if report["required_open"]:
+        yield f"Open required goals  {', '.join(report['required_open'])}"
+    yield f"Checked files  {len(report['files'])}"
+    for path in sorted(report["files"]):
+        yield f"  {path}"
+    yield "Study complete" if report["complete"] else "Study incomplete"
+    if release := report.get("release"):
+        yield f"Release {release['status']}  {release.get('written') or release.get('verified') or release['error']}"
+        if release.get("fields"):
+            yield f"  Changed fields  {', '.join(release['fields'])}"
+        for name in release.get("files", []):
+            yield f"  Changed  {name}"
+    yield "Record and file checks only. Scientific support is authored. No solver was run."
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="mceg state", description=__doc__)
+    parser.add_argument("study", type=Path)
+    parser.add_argument("--root", type=Path, help="Project root for the study and all references")
+    earlier = parser.add_mutually_exclusive_group()
+    earlier.add_argument("--since", metavar="REV", help="Compare the same study at a local Git revision")
+    earlier.add_argument("--compare", type=Path, metavar="STUDY", help="Compare an earlier manifest under this root")
+    release = parser.add_mutually_exclusive_group()
+    release.add_argument("--freeze", type=Path, metavar="NEW_FILE", help="Write a release record for a complete study")
+    release.add_argument("--verify", type=Path, metavar="RELEASE", help="Compare with a saved release record")
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        report = study_state(args.study, root=args.root, since=args.since, compare=args.compare)
+        if args.freeze or args.verify:
+            report["release"] = _release(report, args.freeze, args.verify)
+    except (ValueError, OSError, RuntimeError, yaml.YAMLError) as exc:
+        parser.error(str(exc))
+    print(json.dumps(report, ensure_ascii=False, indent=2) if args.json else "\n".join(_lines(report)))
+    return int(bool(report["invalid"]) or report.get("release", {}).get("status") == "FAIL")

@@ -1,7 +1,8 @@
 # Models, calculations and evidence
 
-MCEG describes scientific models, their assumptions and the evidence behind
-specific claims. Start with a model, or follow the components used in a calculation.
+Use a [study](en/studies.md) to build a scientific result from a question,
+its assumptions and the evidence behind specific claims. You can also start
+with a model or follow the components used in a calculation.
 
 The generated pages retain the recorded scope and unknowns. A numerical pass,
 membership in a reported range and physical validation answer different questions.
@@ -22,6 +23,7 @@ en/package_evidence
 :caption: Author and review
 
 en/initialization
+en/studies
 en/records
 en/provider_onboarding
 en/coverage

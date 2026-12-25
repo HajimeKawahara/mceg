@@ -152,11 +152,11 @@ even when a release is also installed.
 ```bash
 export PYTHONPATH=src
 python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_release_024_20261223 --root .
-python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_resume_20261225 --root .
-python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_resume_20261225 --root .
-python -m mceg audit mceg/evidence/mathematical_model_resume_20261225.json --map /selected_files --root .
-python -m mceg audit mceg/evidence/symbolic_resume_20261225.json --map /selected_files --root .
-python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_resume_20261225 --investigation --root .
+python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_study_20261226 --root .
+python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_study_20261226 --root .
+python -m mceg audit mceg/evidence/mathematical_model_study_20261226.json --map /selected_files --root .
+python -m mceg audit mceg/evidence/symbolic_study_20261226.json --map /selected_files --root .
+python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_study_20261226 --investigation --root .
 python -m mceg model mceg/contracts/mceg.mathematical_model.yaml --model declared_model_identity --format mermaid
 python -m mceg adoption mceg/adoptions/mathematical_model.yaml --root .
 python -m mceg coverage . --stage exploration
@@ -168,6 +168,15 @@ reviewed Assessment. Run it separately while [tracking](tracking.yaml) reports
 all three maintainer reviews as pending. Exploration returns `PENDING` (exit 0)
 and publication returns `FAIL` (exit 1). The graph describes software operations,
 so the adoption checks records and files without requesting SymPy identities.
+
+## Study state on 2026-12-26
+
+At `f7b1ef8`, CLI dispatch was the only file change in the two selections.
+All 116 [model](evidence/mathematical_model_study_20261226.json) and 52
+[symbolic](evidence/symbolic_study_20261226.json) cases passed. These runs
+cover the existing model and symbolic regressions. Separate tests exercise
+the study command. The [previous adoption](https://github.com/HajimeKawahara/mceg/blob/4efe6dccc9d143d1b954449efa8093e3dc8f0715/mceg/adoptions/mathematical_model.yaml)
+retains the earlier selection. Maintainer review remains pending.
 
 ## Resuming a study on 2026-12-25
 

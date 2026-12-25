@@ -4,6 +4,9 @@
 
 - Search trials and contracts with `mceg resume`. Save a project's review
   of one closed trial with `mceg trial finding`.
+- `resume` skips auxiliary investigation documents during discovery and
+  shows assumptions, decision scopes and all options. Use `-k TEXT --related`
+  to follow verified trial links in either direction.
 - Trial plans can give a reason for each parent and use `archive_globs` to
   retain specific declared files above a size limit. These options use
   trial start v4. Existing records remain readable.

@@ -30,7 +30,7 @@ a passed readiness check leaves the recorded support for a claim unchanged.
 | --- | --- |
 | Does a passing numerical test establish physical accuracy? | Separate checks against a formula from comparisons with independent measurements. |
 | Can we reuse a result after a model or dependency change? | Find which code revision and conditions were assessed and what needs a new comparison. |
-| How can a collaborator resume a scientific analysis? | Trace a decision to its evidence, limitations and unfinished work. |
+| How can a collaborator resume a scientific analysis? | [Search trials and decisions](docs/en/resume.md) for failed ideas, reasons to reconsider and unfinished work. |
 
 Start when a recurring decision is hard to reconstruct from existing tests,
 run logs or a notebook. For a one-off calculation or an adequate existing

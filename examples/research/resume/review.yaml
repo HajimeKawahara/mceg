@@ -1,0 +1,34 @@
+implementation:
+  repository: local:example
+  revision: run-1
+  entry_points: [record.py]
+claim:
+  id: improvement
+  revision: "1"
+  kind: numerical_verification
+  statement: The extra term improves the held-out score.
+  scope: Two training points and one held-out point
+evidence_kind: numerical_test
+summary: The training score rose by two and the held-out score fell by three.
+result: failed
+status: contradicted
+method: Compare changes against the same fixed baseline.
+reasons: [The held-out gain was negative.]
+limitations: [Only one split was tested.]
+decision:
+  id: fit
+  revision: "1"
+  question: Which fit should we carry forward?
+  scope: Next comparison
+  options:
+    - {id: baseline, description: Retain the original fit.}
+    - {id: extended, description: Add a term., rejection_reason: Lower held-out score.}
+  selected: baseline
+  reasons: [Prefer the better prediction.]
+  reconsider_when: [An independent split becomes available.]
+follow_ups:
+  - id: another_split
+    target_kind: assessment
+    target: review
+    action: Check a second split.
+    completion: Report the new held-out gain.

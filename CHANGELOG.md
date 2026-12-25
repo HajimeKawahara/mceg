@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Search trials and contracts with `mceg resume`. Save a project's review
+  of one closed trial with `mceg trial finding`.
+- Trial plans can give a reason for each parent and use `archive_globs` to
+  retain specific declared files above a size limit. These options use
+  trial start v4. Existing records remain readable.
+
 ## 0.2.4 - 2026-12-23
 
 - Preview and create compact copies of closed trial histories with

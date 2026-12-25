@@ -152,10 +152,11 @@ even when a release is also installed.
 ```bash
 export PYTHONPATH=src
 python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_release_024_20261223 --root .
-python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_release_024_20261223 --root .
-python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_release_024_20261223 --root .
-python -m mceg audit mceg/evidence/mathematical_model_release_024_20261223.json --map /selected_files --root .
-python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_release_024_20261223 --investigation --root .
+python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_resume_20261225 --root .
+python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_resume_20261225 --root .
+python -m mceg audit mceg/evidence/mathematical_model_resume_20261225.json --map /selected_files --root .
+python -m mceg audit mceg/evidence/symbolic_resume_20261225.json --map /selected_files --root .
+python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_resume_20261225 --investigation --root .
 python -m mceg model mceg/contracts/mceg.mathematical_model.yaml --model declared_model_identity --format mermaid
 python -m mceg adoption mceg/adoptions/mathematical_model.yaml --root .
 python -m mceg coverage . --stage exploration
@@ -167,6 +168,16 @@ reviewed Assessment. Run it separately while [tracking](tracking.yaml) reports
 all three maintainer reviews as pending. Exploration returns `PENDING` (exit 0)
 and publication returns `FAIL` (exit 1). The graph describes software operations,
 so the adoption checks records and files without requesting SymPy identities.
+
+## Resuming a study on 2026-12-25
+
+At `10161fb`, CLI dispatch and contract discovery changed in both selections.
+Trial recording also changed in the mathematical model selection. All 116
+[model](evidence/mathematical_model_resume_20261225.json) and 52
+[symbolic](evidence/symbolic_resume_20261225.json) cases passed.
+The [resume tests](../tests/test_resume.py) exercise the new commands separately.
+The [previous adoption](https://github.com/HajimeKawahara/mceg/blob/b511d0026f75b4ae94b29b83b36a82f34e9a6ba2/mceg/adoptions/mathematical_model.yaml)
+retains the release selection. Maintainer review remains pending.
 
 ## Release verification for 0.2.4
 

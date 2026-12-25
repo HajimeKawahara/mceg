@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from fnmatch import fnmatchcase
 from hashlib import sha256
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
@@ -50,6 +51,7 @@ _ID = TypeAdapter(TrialID)
 class Parent(Record):
     trial_id: TrialID
     finish_sha256: Digest
+    reason: Text | None = None
 
 
 class _Description(Record):
@@ -60,6 +62,7 @@ class _Description(Record):
     expected_outputs: list[FileName] = Field(min_length=1)
     external_inputs: dict[str, Digest] = Field(default_factory=dict)
     max_object_bytes: int | None = Field(default=None, ge=0)
+    archive_globs: list[Text] | None = Field(default=None, min_length=1)
     revision: Text | None = None
     parent: Parent | None = None
     parents: list[Parent] | None = Field(default=None, min_length=1)
@@ -67,6 +70,18 @@ class _Description(Record):
     @property
     def lineage(self):
         return self.parents or ([self.parent] if self.parent else [])
+
+    def byte_limit(self, name):
+        if any(fnmatchcase(name, pattern) for pattern in self.archive_globs or ()):
+            return None
+        return self.max_object_bytes
+
+    def start_format(self):
+        if self.archive_globs or any(p.reason for p in self.lineage):
+            return "mceg-trial-start-v4"
+        if self.max_object_bytes is not None:
+            return "mceg-trial-start-v3"
+        return "mceg-trial-start-v2" if self.parents else "mceg-trial-start-v1"
 
     @model_validator(mode="after")
     def distinct_paths(self):
@@ -87,15 +102,16 @@ class Plan(_Description):
     inputs: list[FileName] = Field(min_length=1)
 
 
-def _validate_references(pins, references, limit):
-    if (references is None) != (limit is None):
+def _validate_references(pins, references, start):
+    if (references is None) != (start.max_object_bytes is None):
         raise ValueError("A byte limit requires a reference map")
-    if references and (set(references) - pins.keys() or min(references.values()) <= limit):
+    if references and any(name not in pins or start.byte_limit(name) is None
+                          or size <= start.max_object_bytes for name, size in references.items()):
         raise ValueError("References must identify pinned files larger than max_object_bytes")
 
 
 class Start(_Description):
-    format: Literal["mceg-trial-start-v1", "mceg-trial-start-v2", "mceg-trial-start-v3"]
+    format: Literal["mceg-trial-start-v1", "mceg-trial-start-v2", "mceg-trial-start-v3", "mceg-trial-start-v4"]
     trial_id: TrialID
     started_at: Timestamp
     inputs: dict[FileName, Digest] = Field(min_length=1)
@@ -103,11 +119,9 @@ class Start(_Description):
 
     @model_validator(mode="after")
     def record_format(self):
-        if (self.format == "mceg-trial-start-v3") != (self.max_object_bytes is not None):
-            raise ValueError("A byte limit requires trial start v3")
-        if self.max_object_bytes is None and (self.format == "mceg-trial-start-v2") != bool(self.parents):
-            raise ValueError("A parents list requires trial start v2, single parent uses v1")
-        _validate_references(self.inputs, self.referenced_inputs, self.max_object_bytes)
+        if self.format != self.start_format():
+            raise ValueError(f"Expected {self.start_format()} for these trial settings")
+        _validate_references(self.inputs, self.referenced_inputs, self)
         if any(p.trial_id == self.trial_id for p in self.lineage):
             raise ValueError("A trial cannot be its own parent")
         return self
@@ -152,7 +166,7 @@ def validate_pair(start, start_sha256, end):
         raise ValueError("Finish predates start")
     if (end.format == "mceg-trial-finish-v2") != (start.max_object_bytes is not None):
         raise ValueError("A byte limit requires trial finish v2")
-    _validate_references(end.outputs, end.referenced_outputs, start.max_object_bytes)
+    _validate_references(end.outputs, end.referenced_outputs, start)
     missing = set(start.expected_outputs) - end.outputs.keys()
     if (missing != end.capture_errors.keys() or set(end.outputs) - set(start.expected_outputs)
             or (end.capture == "complete") != (not missing)):
@@ -183,15 +197,12 @@ def begin(plan, *, work, store, max_object_bytes=None):
             raise ValueError(f"Output already exists: {name}")
     inputs, references = {}, {}
     for name in plan.inputs:
-        inputs[name], size = pin_file(work, name, store, max_object_bytes=plan.max_object_bytes)
+        inputs[name], size = pin_file(work, name, store, max_object_bytes=plan.byte_limit(name))
         if size is not None:
             references[name] = size
     trial_id = uuid4().hex
-    version = "v2" if plan.parents else "v1"
-    if plan.max_object_bytes is not None:
-        version = "v3"
     start = Start(**plan.model_dump(exclude={"inputs"}), inputs=inputs, trial_id=trial_id,
-                  format=f"mceg-trial-start-{version}",
+                  format=plan.start_format(),
                   referenced_inputs=references if plan.max_object_bytes is not None else None,
                   started_at=_now())
     data = encode(start.model_dump(exclude_none=True))
@@ -243,7 +254,7 @@ def finish(ticket, result, *, work, store):
             issues[name] = str(exc)
     for name in start.expected_outputs:
         try:
-            outputs[name], size = pin_file(work, name, store, max_object_bytes=start.max_object_bytes)
+            outputs[name], size = pin_file(work, name, store, max_object_bytes=start.byte_limit(name))
             if size is not None:
                 references[name] = size
         except (OSError, ValueError) as exc:
@@ -287,7 +298,7 @@ def list_trials(*, store, study=None, since=None):
             continue
         info = start.model_dump(include={"study", "trial_id", "scope", "settings", "parent", "parents", "started_at",
                                          "revision", "command", "expected_outputs", "max_object_bytes",
-                                         "referenced_inputs"},
+                                         "archive_globs", "referenced_inputs"},
                                 exclude_none=True)
         if not end:
             opened.append(info)

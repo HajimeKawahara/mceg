@@ -32,7 +32,7 @@ def trial_graph(*, store, study=None, match_files=False):
                             execution=end.execution if end else None,
                             capture=end.capture if end else None,
                             input_check=end.input_check if end else None)
-        declared = {p.trial_id: p.finish_sha256 for p in start.lineage}
+        declared = {p.trial_id: p for p in start.lineage}
         matches = defaultdict(list)
         inputs = sorted(start.inputs.items()) if match_files else ()
         for path, digest in inputs:
@@ -41,13 +41,15 @@ def trial_graph(*, store, study=None, match_files=False):
                 if _utc(previous.finished_at) < _utc(start.started_at):
                     matches[source].append(dict(path=path, sha256=digest))
         for source in sorted(declared.keys() | matches.keys()):
-            if source in declared and (source not in records or records[source][2] != declared[source]):
+            if source in declared and (source not in records or records[source][2] != declared[source].finish_sha256):
                 invalid.append(dict(trial_id=child, parent=source,
                                     error=f"Missing, open or changed parent {source}"))
                 continue
             pending.append(source)
             edges.append(dict(source=source, target=child, declared=source in declared,
                               finish_sha256=records[source][2], files=matches[source]))
+            if source in declared and declared[source].reason:
+                edges[-1]["reason"] = declared[source].reason
     edges.sort(key=lambda edge: (edge["target"], edge["source"]))
     return dict(nodes=[nodes[key] for key in sorted(nodes)], edges=edges, invalid=invalid,
                 match_files=match_files)

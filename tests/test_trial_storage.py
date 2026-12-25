@@ -204,3 +204,32 @@ def test_source_change_between_hashing_and_publication(work, tmp_path, monkeypat
     with pytest.raises(ValueError, match="changed|replaced"):
         trial.begin(PLAN, work=work, store=store)
     assert not list(store.iterdir())
+
+
+def test_archive_globs_pin_only_declared_paths_and_survive_source_changes(work, tmp_path):
+    store = tmp_path / "store"
+    (work / "data/unlisted").write_bytes(b"not an input")
+    plan = dict(PLAN, archive_globs=["data/*", "summ*"], max_object_bytes=0)
+    ticket = trial.begin(plan, store=store, work=work)
+    outputs(work)
+    end = trial.finish(ticket, RESULT, store=store, work=work)
+    assert end.referenced_outputs == {"table": 6}
+    assert sorted(p.read_bytes() for p in store.glob("objects/sha256/*/*")) == [b"input", b"ok"]
+    event = trial.list_trials(store=store)["events"][-1]
+    assert event["archive_globs"] == plan["archive_globs"]
+    assert event["referenced_inputs"] == {"config": 4}
+    start = json.loads((store / "trials" / end.trial_id / "start.json").read_bytes())
+    assert start["format"] == "mceg-trial-start-v4"
+    with pytest.raises(ValueError, match="v4"):
+        trial.Start.model_validate(dict(start, format="mceg-trial-start-v3"))
+    with pytest.raises(ValueError, match="References"):
+        trial.Start.model_validate(dict(start, referenced_inputs={"data/lines": 5}))
+    with pytest.raises(ValueError, match="References"):
+        trial.validate_pair(trial.Start.model_validate(start), end.start_sha256,
+                            end.model_copy(update=dict(referenced_outputs={"summary": 2})))
+    (work / "data/lines").write_bytes(b"overwritten")
+    (work / "summary").unlink()
+    restore(end.trial_id, store=store, root=tmp_path / "inputs", work=work)
+    restore(end.trial_id, store=store, root=tmp_path / "outputs", outputs=True, work=work)
+    assert (tmp_path / "inputs/data/lines").read_bytes() == b"input"
+    assert (tmp_path / "outputs/summary").read_bytes() == b"ok"

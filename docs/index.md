@@ -30,6 +30,7 @@ en/readiness
 en/adoption
 en/tracking
 en/trials
+en/resume
 en/research
 en/provenance
 en/evidence_audit

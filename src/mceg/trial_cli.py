@@ -19,7 +19,7 @@ def main(argv=None):
                            formatter_class=argparse.RawDescriptionHelpFormatter)
     start.add_argument("plan", type=Path, help="YAML or JSON plan for the next calculation")
     start.add_argument("--max-object-bytes", type=int, metavar="N",
-                       help="Record local files larger than N bytes by reference for both inputs and outputs")
+                       help="Reference larger inputs and outputs except those matched by the plan's archive_globs")
     start.epilog = (
         "Example plan.yaml with paths relative to --work\n"
         "  study: example.sort\n"
@@ -35,6 +35,11 @@ def main(argv=None):
     end.add_argument("result", type=Path,
                      help="YAML or JSON with execution (completed, failed or interrupted) and summary")
     end.epilog = 'Example result.json  {"execution": "completed", "summary": "Sorted two rows."}'
+    finding_cmd = sub.add_parser("finding", help="Save a provider's scoped review of a closed trial")
+    finding_cmd.add_argument("trial_id")
+    finding_cmd.add_argument("review", type=Path, help="Authored claim, evidence, judgment and optional decision")
+    finding_cmd.add_argument("--store", type=Path, required=True)
+    finding_cmd.add_argument("--output", type=Path, required=True, help="New contract file (YAML or JSON)")
     restore_cmd = sub.add_parser("restore", help="Copy verified local files into a new work directory")
     restore_cmd.add_argument("trial_id")
     restore_cmd.add_argument("--store", type=Path, required=True, help="Directory containing objects/")
@@ -84,6 +89,16 @@ def main(argv=None):
         command.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
+        if args.action == "finding":
+            from .migration import write_document
+            from .trial_finding import finding
+
+            if args.output.suffix not in {".yaml", ".yml", ".json"}:
+                raise ValueError("Use .yaml, .yml or .json for the new contract")
+            contract = finding(args.trial_id, read_document(args.review), store=args.store)
+            write_document(contract.model_dump(exclude_none=True, exclude_defaults=True), args.output)
+            print(args.output)
+            return 0
         if args.action == "begin":
             print(begin(read_document(args.plan), work=args.work, store=args.store,
                         max_object_bytes=args.max_object_bytes))
@@ -164,6 +179,8 @@ def main(argv=None):
                 kind = "declared parent" if edge["declared"] else "candidate file reuse"
                 count = f"  matches={len(edge['files'])}" if args.match_files else ""
                 lines.append(f"{edge['source']} -> {edge['target']}  {kind}{count}")
+                if "reason" in edge:
+                    lines.append(f"  {edge['reason']}")
                 lines.extend(f"  {item['path']}" for item in edge["files"])
             lines.extend(f"INVALID  {row['trial_id']}  {row['error']}" for row in report["invalid"])
             failed = bool(report["invalid"])

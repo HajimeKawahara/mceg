@@ -53,6 +53,8 @@ contracts for comparisons across several runs or revisions.
 ```bash
 mceg resume --study demo --purpose exploration --limit 2
 mceg resume -k record.py
+mceg resume -k held_gain --related
+mceg resume -k "independent split" --related --json
 mceg trial sources --store results/trial-store --path 'record.py' --json
 mceg check mceg/investigations/offset.yaml --decision fit --root results/trial-store --no-trial-guidance
 ```
@@ -65,13 +67,31 @@ archived bytes. The example keeps the script and references `scores.txt`,
 so pass `--work .` to verify both. The finish pin alone leaves source
 review and implementation file coverage unknown.
 
+The investigations directory may also hold case lists and protocols.
+During directory discovery under `mceg/investigations`, a top-level
+`schema_version`, `model`, `claims` or `assessments` key identifies a
+contract candidate. Other well-formed documents there are skipped.
+Syntax errors, duplicate keys and invalid candidates are reported.
+Explicit files and files under `mceg/contracts` always receive full validation.
+
+In the example, searching for `held_gain` finds the trial. With `--related`
+you also see why the project kept the baseline. Searching for
+`independent split` works in reverse and brings back the scores.
+
 - `--study` matches an exact trial study or a contract's `settings.study`
   in a context. A context can also link by `terminal_trial` and
   `finish_sha256`. Contracts without study information use the model ID.
-- `-k` searches trials and whole contracts independently, ignoring case.
-  Matching input and output paths include the recorded file digest.
-  `--purpose` and `--metric` filter trials only. Counts cover all matching
-  trials per store and study. The limit applies separately to recent
+- `-k` searches trials and contracts independently, ignoring case. The
+  report includes assumptions, decision scopes and descriptions of every
+  option. An unselected option is labeled `Alternative` unless the author
+  supplied a rejection reason. Matching file paths include the recorded digest.
+- `--related` follows one link from each direct search hit. The trial ID,
+  finish hash and any declared study must agree. A shared study name alone
+  cannot establish a link. Additional results are labeled `Related contract`
+  or `Related trial` and carry `"related": true` in JSON.
+- `--purpose` and `--metric` filter trials only, including linked trials.
+  Counts cover the results per store and study after expansion and before
+  applying the limit. The limit applies separately to recent
   finishes and open attempts. An open record gives no process status.
 - `--json` returns `contracts`, `studies` and `invalid`. Decision basis
   checks and trial pins are separate. An unavailable pin stays `UNKNOWN`.

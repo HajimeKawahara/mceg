@@ -9,11 +9,12 @@ import json
 from pathlib import Path
 
 import yaml
+from pydantic import ValidationError
 
 from .check import discover
 from .decisions import decision_basis_checks, select_decisions
 from .trial import _iter_trials, _utc
-from .validator import load_contract
+from .validator import load_contract, read_document
 
 
 def _matches(query, value, *, keys=False):
@@ -26,7 +27,7 @@ def _matches(query, value, *, keys=False):
     return value is not None and query in str(value).casefold()
 
 
-def _trials(store, study, query, purpose, metric, limit, pins, invalid):
+def _trials(store, study, query, purpose, metric, pins, invalid, hits):
     errors = []
     groups = defaultdict(list)
     local = {}
@@ -55,15 +56,27 @@ def _trials(store, study, query, purpose, metric, limit, pins, invalid):
             files = start.inputs | start.external_inputs | (end.outputs if end else {})
             row["matched_files"] = {k: v for k, v in files.items() if query in k.casefold() or query in v}
             if not row["matched_files"] and not _matches(query, row):
-                continue
+                if hits is None or not end:
+                    continue
+                # Keep eligible rows until contracts have been searched, without rereading the store.
+                row["related"] = True
+            elif hits is not None:
+                hits.add(key)
         groups[start.study].append(row)
+    invalid.extend(dict(store=str(store), **e) for e in errors)
+    return local, groups
 
+
+def _summaries(store, local, groups, linked, limit, invalid):
     for name, rows in sorted(groups.items()):
+        rows = [r for r in rows if not r.get("related") or r["trial_id"] in linked]
+        if not rows:
+            continue
         for row in rows:
             for parent in row["parents"]:
                 if local.get(parent["trial_id"]) != parent["finish_sha256"]:
-                    errors.append(dict(trial_id=row["trial_id"], parent=parent["trial_id"],
-                                       error="Missing, open or changed parent"))
+                    invalid.append(dict(store=str(store), trial_id=row["trial_id"], parent=parent["trial_id"],
+                                        error="Missing, open or changed parent"))
         rows.sort(key=lambda r: (_utc(r.get("finished_at", r["started_at"])), r["trial_id"]), reverse=True)
         recent = [r for r in rows if r["execution"] != "open"]
         opened = [r for r in rows if r["execution"] == "open"]
@@ -71,7 +84,6 @@ def _trials(store, study, query, purpose, metric, limit, pins, invalid):
                    purposes=dict(Counter(str(r["settings"].get("purpose", "unspecified")) for r in rows)),
                    with_metrics=sum(bool(r["metrics"]) for r in recent),
                    open=opened[:limit], recent=recent[:limit])
-    invalid.extend(dict(store=str(store), **e) for e in errors)
 
 
 def _context_links(contract, pins):
@@ -95,8 +107,24 @@ def _context_links(contract, pins):
     return links
 
 
-def _contract(path, study, query, pins):
-    c = load_contract(path)
+def _load_candidate(path, *, explicit):
+    """Only a discovered file under mceg/investigations can be an auxiliary document."""
+    try:
+        return load_contract(path)
+    except ValidationError:
+        if explicit or not any(p.parts[-2:] == ("mceg", "investigations") for p in path.parents):
+            raise
+        # Parsing errors, duplicate keys and recognizable but incomplete contracts stay visible.
+        data = read_document(path)
+        if isinstance(data, dict) and {"schema_version", "model", "claims", "assessments"} & data.keys():
+            raise
+        return None
+
+
+def _contract(path, study, pins, *, explicit):
+    c = _load_candidate(path, explicit=explicit)
+    if c is None:
+        return None
     links = _context_links(c, pins)
     studies = {v.settings["study"] for v in getattr(c, "contexts", []) if "study" in v.settings}
     studies.update(name for link in links if link["status"] == "PASS" for name in link["studies"])
@@ -114,6 +142,7 @@ def _contract(path, study, query, pins):
     row = dict(path=str(path), model=c.model.id, description=c.model.description, trial_links=links,
                studies=sorted(studies, key=str),
                contexts=[dict(id=x.id, scope=x.scope, settings=x.settings) for x in getattr(c, "contexts", [])],
+               assumptions=[x.statement for x in c.assumptions],
                limitations=[x.statement for x in c.limitations],
                claims=[x.model_dump(exclude_none=True) for x in c.claims],
                assessments=[x.model_dump(exclude_none=True) for x in getattr(c, "assessments", [])
@@ -123,45 +152,63 @@ def _contract(path, study, query, pins):
                decisions=choices,
                pending=[x.model_dump(exclude_none=True) for x in getattr(c, "follow_ups", [])
                         if x.id not in resolved])
-    return row if not query or _matches(query, row) else None
+    return row
 
 
-def resume(*, stores=(), paths=(), study=None, query=None, purpose=None, metric=None, limit=5):
+def resume(*, stores=(), paths=(), study=None, query=None, purpose=None, metric=None, limit=5, related=False):
     """Return matching studies and contracts. The limit applies separately to recent and open trials."""
     if limit < 1:
         raise ValueError("Use a positive trial limit")
     query = query.casefold() if query else None
     invalid, pins = [], defaultdict(set)
-    groups = [entry for store in dict.fromkeys(stores)
-              for entry in _trials(store, study, query, purpose, metric, limit, pins, invalid)]
+    hits, linked = set(), set()
+    trials = {store: _trials(store, study, query, purpose, metric, pins, invalid, hits if related else None)
+              for store in dict.fromkeys(stores)}
     contracts = []
-    for path in discover([Path(p) for p in paths], suffixes=(".yaml", ".yml", ".json"),
+    inputs = {Path(p).resolve() for p in paths}
+    for path in discover(inputs, suffixes=(".yaml", ".yml", ".json"),
                          directories=("mceg/contracts", "mceg/investigations", "contracts")):
         try:
-            row = _contract(path, study, query, pins)
+            row = _contract(path, study, pins, explicit=path in inputs)
         except (OSError, ValueError, yaml.YAMLError) as exc:
             invalid.append(dict(path=str(path), error=str(exc)))
             continue
-        if row:
-            contracts.append(row)
-            for link in row["trial_links"]:
-                if link["status"] == "FAIL":
-                    invalid.append(dict(path=str(path), trial_id=link["trial_id"],
-                                        error="Changed or conflicting trial finish"))
-            for choice in row["decisions"]:
-                if choice["basis_status"] == "FAIL":
-                    invalid.append(dict(path=str(path), error=f"Changed basis for {choice['id']}@{choice['revision']}"))
+        if not row:
+            continue
+        direct = not query or _matches(query, row)
+        verified = {link["trial_id"] for link in row["trial_links"] if link["status"] == "PASS"}
+        include = direct or not hits.isdisjoint(verified)
+        for link in row["trial_links"]:
+            if link["status"] == "FAIL" and (include or link["trial_id"] in hits):
+                invalid.append(dict(path=str(path), trial_id=link["trial_id"],
+                                    error="Changed or conflicting trial finish"))
+        if not include:
+            continue
+        # Expand direct hits once. A linked contract cannot pull in more trials.
+        if not direct:
+            row["related"] = True
+        elif related:
+            linked.update(verified)
+        contracts.append(row)
+        for choice in row["decisions"]:
+            if choice["basis_status"] == "FAIL":
+                invalid.append(dict(path=str(path), error=f"Changed basis for {choice['id']}@{choice['revision']}"))
+    groups = [entry for store, (local, rows) in trials.items()
+              for entry in _summaries(store, local, rows, linked, limit, invalid)]
     return dict(contracts=contracts, studies=groups, invalid=invalid)
 
 
 def _lines(report):
     for c in report["contracts"]:
-        yield f"{c['model']}  {c['path']}"
+        label = "Related contract  " if c.get("related") else ""
+        yield f"{label}{c['model']}  {c['path']}"
         yield f"  {c['description']}"
         for context in c["contexts"]:
             yield f"  Context {context['id']}  {context['scope']}"
         for link in c["trial_links"]:
             yield f"  Trial pin {link['status']}  {link['trial_id']}"
+        for text in c["assumptions"]:
+            yield f"  Assumption  {text}"
         for claim in c["claims"]:
             revision = claim.get("revision")
             label = claim["id"] + ("@" + revision if revision else "")
@@ -176,13 +223,16 @@ def _lines(report):
             yield f"  Evidence {e['id']}{result}  {e['summary']}  {' '.join(e['sources'])}"
         for d in c["decisions"]:
             yield f"  Decision {d['id']}@{d['revision']}  {d['question']}  basis={d['basis_status']}"
+            yield f"    Scope  {d['scope']}"
             if d["superseded_by"]:
                 yield f"    Superseded by {', '.join(d['superseded_by'])}"
             for option in d["options"]:
                 if option["id"] == d["selected"]:
                     yield f"    Selected {option['id']}  {option['description']}  {' '.join(d['reasons'])}"
                 elif option.get("rejection_reason"):
-                    yield f"    Rejected {option['id']}  {option['rejection_reason']}"
+                    yield f"    Rejected {option['id']}  {option['description']}  {option['rejection_reason']}"
+                else:
+                    yield f"    Alternative {option['id']}  {option['description']}"
             for text in d["limitations"]:
                 yield f"    Limit  {text}"
             for text in d["reconsider_when"]:
@@ -195,7 +245,8 @@ def _lines(report):
         yield f"{s['study']}  {s['store']}"
         yield f"  Matching trials  {s['counts']}  with metrics={s['with_metrics']}  purposes={s['purposes']}"
         for r in s["open"] + s["recent"]:
-            yield f"  {r['trial_id']}  {r['execution']}  {r['scope']}"
+            label = "Related trial  " if r.get("related") else ""
+            yield f"  {label}{r['trial_id']}  {r['execution']}  {r['scope']}"
             if r["revision"]:
                 yield f"    Revision {r['revision']}"
             if r["settings"]:
@@ -223,6 +274,8 @@ def main(argv=None):
     parser.add_argument("--store", type=Path, action="append", help="Trial store (repeatable)")
     parser.add_argument("--study", help="Exact study ID")
     parser.add_argument("-k", "--search", help="Case-insensitive text or file name")
+    parser.add_argument("--related", action="store_true",
+                        help="Include trials or contracts linked to a search hit by a verified finish pin")
     parser.add_argument("--purpose", help="Filter trials by the provider's settings.purpose")
     parser.add_argument("--metric", help="Select one named metric and trials that recorded it")
     parser.add_argument("--limit", type=int, default=5, help="Recent and open trials per study (default 5)")
@@ -233,7 +286,7 @@ def main(argv=None):
     paths = args.paths or [p for p in (Path("mceg/contracts"), Path("mceg/investigations")) if p.is_dir()]
     try:
         report = resume(stores=stores, paths=paths, study=args.study, query=args.search,
-                        purpose=args.purpose, metric=args.metric, limit=args.limit)
+                        purpose=args.purpose, metric=args.metric, limit=args.limit, related=args.related)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(json.dumps(report, ensure_ascii=False, indent=2) if args.json else "\n".join(_lines(report)))

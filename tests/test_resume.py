@@ -36,6 +36,57 @@ def record(work, result=RESULT, **changes):
     return end.trial_id
 
 
+@pytest.fixture
+def reviewed(work):
+    key = record(work, revision="initial-fit")
+    contract = finding(key, read_document(DEMO / "review.yaml"), store=work["store"])
+    path = Path("mceg/investigations/fit.json")
+    path.parent.mkdir(parents=True)
+    path.write_text(contract.model_dump_json())
+    return path, key
+
+
+def test_mixed_investigations_preserve_strict_contract_validation(reviewed, capsys):
+    path, _ = reviewed
+    cases = path.with_name("cases.json")
+    cases.write_text('{"validation_version": 1, "cases": [{"model": "baseline"}]}')
+    path.with_name("protocol.yaml").write_text("investigation_version: 1\nprotocol: split\n")
+    for args in ([], ["."], [str(path.parent)]):
+        assert main(["resume", *args, "--json"]) == 0
+        result = json.loads(capsys.readouterr().out)
+        assert not result["invalid"] and len(result["contracts"]) == 1
+    assert main(["resume", ".", str(cases), "--json"]) == 1
+    assert json.loads(capsys.readouterr().out)["invalid"][0]["path"] == str(cases.resolve())
+
+    bad = Path("mceg/contracts/incomplete.json")
+    bad.parent.mkdir()
+    bad.write_text("{}")
+    path.with_name("broken.yaml").write_text("schema_version: '0.6'\n")
+    path.with_name("missing-version.json").write_text('{"model": {}, "claims": []}')
+    path.with_name("truncated.json").write_text('{"schema_version":')
+    assert main(["resume", "--json"]) == 1
+    result = json.loads(capsys.readouterr().out)
+    assert len(result["contracts"]) == 1
+    assert {Path(i["path"]).name for i in result["invalid"]} == {
+        "incomplete.json", "broken.yaml", "missing-version.json", "truncated.json"}
+
+
+def test_search_and_print_assumptions_scope_and_every_option(reviewed, capsys):
+    path, _ = reviewed
+    data = read_document(path)
+    data["assumptions"] = [dict(statement="Constant variance across runs.", evidence=["observation"])]
+    data["decisions"][0]["options"].append(dict(id="weighted_fit", description="Apply weights."))
+    path.write_text(json.dumps(data))
+    for term in ("CONSTANT variance", "weighted_fit", "Apply weights", "Next comparison"):
+        assert main(["resume", "-k", term]) == 0
+        output = capsys.readouterr().out
+        assert "Constant variance across runs." in output and "Next comparison" in output
+        assert "Alternative weighted_fit  Apply weights." in output
+        assert "Rejected extended  Add a term.  Lower held-out score." in output
+    report = resume(paths=[path], query="constant variance")
+    assert report["contracts"][0]["assumptions"] == ["Constant variance across runs."]
+
+
 def test_example_and_review_are_readable_from_another_session(work, capsys):
     Path("record.py").write_bytes((DEMO / "record.py").read_bytes())
     runpy.run_path("record.py")
@@ -73,7 +124,52 @@ def test_example_and_review_are_readable_from_another_session(work, capsys):
     assert "Rejected extended" in text and "Reconsider when" in text
     assert "Open question" in text and "contradicted" in text
     assert "Matching trials" not in text
+    for query in ("held_gain", "record.py", "independent split"):
+        assert main(["resume", "-k", query, "--related", "--json"]) == 0
+        data = json.loads(capsys.readouterr().out)
+        contract, = data["contracts"]
+        trial_row, = data["studies"][0]["recent"]
+        assert contract["trial_links"][0]["trial_id"] == trial_row["trial_id"] == key
+        assert contract.get("related", False) == (query != "independent split")
+        assert trial_row.get("related", False) == (query == "independent split")
     assert {p: p.read_bytes() for p in folder.iterdir()} == previous
+
+
+def test_related_is_one_step_and_obeys_trial_filters(work, reviewed, capsys):
+    path, key = reviewed
+    second = record(work, settings={"purpose": "replay"})
+    args = dict(paths=[path], stores=[work["store"]])
+    assert not resume(**args, query="initial-fit")["contracts"]
+    assert not resume(**args, query="independent split", related=True, purpose="replay")["studies"]
+    assert not resume(**args, query="independent split", related=True, metric="other")["studies"]
+    assert main(["resume", "-k", "independent split", "--related", "--limit", "1"]) == 0
+    assert f"Related trial  {key}" in capsys.readouterr().out
+    data = read_document(path)
+    other = finding(second, read_document(DEMO / "review.yaml"), store=work["store"])
+    data["contexts"].append(dict(other.contexts[0].model_dump(), id="other"))
+    path.write_text(json.dumps(data))
+    report = resume(**args, query="initial-fit", related=True)
+    assert report["contracts"][0]["related"] and not report["invalid"]
+    assert [t["trial_id"] for t in report["studies"][0]["recent"]] == [key]
+
+
+@pytest.mark.parametrize("digest", [None, "0" * 64])
+def test_related_never_follows_an_unverified_link(work, reviewed, digest):
+    path, key = reviewed
+    data = read_document(path)
+    data.pop("decisions")
+    settings = data["contexts"][0]["settings"]
+    if digest:
+        settings["finish_sha256"] = digest
+    else:
+        settings.pop("finish_sha256")
+    path.write_text(json.dumps(data))
+    args = dict(paths=[path], stores=[work["store"]], related=True)
+    first = resume(**args, query="initial-fit")
+    assert not first["contracts"] and first["studies"][0]["recent"][0]["trial_id"] == key
+    second = resume(**args, query="extra term")
+    assert not second["studies"] and second["contracts"]
+    assert bool(first["invalid"]) == bool(second["invalid"]) == bool(digest)
 
 
 def test_review_requires_closed_trial_and_explicit_judgment(work):

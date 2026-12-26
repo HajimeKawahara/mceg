@@ -151,13 +151,13 @@ even when a release is also installed.
 
 ```bash
 export PYTHONPATH=src
-python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_release_030_20261226 --root .
-python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_release_030_20261226 --root .
-python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_release_030_20261226 --root .
-python -m mceg audit mceg/evidence/read_document_release_030_20261226.json --map /selected_files --root .
-python -m mceg audit mceg/evidence/mathematical_model_release_030_20261226.json --map /selected_files --root .
-python -m mceg audit mceg/evidence/symbolic_release_030_20261226.json --map /selected_files --root .
-python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_release_030_20261226 --investigation --root .
+python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_release_031_20261226 --root .
+python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_release_031_20261226 --root .
+python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_release_031_20261226 --root .
+python -m mceg audit mceg/evidence/read_document_release_031_20261226.json --map /selected_files --root .
+python -m mceg audit mceg/evidence/mathematical_model_release_031_20261226.json --map /selected_files --root .
+python -m mceg audit mceg/evidence/symbolic_release_031_20261226.json --map /selected_files --root .
+python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_release_031_20261226 --investigation --root .
 python -m mceg model mceg/contracts/mceg.mathematical_model.yaml --model declared_model_identity --format mermaid
 python -m mceg adoption mceg/adoptions/mathematical_model.yaml --root .
 python -m mceg coverage . --stage exploration
@@ -169,6 +169,15 @@ reviewed Assessment. Run it separately while [tracking](tracking.yaml) reports
 all three maintainer reviews as pending. Exploration returns `PENDING` (exit 0)
 and publication returns `FAIL` (exit 1). The graph describes software operations,
 so the adoption checks records and files without requesting SymPy identities.
+
+## Release verification for 0.3.1
+
+At `c65f4c5`, only `pyproject.toml` changed in each selection since its
+previous run. All 7 [document loading](evidence/read_document_release_031_20261226.json),
+116 [mathematical model](evidence/mathematical_model_release_031_20261226.json)
+and 52 [symbolic](evidence/symbolic_release_031_20261226.json) cases passed.
+The [previous adoption](https://github.com/HajimeKawahara/mceg/blob/9cd4516909dd0f08a1fc4f5d2a393e09563630ac/mceg/adoptions/mathematical_model.yaml)
+retains the earlier selection. Maintainer review remains pending.
 
 ## Release verification for 0.3.0
 

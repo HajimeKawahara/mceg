@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.3.1 - 2026-12-26
+
+### Record human and AI collaboration
+
+A study can now preserve how people and agents shaped the investigation.
+Append a short entry to [`contributions`](https://github.com/HajimeKawahara/mceg/blob/v0.3.1/docs/en/studies.md#record-human-and-ai-collaboration)
+when someone proposes an idea, checks it or helps revise the interpretation.
+`mceg state` displays and compares these entries separately from scientific
+reviews. The frozen study covers the contribution history.
+
+### Example prompt for a research agent
+
+```text
+As we work, append brief entries to the study's contributions list.
+For each entry, give the actor (human, ai, joint or unknown) and a summary
+of what changed. Cite earlier MCEG findings when they influenced a choice.
+Keep private conversations out of the record.
+```
+
+Existing studies and frozen records remain readable. Studies that use
+`contributions` require MCEG 0.3.1 or later.
+
 ## 0.3.0 - 2026-12-26
 
 ### The study is a research deliverable

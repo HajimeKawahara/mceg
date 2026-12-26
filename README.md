@@ -1,7 +1,7 @@
 # MCEG · Model Contracts and Evidence Graphs
 
 **What did this study establish, under which assumptions, and what remains open?**
-**In MCEG 0.3.0, the study itself is a research deliverable.** Researchers
+**The MCEG study itself is a research deliverable.** Researchers
 and agents use the same study to define the question, track what changes
 after each experiment and publish a scoped answer with its evidence and
 limits. A paper or figure can cite the frozen version.
@@ -12,7 +12,8 @@ limits. A paper or figure can cite the frozen version.
 
 ## Example prompt for a research agent
 
-Adapt this example to your data and scientific question.
+Adapt this example to your data and scientific question. MCEG 0.3.1 adds an
+optional [history of human and AI contributions](https://github.com/HajimeKawahara/mceg/blob/v0.3.1/docs/en/studies.md#record-human-and-ai-collaboration).
 
 ```text
 Deliver an MCEG study asking whether the Hα profile of KELT-9b
@@ -20,6 +21,11 @@ distinguishes an absorption-only model from one with line emission.
 Start mceg/studies/halpha.yaml with explicit assumptions, data selection
 and a completion criterion for each goal. Separate numerical convergence,
 agreement with the observations and the ability to distinguish the models.
+
+As we work, append brief entries to the study's contributions list.
+Record what each person or agent contributed, what we decided together
+and how that changed the investigation. Cite prior findings when they
+influenced a choice. Leave out private conversation details.
 
 Commit the initial study. Look for prior decisions with
 mceg resume -k halpha --related. After each test, link the evidence
@@ -36,15 +42,15 @@ the release record together with the study and all referenced files.
 
 ## From question to research result
 
-In the [worked study](https://github.com/HajimeKawahara/mceg/blob/v0.3.0/docs/en/studies.md), a coarse integration grid misses
+In the [worked study](https://github.com/HajimeKawahara/mceg/blob/v0.3.1/docs/en/studies.md), a coarse integration grid misses
 the accuracy target. A finer grid passes. Both candidate profiles still fit
 the observation. All three findings belong in the final result.
 
-From the root of the [0.3.0 checkout](https://github.com/HajimeKawahara/mceg/tree/v0.3.0),
+From the root of the [0.3.1 checkout](https://github.com/HajimeKawahara/mceg/tree/v0.3.1),
 compare the initial goals with the reviewed evidence.
 
 ```bash
-python -m pip install 'mceg==0.3.0'
+python -m pip install 'mceg==0.3.1'
 cd examples/research/study
 out=$(mktemp -d)
 mceg state study.yaml --compare initial.yaml
@@ -90,13 +96,13 @@ decide scientific validity for you.
 
 Does an H₂ solubility calculation agree with the formula or with measurements?
 In a fresh temporary directory with Python 3.10+ and curl, inspect one
-[released example](https://github.com/HajimeKawahara/mceg/blob/v0.3.0/examples/v02/h2_solubility.yaml).
+[released example](https://github.com/HajimeKawahara/mceg/blob/v0.3.1/examples/v02/h2_solubility.yaml).
 This POSIX example needs no checkout, solver or AI service.
 
 ```bash
 python -m venv .venv
-.venv/bin/python -m pip install 'mceg==0.3.0'
-curl -fsSL https://raw.githubusercontent.com/HajimeKawahara/mceg/v0.3.0/examples/v02/h2_solubility.yaml -o h2.yaml
+.venv/bin/python -m pip install 'mceg==0.3.1'
+curl -fsSL https://raw.githubusercontent.com/HajimeKawahara/mceg/v0.3.1/examples/v02/h2_solubility.yaml -o h2.yaml
 .venv/bin/mceg explain h2.yaml --claim formula_evaluation --json
 .venv/bin/mceg explain h2.yaml --claim physical_accuracy --json
 ```

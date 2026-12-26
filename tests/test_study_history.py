@@ -99,3 +99,24 @@ def test_study_since_compares_scoped_goals_and_their_historical_contract(tmp_pat
     assert {g["id"] for g in current["changes"]["goals"]} == set(changed)
     assert {p: p.read_bytes() for p in root.iterdir() if p.is_file()} == dirty
     assert git("status", "--porcelain") == "M project/profile.yaml"
+
+
+def test_study_since_tracks_an_added_ai_contribution_without_changing_reviews(tmp_path, git):
+    example = Path(__file__).resolve().parents[1] / "examples/research/study"
+    study = copytree(example, tmp_path / "project") / "study.yaml"
+    data = read_document(study)
+    human = dict(actor="human", kind="proposal", summary="Set the integration tolerance to 0.02.")
+    ai = dict(actor="ai", kind="analysis", summary="Compared the two grid errors.",
+              source="Integration notes", mceg_basis=["coarse_review", "refined_review"])
+    data["contributions"] = [human]
+    study.write_text(json.dumps(data))
+    git("add", "project")
+    git("commit", "-qm", "Record the study proposal")
+    data["contributions"].append(ai)
+    study.write_text(json.dumps(data))
+
+    report = study_state(study, since="HEAD")
+    assert report["complete"] and report["contributions"] == [human, ai]
+    assert report["changes"]["study"] == {"contributions": {"before": [human], "after": [human, ai]}}
+    assert not report["changes"]["goals"]
+    assert {g["origin"] for g in report["goals"] if g.get("selection")} == {"reviewed"}

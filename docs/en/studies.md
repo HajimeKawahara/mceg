@@ -66,6 +66,48 @@ directly inside that directory. Use `--root DIR` for a different layout.
 Use normalized relative paths under the root for contracts and protocols.
 The CLI takes study and output filenames relative to the working directory.
 
+## Record human and AI collaboration
+
+Append to the optional top-level `contributions` list when someone changes
+the question, designs a test, spots a problem or helps interpret a result.
+Keep a brief account of what each participant did and how it affected the
+study. For example, a researcher and an agent might work together as follows.
+
+```yaml
+contributions:
+  - actor: human
+    kind: hypothesis_generation
+    summary: Suggested testing whether one atmosphere can explain both lines.
+  - actor: ai
+    kind: test_design
+    summary: Kept the emitting area fixed to isolate the effect of atmospheric structure.
+    mceg_basis:
+      - The pilot study's geometry@1 review left the need for a second atmosphere open.
+  - actor: human
+    summary: Pointed out that a single observation might dominate the comparison.
+  - actor: joint
+    summary: Agreed to repeat the comparison with each observation held out in turn.
+    source: Planning notes, revision 2
+```
+
+Only `actor` and `summary` are required per entry. Use `human`, `ai`,
+`joint` for a shared contribution, or `unknown` when attribution is unclear.
+Choose `kind` in the project's own terms. An optional `source` can point to
+a planning note without copying a private conversation. Use `mceg_basis`
+to identify prior records and explain how they influenced this step.
+Search history alone cannot establish influence.
+
+`mceg state` shows entries in the supplied order. `--compare` and `--since`
+compare positions and report the previous and current lists under
+`changes.study.contributions` in JSON. MCEG records the project's account.
+It does not verify authorship or resolve these citations. Keep evidence and
+reviews in the selected contracts. Adding an entry leaves scientific support,
+goal revisions and completion unchanged. The manifest hash covers the list,
+so `--verify` detects edits after freezing.
+
+Older studies need no changes. MCEG 0.3.0 rejects manifests containing the
+new field.
+
 ## Select a review
 
 Use [resume](resume.md) to find relevant records and

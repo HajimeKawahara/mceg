@@ -1,12 +1,38 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 - 2026-12-26
 
-- Build a research result in a versioned study. Use `mceg state` to inspect
-  goals, compare earlier selections, freeze a scoped answer and verify its
-  record and file identities. A study can retain contradictions and reviewed
-  inconclusive comparisons.
+### The study is a research deliverable
 
+MCEG now carries the research question from the first open goals to a
+versioned result that a paper can cite. Researchers and agents work on
+the same study throughout the investigation. A contradicted claim or a
+reviewed inconclusive comparison can complete a goal. An untested
+required goal keeps the study open.
+
+### Example prompt for a research agent
+
+```text
+Deliver an MCEG study answering [question] for [data and scope].
+Define the goals and completion criteria in mceg/studies/result.yaml.
+Commit the initial study. Use mceg resume to recover prior decisions.
+After each experiment, connect the evidence and assessment to the goal
+and run mceg state mceg/studies/result.yaml --since HEAD before committing.
+Explain which assumptions changed and retain negative results. For an
+inconclusive comparison, give the sensitivity, remaining alternatives
+and conditions for reconsideration. Report open required goals.
+Once the required goals are complete, run these commands with a new file.
+mceg state mceg/studies/result.yaml --freeze release.json
+mceg state mceg/studies/result.yaml --verify release.json
+Return the study, contracts, referenced files and release.json together.
+```
+
+### What changed
+
+- Use [`mceg state`](https://github.com/HajimeKawahara/mceg/blob/v0.3.0/docs/en/studies.md)
+  to inspect goals, compare with a Git revision or another manifest, freeze
+  a result and verify its identities. Verification checks records and files.
+  Scientific judgments stay with the project. Existing contract schemas are unchanged.
 - Search trials and contracts with `mceg resume`. Save a project's review
   of one closed trial with `mceg trial finding`.
 - `resume` skips auxiliary investigation documents during discovery and

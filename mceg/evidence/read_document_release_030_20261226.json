@@ -1,0 +1,32 @@
+{
+  "command": "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -q -rs -p no:cacheprovider tests/test_validator.py::test_ambiguous_or_unsafe_yaml_is_rejected tests/test_v02.py::test_json_exponents_and_duplicate_keys_are_handled_consistently",
+  "working_directory": ".",
+  "started_at": "2026-12-26T00:22:10.879947Z",
+  "finished_at": "2026-12-26T00:22:11.374708Z",
+  "base_commit": "3c123de80ced108a429fa46645208f56a1fccf89",
+  "implementation_revision": "selected-files-sha256:b0aea762823fb250aed954b52ebe4f27664fafb7b718fb21875a1b2f0480a6b1",
+  "python": "3.12.2",
+  "platform": "Linux-6.8.0-111-generic-x86_64-with-glibc2.35",
+  "dependencies": {
+    "pytest": "8.3.3",
+    "pydantic": "2.13.3",
+    "pydantic-core": "2.46.3",
+    "PyYAML": "6.0.2",
+    "sympy": "1.14.0"
+  },
+  "exit_code": 0,
+  "pytest_output": ".......                                                                  [100%]\n7 passed in 0.29s\n",
+  "selected_files": {
+    "pyproject.toml": "35cdcd98ab289dd04e10ed95ca86306b917e6614b2bd1d2f5d14c6cff507e247",
+    "src/mceg/conditions.py": "de6c20898a04254cecca6f5bbd2cb24311e7c79b8519db177bf7cf3da73ecb0b",
+    "src/mceg/dependencies.py": "9e58e3b0d96d58d87eadd08c148f1cb95f6e41b10c325f03c5e1cf496e219b06",
+    "src/mceg/schema_v02.py": "feee277bb29d07a46672a6ed5450d23a6d9632479c42da89d10fbe538f9bf5de",
+    "src/mceg/schema_v06.py": "1ed49264923e4bf478275f3970cdc1580ed0220f8f423b6f78fe621a7c3f9804",
+    "src/mceg/symbolic.py": "c43c3c72367894bd19d17f134cac3aaaa631c15c5f61b2174425c39ae60cb6f4",
+    "src/mceg/validator.py": "bec90f90ed14ed8dd2b42ce2a2b15d5e1f5aca6bac48769fac25ad67c8668b0a",
+    "tests/test_v02.py": "b61baaffd8a9e30c63473f5d2418281932951a7bb30424f12e25e83eb1c2eab5",
+    "tests/test_validator.py": "6c02689784ee8ce7ebfe23ccb22f93f564f566b68fb6ce94e4a56485b46296bc"
+  },
+  "selected_files_unchanged_during_run": true,
+  "scope": "Six rejected YAML inputs, one JSON exponent and duplicate-key case. Limited to the selected loader tests. Parser security and schema completeness remain outside this review."
+}

@@ -1,24 +1,50 @@
 # MCEG · Model Contracts and Evidence Graphs
 
 **What did this study establish, under which assumptions, and what remains open?**
-Build a research result in MCEG as you investigate it. Start with a question,
-link each claim to its evidence and limits, then freeze a scoped answer that
-others can inspect without running the model.
+**In MCEG 0.3.0, the study itself is a research deliverable.** Researchers
+and agents use the same study to define the question, track what changes
+after each experiment and publish a scoped answer with its evidence and
+limits. A paper or figure can cite the frozen version.
 
 [Presentation at Tohoku University (Dec 17, 2026)](https://github.com/user-attachments/files/36577792/MCEG_20261217_tohoku_univ.pdf)
 · [Documentation](https://github.com/HajimeKawahara/mceg/tree/main/docs/en)
 · [Releases](https://github.com/HajimeKawahara/mceg/releases)
 
+## Example prompt for a research agent
+
+Adapt this example to your data and scientific question.
+
+```text
+Deliver an MCEG study asking whether the Hα profile of KELT-9b
+distinguishes an absorption-only model from one with line emission.
+Start mceg/studies/halpha.yaml with explicit assumptions, data selection
+and a completion criterion for each goal. Separate numerical convergence,
+agreement with the observations and the ability to distinguish the models.
+
+Commit the initial study. Look for prior decisions with
+mceg resume -k halpha --related. After each test, link the evidence
+and assessment to the relevant goal. Before committing the update,
+run mceg state mceg/studies/halpha.yaml --since HEAD and explain
+which goals changed and why.
+
+Keep failed comparisons. If the data cannot distinguish the models,
+report the sensitivity, surviving alternatives and what would change
+that conclusion. Leave untested goals open. If required goals remain
+open, report the gaps. Otherwise freeze and verify the study and return
+the release record together with the study and all referenced files.
+```
+
 ## From question to research result
 
-In the [worked study](docs/en/studies.md), a coarse integration grid misses
+In the [worked study](https://github.com/HajimeKawahara/mceg/blob/v0.3.0/docs/en/studies.md), a coarse integration grid misses
 the accuracy target. A finer grid passes. Both candidate profiles still fit
 the observation. All three findings belong in the final result.
 
-From this checkout with the development version installed, compare the
-initial goals with the reviewed evidence.
+From the root of the [0.3.0 checkout](https://github.com/HajimeKawahara/mceg/tree/v0.3.0),
+compare the initial goals with the reviewed evidence.
 
 ```bash
+python -m pip install 'mceg==0.3.0'
 cd examples/research/study
 out=$(mktemp -d)
 mceg state study.yaml --compare initial.yaml
@@ -27,8 +53,8 @@ mceg state study.yaml --verify "$out/release.json"
 ```
 
 Share the study, contracts, selected files and release record together.
-The same study can evolve as new evidence arrives. A paper or figure can
-cite the exact version it uses.
+The record pins file identities. Verification checks those identities
+without running the model or deciding whether the interpretation is correct.
 
 ## Three layers
 
@@ -64,13 +90,13 @@ decide scientific validity for you.
 
 Does an H₂ solubility calculation agree with the formula or with measurements?
 In a fresh temporary directory with Python 3.10+ and curl, inspect one
-[released example](https://github.com/HajimeKawahara/mceg/blob/v0.2.1/examples/v02/h2_solubility.yaml).
+[released example](https://github.com/HajimeKawahara/mceg/blob/v0.3.0/examples/v02/h2_solubility.yaml).
 This POSIX example needs no checkout, solver or AI service.
 
 ```bash
 python -m venv .venv
-.venv/bin/python -m pip install 'mceg==0.2.1'
-curl -fsSL https://raw.githubusercontent.com/HajimeKawahara/mceg/v0.2.1/examples/v02/h2_solubility.yaml -o h2.yaml
+.venv/bin/python -m pip install 'mceg==0.3.0'
+curl -fsSL https://raw.githubusercontent.com/HajimeKawahara/mceg/v0.3.0/examples/v02/h2_solubility.yaml -o h2.yaml
 .venv/bin/mceg explain h2.yaml --claim formula_evaluation --json
 .venv/bin/mceg explain h2.yaml --claim physical_accuracy --json
 ```

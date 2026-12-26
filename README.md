@@ -12,7 +12,9 @@ limits. A paper or figure can cite the frozen version.
 
 ## Example prompt for a research agent
 
-Adapt this example to your data and scientific question.
+Adapt this example to your data and scientific question. The optional
+[contribution history](docs/en/studies.md#record-human-and-ai-collaboration) requires a reader
+newer than 0.3.0.
 
 ```text
 Deliver an MCEG study asking whether the Hα profile of KELT-9b
@@ -20,6 +22,11 @@ distinguishes an absorption-only model from one with line emission.
 Start mceg/studies/halpha.yaml with explicit assumptions, data selection
 and a completion criterion for each goal. Separate numerical convergence,
 agreement with the observations and the ability to distinguish the models.
+
+As we work, append brief entries to the study's contributions list.
+Record what each person or agent contributed, what we decided together
+and how that changed the investigation. Cite prior findings when they
+influenced a choice. Leave out private conversation details.
 
 Commit the initial study. Look for prior decisions with
 mceg resume -k halpha --related. After each test, link the evidence

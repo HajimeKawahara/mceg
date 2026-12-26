@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Record human, AI and joint work in a study's optional `contributions`
+  list, from proposing a hypothesis to revising an interpretation.
+  `mceg state` displays and compares these entries separately from scientific
+  reviews. Existing studies and frozen records remain readable.
+
 ## 0.3.0 - 2026-12-26
 
 ### The study is a research deliverable

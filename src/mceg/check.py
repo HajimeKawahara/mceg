@@ -27,7 +27,7 @@ from ._display import (add_language_argument, detail, language_command,
                        translate, wrap)
 
 
-def discover(paths):
+def discover(paths, *, directories=("mceg/contracts", "contracts"), suffixes=(".yaml", ".yml")):
     """Prefer conventional contract directories; never import provider code."""
     found = set()
     for path in paths:
@@ -37,10 +37,10 @@ def discover(paths):
         if path.is_file():
             found.add(path)
             continue
-        roots = [p for p in (path / "mceg/contracts", path / "contracts") if p.is_dir()]
+        roots = [path / name for name in directories if (path / name).is_dir()]
         for root in roots or [path]:
             found.update(p.resolve() for p in root.rglob("*")
-                         if p.is_file() and p.suffix in {".yaml", ".yml"}
+                         if p.is_file() and p.suffix in suffixes
                          and not any(part.startswith(".") for part in p.relative_to(root).parts))
     return sorted(found)
 

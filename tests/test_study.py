@@ -1,0 +1,207 @@
+"""Study completion, identity, scientific verdicts and file checks are independent."""
+
+from hashlib import sha256
+import json
+from pathlib import Path
+from shutil import copytree
+
+import pytest
+
+from mceg.__main__ import main
+from mceg.study import study_state
+from mceg.validator import read_document
+
+
+@pytest.fixture
+def study(tmp_path, monkeypatch):
+    example = Path(__file__).resolve().parents[1] / "examples/research/study"
+    project = copytree(example, tmp_path / "work")
+    monkeypatch.chdir(project)
+    return Path("study.yaml")
+
+
+def write(path, data):
+    Path(path).write_text(json.dumps(data))
+
+
+def test_open_study_needs_no_contract_and_cannot_be_frozen(study, capsys):
+    Path("profile.yaml").unlink()
+    assert main(["state", "initial.yaml", "--json"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["required_open"] == ["coarse", "refined", "shape"]
+    assert not result["complete"] and all(g["support"] is None for g in result["goals"])
+    assert main(["state", "initial.yaml", "--freeze", "draft.yaml"]) == 1
+    assert not Path("draft.yaml").exists()
+    assert "unassessed" in capsys.readouterr().out
+
+
+def test_release_round_trip_independent_of_scientific_support(study, capsys):
+    args = ["state", str(study)]
+    assert main([*args, "--freeze", "lock.yaml", "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["complete"] and not data["invalid"]
+    coarse, refined, shape, pending = data["goals"]
+    assert [g["support"] for g in data["goals"]] == ["contradicted", "supported", "unknown", None]
+    assert coarse["decisions"][0]["selected"] == "refined"
+    assert shape["disposition"] == "inconclusive"
+    assert shape["follow_ups"][0]["id"] == "sample_midpoint"
+    assert pending["disposition"] == "open" and not pending["required"]
+    lock = read_document("lock.yaml")
+    assert lock["files"] == {p: sha256(Path(p).read_bytes()).hexdigest()
+                             for p in ("study.yaml", "profile.yaml", "samples.csv")}
+    assert len(lock["assessments"]) == 3 and not lock["gaps"]
+    assert main([*args, "--verify", "lock.yaml"]) == 0
+    text = capsys.readouterr().out
+    assert "Release PASS" in text and "contradicted" in text and "inconclusive" in text
+    with pytest.raises(SystemExit):
+        main([*args, "--freeze", "lock.yaml"])
+    assert read_document("lock.yaml") == lock
+    study.write_text(study.read_text().replace("Only four panels", "Four panels"))
+    assert main([*args, "--verify", "lock.yaml"]) == 1
+    assert "Changed  study.yaml" in capsys.readouterr().out
+
+
+def test_whole_contract_pin_catches_scope_outside_assessment(study, capsys):
+    assert main(["state", str(study), "--freeze", "lock.json"]) == 0
+    old = read_document("lock.json")
+    data = read_document("profile.yaml")
+    data["limitations"][0]["statement"] = "Only the specific instrument was tested."
+    write("profile.yaml", data)
+    assert main(["state", str(study), "--verify", "lock.json"]) == 1
+    assert "Changed  profile.yaml" in capsys.readouterr().out
+    assert main(["state", str(study), "--freeze", "other.json"]) == 0
+    assert read_document("other.json")["assessments"] == old["assessments"]
+
+
+@pytest.mark.parametrize("key,value", [
+    ("subject", "other"), ("context", "other"), ("claim", "coarse@2"), ("assessment", "missing"),
+    ("contract", "../escape.yaml"), ("contract_sha256", "a" * 64), ("assessment_sha256", "a" * 64),
+    ("digest_profile", "guess"),
+])
+def test_bad_selection_never_freezes(study, key, value):
+    data = read_document(study)
+    data["goals"][0]["selection"][key] = value
+    write(study, data)
+    if key == "contract":
+        with pytest.raises(ValueError):
+            study_state(study)
+    else:
+        result = study_state(study)
+        assert not result["complete"] and result["invalid"][0]["goal"] == "coarse"
+        assert main(["state", str(study), "--freeze", "wrong.json"]) == 1
+        assert not Path("wrong.json").exists()
+
+
+def test_unknown_cannot_be_closed_by_missing_or_unperformed_work(study):
+    data = read_document(study)
+    goal = data["goals"][2]
+    goal["disposition"] = "answered"
+    write(study, data)
+    assert not study_state(study)["complete"]
+    goal["disposition"] = "inconclusive"
+    write(study, data)
+    contract = read_document("profile.yaml")
+    contract["evidence"][-1].update(kind="numerical_test", result="not_run")
+    contract["evidence"].append(dict(contract["evidence"][-1], id="code", kind="implementation", result=None))
+    contract["assessments"][-1]["evidence"].append("code")
+    write("profile.yaml", contract)
+    assert "direct evidence" in study_state(study)["invalid"][0]["error"]
+    del goal["sensitivity"]
+    write(study, data)
+    with pytest.raises(ValueError, match="sensitivity"):
+        study_state(study)
+
+
+def test_a_test_in_another_context_cannot_close_the_goal(study):
+    data = read_document("profile.yaml")
+    data.pop("decisions")
+    data["contexts"].append(dict(id="different", scope="A different observation"))
+    data["evidence"][1]["context"] = "different"
+    write("profile.yaml", data)
+    result = study_state(study)
+    assert result["goals"][1]["support"] == "supported"
+    assert result["invalid"][0]["goal"] == "refined" and not result["complete"]
+
+
+def test_missing_data_and_stale_decision_leave_verdict_visible(study):
+    Path("samples.csv").write_text("one row missing")
+    contract = read_document("profile.yaml")
+    contract["assessments"][0]["reasons"] = ["A changed review"]
+    write("profile.yaml", contract)
+    result = study_state(study)
+    assert not result["complete"] and result["goals"][0]["support"] == "contradicted"
+    assert {c["name"] for c in result["goals"][0]["checks"] if c["status"] == "FAIL"} == {
+        "selected_files", "artifact_hashes", "decision_basis"}
+    Path("samples.csv").unlink()
+    assert not study_state(study)["complete"]
+
+
+def test_competing_reviews_remain_visible_and_resolution_preserves_verdict(study):
+    data = read_document("profile.yaml")
+    a = data["assessments"][0]
+    data["assessments"].append(dict(a, id="earlier", status="unknown", reasons=["Evidence pending."]))
+    data["follow_up_resolutions"] = [dict(follow_up="sample_midpoint", evidence=["total"],
+                                          note="A separate comparison is documented.")]
+    write("profile.yaml", data)
+    result = study_state(study)
+    assert result["complete"]
+    coarse, _, shape, _ = result["goals"]
+    assert coarse["support"] == "contradicted" and coarse["competing"][0]["status"] == "unknown"
+    assert shape["support"] == "unknown" and "resolution" in shape["follow_ups"][0]
+
+
+def test_versioned_protocol_and_case_set(study):
+    data = read_document(study)
+    goal = data["goals"][0]
+    goal["protocol"] = "cases.txt"
+    Path("cases.txt").write_text("all rows")
+    goal["protocol_sha256"] = sha256(Path("cases.txt").read_bytes()).hexdigest()
+    write(study, data)
+    assert study_state(study)["complete"]
+    write("before.json", data)
+    goal["completion"] = "Use a different threshold."
+    write(study, data)
+    result = study_state(study, compare="before.json")
+    assert not result["complete"] and "revision" in result["invalid"][0]["error"]
+    goal["revision"] = "2"
+    write(study, data)
+    result = study_state(study, compare="before.json")
+    assert result["complete"] and result["changes"]["goals"][0]["kind"] == "revised"
+    Path("cases.txt").write_text("omit a case")
+    assert not study_state(study)["complete"]
+
+
+def test_project_root_and_external_links(study):
+    folder = Path("mceg/studies")
+    folder.mkdir(parents=True)
+    path = folder / study.name
+    study.rename(path)
+    assert study_state(path)["complete"]
+    Path("profile.yaml").rename("actual.yaml")
+    Path("profile.yaml").symlink_to("actual.yaml")
+    assert not study_state(path)["complete"]
+
+
+def test_cross_contract_scope_and_audit_gaps(study, capsys):
+    data = read_document(study)
+    goal = data["goals"][2]
+    second = read_document("profile.yaml")
+    second["model"]["id"] = "another_model"
+    second["evidence"][-1].pop("provenance")
+    write("other.json", second)
+    goal["selection"]["contract"] = "other.json"
+    write(study, data)
+    assert main(["state", str(study), "--freeze", "lock.json", "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["goals"][2]["model"] == "another_model"
+    lock = read_document("lock.json")
+    assert {"profile.yaml", "other.json"} <= lock["files"].keys()
+    assert [(gap["goal"], gap["check"]) for gap in lock["gaps"]] == [("shape", "source_audit")]
+
+
+def test_demoting_an_unresolved_requirement_needs_a_revision(study):
+    earlier = read_document(study)
+    earlier["goals"][-1]["required"] = True
+    write("before.json", earlier)
+    result = study_state(study, compare="before.json")
+    assert not result["complete"] and result["invalid"][0]["goal"] == "midpoint"

@@ -86,14 +86,23 @@ The limit must be a nonnegative integer. Conflicting limits in the plan and
 the call are rejected. Files up to and including the limit are archived.
 For a larger file MCEG streams the SHA-256 and records its relative path and
 size without writing the file to the store. A limit of zero references every
-nonempty file. Existing objects and work files are left in place.
+nonempty file by default. Existing objects and work files are left in place.
+
+To keep the driver and selected small reports even with a zero limit, add
+`archive_globs: ["*.py", "review/*.json"]` to the plan. Matching files
+**bypass the limit regardless of size**. Patterns use case-sensitive Python
+`fnmatchcase` on the full relative path, so `*` also matches slashes.
+Only declared inputs and expected outputs are considered. Check the matches
+for large or private files before recording. Without a limit all files are
+already archived.
 
 **Keep an independent backup of referenced files.** Complete capture means
 each declared output was recorded according to the plan. A digest alone
 cannot recover the bytes. Input drift checks still run at `finish`.
 Inspect `referenced_inputs` and `referenced_outputs` in `trial list --json`
-for the paths and byte counts. Limited trials use start v3 and finish v2.
-Trials without a limit keep their previous formats.
+for the paths and byte counts. Limited trials normally use start v3 and
+finish v2. A parent reason or `archive_globs` selects start v4, with the
+same finish format as before. Older readers need an upgrade to read v4.
 
 After finishing the trial, supply the original work directory or a backup
 with the same relative paths. These commands check the recorded digests.
@@ -137,6 +146,9 @@ and exit status unchanged. Use `--no-trial-guidance` to skip the lookup
 and omit the extra field. Use `trial verify` for file integrity.
 
 ## Inspect changes from another session
+
+Use [`mceg resume`](resume.md) to search earlier judgments and trials
+together. For an event stream from a single store, use `trial list`.
 
 ```bash
 mceg trial list --store results/trial-store --study example.sort --since 2026-12-19T00:00:00Z --json
@@ -208,6 +220,7 @@ and finish digests in the plan. Copy each pair from `trial list --json`.
 parents:
   - trial_id: "00000000000000000000000000000001"
     finish_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    reason: Repeat the failed comparison with a finer grid.
   - trial_id: "00000000000000000000000000000002"
     finish_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 ```
@@ -215,7 +228,8 @@ parents:
 `begin` checks every finish pin before capturing inputs. The nonempty
 `parents` list uses `mceg-trial-start-v2` by default. Plans with no parent or
 the original `parent` field default to v1. A byte limit selects v3 with
-either parent form. Use distinct IDs and one form
+either parent form. An optional `reason` on any parent selects v4 and
+appears on that declared graph edge. Use distinct IDs and one form
 per plan. A parent records research lineage and can include a failed attempt.
 Continue to declare every actual input separately.
 

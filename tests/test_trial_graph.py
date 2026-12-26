@@ -141,3 +141,22 @@ def test_graph_and_verify_report_broken_parent_pins(tmp_path, capsys, change):
     assert not graph["edges"] and graph["invalid"][0]["parent"] == first["trial_id"]
     assert main(["trial", "verify", child, *args]) == 1
     assert first["trial_id"] in json.loads(capsys.readouterr().out)["parent_issues"]
+
+
+def test_reason_belongs_only_to_the_declared_edge(tmp_path, capsys):
+    store = tmp_path / "archive"
+    first = record(store, "first")
+    other = record(store, "other")
+    reason = "Test a new hypothesis after the smaller grid failed."
+    child = record(store, "child", inputs=["table"], expected_outputs=["more"],
+                   parents=[dict(first, reason=reason)])
+    result = trial_graph(store=store, match_files=True)
+    edges = {e["source"]: e for e in result["edges"] if e["target"] == child["trial_id"]}
+    assert edges[first["trial_id"]]["reason"] == reason
+    assert not edges[other["trial_id"]]["declared"] and "reason" not in edges[other["trial_id"]]
+    assert main(["trial", "graph", "--store", str(store)]) == 0
+    assert reason in capsys.readouterr().out
+    previous = store / "trials" / first["trial_id"] / "finish.json"
+    previous.write_bytes(previous.read_bytes() + b" ")
+    assert main(["resume", "--store", str(store), "--json"]) == 1
+    assert json.loads(capsys.readouterr().out)["invalid"][0]["parent"] == first["trial_id"]

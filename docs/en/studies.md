@@ -1,0 +1,173 @@
+# Build a study as a research result
+
+A study starts with a question. Each goal says what evidence would answer
+part of it. Researchers or agents supply the tests, interpret the results
+and select scoped reviews from existing contracts. The same manifest
+serves as a working record and, with the selected files and a release
+record, a citable result.
+
+## Inspect a worked study
+
+With this checkout installed, run these commands from the repository root.
+Use a fresh directory for the release record.
+
+```bash
+cd examples/research/study
+out=$(mktemp -d)
+mceg state initial.yaml
+mceg state study.yaml --compare initial.yaml
+mceg state study.yaml --freeze "$out/release.json"
+mceg state study.yaml --verify "$out/release.json" --json
+mceg audit "$out/release.json" --map /files --root .
+```
+
+The five values of a quadratic in `samples.csv` let you check two
+trapezoidal approximations to its integral on the unit interval. The
+exact integral is 1/3. A synthetic observation allows totals from 0.32
+to 0.36. The project chose an absolute error tolerance of 0.02.
+
+| Goal | Evidence | Scientific support | Work |
+| --- | --- | --- | --- |
+| Two panels meet the tolerance | Error 1/24 | contradicted | answered |
+| Four panels meet the tolerance | Error 1/96 | supported | answered |
+| The total identifies a quadratic | A constant and the quadratic both fit | unknown | inconclusive |
+| Compare a new midpoint measurement | No review selected | unassessed | open, optional |
+
+The first three comparisons answer the stated question. The optional
+follow-up remains visible. Making the midpoint measurement required
+would keep that wider study open. A different researcher can revisit
+the choice of grid or supply a new observation without erasing this result.
+
+## Start with the question
+
+Create `mceg/studies/profile.yaml` in the research project. Start with
+one or more goals and no invented evidence.
+
+```yaml
+format: mceg-study-v1
+id: profile
+question: Does the coarse grid meet the tolerance?
+goals:
+  - id: coarse
+    revision: "1"
+    scope: Two equal panels on the unit interval
+    completion: Compare the absolute error for x squared with 0.02.
+```
+
+Give each goal a unique ID and one current revision. `required` defaults
+to true, `disposition` to `open`. At least one goal must be required.
+Supply an optional `protocol` path to a case list or comparison plan and
+optionally its `protocol_sha256`. Save the plan before viewing outcomes
+when a prospective test is intended. A hash alone cannot establish timing.
+
+Paths are relative to the project root. By default this is the directory
+containing the manifest, or the project above `mceg/studies` for a study
+directly inside that directory. Use `--root DIR` for a different layout.
+Use normalized relative paths under the root for contracts and protocols.
+The CLI takes study and output filenames relative to the working directory.
+
+## Select a review
+
+Use [resume](resume.md) to find relevant records and
+`mceg explain CONTRACT --assessment ID --investigation` to inspect the
+judgment. Add the following fields to the goal once the project has reviewed
+the test. The example assumes the example contract sits at the project root.
+
+```yaml
+disposition: answered
+answer: The error of 1/24 exceeds the tolerance.
+selection:
+  contract: profile.yaml
+  claim: coarse@1
+  subject: table
+  context: synthetic
+  assessment: coarse_review
+  reason: This test uses every other sample.
+```
+
+Each goal may select a different contract. An assessment ID must identify
+an `evidence_support` review of this exact claim revision, subject and
+context. The project explains its choice. Other reviews of the same target
+are shown alongside it. Support never propagates between goals. The
+assessment's method, evidence and context, decisions citing it in their
+basis and direct follow-ups remain available in the JSON view.
+
+Supply `assessment_sha256` or `contract_sha256` in a selection to check a
+previously reviewed identity during work. Read the computed values from
+`goals[]` in `state --json`. The default `digest_profile` is `mceg-json-v1`.
+[Assessment fingerprints](decisions.md) cover their selected dependencies.
+The whole file also covers assumptions, limitations and other reviews.
+
+## Completion and gaps
+
+A complete study needs a top-level `answer`, valid references and a
+disposition for each required goal. The author judges whether the
+scientific criteria were met. The CLI checks the declared record.
+
+- `open` may already have a review. Without one the JSON support is null.
+  This says nothing about tests outside the selection.
+- `answered` takes a reviewed, supported or contradicted assessment and
+  a scoped `answer`. A failed execution does not establish a contradiction.
+- `inconclusive` takes a reviewed unknown assessment, an `answer` and four
+  written fields. Use `comparison` for what was tested, `sensitivity` for
+  the bound or uncertainty, `alternatives` for the remaining explanations
+  and `reconsider_when` for the condition that would reopen the question.
+  Missing evidence, implementation descriptions or an unperformed test
+  cannot close the goal. A closed selection needs a direct result whose
+  declared subject and context, when present, match the selected review.
+
+[Readiness](readiness.md) checks eligibility for a specific use separately.
+A closed follow-up never changes the selected review. Publication of a
+negative comparison gives no permission to use a failed model.
+
+## Inspect changes
+
+```bash
+mceg state mceg/studies/profile.yaml --since HEAD --json
+```
+
+Use a local commit or ref that contains the earlier manifest at the same
+path. The command reads the earlier contracts and protocol bytes from Git
+without checking out the tree. It compares recorded evidence and pins.
+Only current working files undergo live artifact checks. Use `--compare
+EARLIER_FILE` for two manifests under one root. Both then use the files
+present now, so give different paths to distinct contract versions.
+
+`changes.goals` reports added, removed, revised and updated goals with
+their previous and current selections. Change the goal revision when
+changing required status, scope, completion criteria or protocol. Only an
+explicit comparison checks this rule. Review removed goals separately.
+Keep an earlier failed test visible
+when adding a different model. To document why an action was taken, cite
+the decision in the [trial](trials.md) and preserve the record as an input.
+Chronological order alone does not establish motivation.
+
+## Freeze and verify
+
+`--freeze NEW_FILE` writes a new YAML or JSON release record and refuses to
+overwrite an existing file. It pins the exact manifest and contract bytes,
+protocols, selected assessment digests and checked local source files and
+artifacts. Keep the release record in an independently identified commit
+or archive. `--verify FILE` recomputes the selection and compares it with
+that record. An edit to a limitation can change the contract hash even
+when the assessment fingerprint remains identical.
+
+File checks cover the selected subject and the evidence chain of each
+selected assessment. Linked decisions receive a basis fingerprint check.
+Displaying a related review, decision or resolved task does not extend the
+file audit to all its other sources. Select those reviews separately when
+the result depends on their files.
+
+A failed identity check blocks release. Unknown checks, such as a missing
+source audit, are disclosed as `gaps`. Inspect the file list. A pinned
+report allows a reader to check the report's identity. For a checkable
+number, preserve the small result table, units, scoring rule and case list
+in the selected evidence. Use [product manifests](research.md) to distinguish
+adopted results from inputs needed to regenerate them. No study command
+runs scientific code, verifies the truth of prose, fetches archives or
+certifies that all relevant comparisons were included.
+
+The default command exits 0 for a valid working study, including open goals.
+Broken selections, failed file checks, changed criteria without a revision,
+an incomplete freeze or a release mismatch return 1. Invalid command lines,
+unreadable manifests and invalid study definitions return 2.

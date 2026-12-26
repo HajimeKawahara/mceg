@@ -53,10 +53,11 @@ files:
     role: support
     note: Reviewed quantity and model references and how Decision pages report the selected digest profile.
   src/mceg/check.py:
-    sha256: dfdd4a148360da392c4d1479eb0d29aa96eaeb63babc52130fe1802d569b6b70
+    sha256: ea9ec04e5f748f10a4c79b86d2e531e1970d7f5a1447f2ef03b73f131b1ff78c
     role: support
     note: Reviewed scoped file checks and Decision basis reporting. Recorded support counts exclude
       stale pins and membership classifications. Trial guidance leaves the check totals unchanged.
+      Checked that only resume opts into investigation directories and JSON during discovery.
   src/mceg/explain.py:
     sha256: b5f90f97103a815f0e46e5689201efc043df11b6d53dbc6654865802241c95a3
     role: support

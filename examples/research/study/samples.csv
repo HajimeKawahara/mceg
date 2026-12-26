@@ -1,0 +1,9 @@
+quantity,x,value
+quadratic,0,0
+quadratic,0.25,0.0625
+quadratic,0.5,0.25
+quadratic,0.75,0.5625
+quadratic,1,1
+constant,,0.34
+observed_integral,,0.34
+absolute_tolerance,,0.02

@@ -31,6 +31,9 @@ def main(argv: list[str] | None = None) -> int:
         if argv[0] == "resume":
             from .resume import main as command
             return command(argv[1:])
+        if argv[0] == "state":
+            from .state import main as command
+            return command(argv[1:])
         if argv[0] == "readiness":
             from .readiness import main as command
             return command(argv[1:])
@@ -74,6 +77,7 @@ def main(argv: list[str] | None = None) -> int:
             "  audit     Verify files for research records and manuscript products.\n"
             "  trial     Record attempts, list progress and preserve files for review.\n"
             "  resume    Find recorded results, decisions and open questions across studies.\n"
+            "  state     Inspect, compare or freeze the selected results of a study.\n"
             "  readiness Check pinned requirements for an explicitly declared use.\n"
             "  coverage  Find model registration and source-review gaps.\n"
             "  docs      Generate RST sources for a repository's Sphinx docs.\n"

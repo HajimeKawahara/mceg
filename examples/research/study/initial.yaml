@@ -1,0 +1,24 @@
+format: mceg-study-v1
+id: profile
+question: Which grid meets the integration target, and can one total identify the profile?
+goals:
+  - id: coarse
+    revision: "1"
+    required: true
+    scope: Two equal panels on the unit interval
+    completion: Compare the absolute error for x squared with 0.02.
+  - id: refined
+    revision: "1"
+    required: true
+    scope: Four equal panels on the unit interval
+    completion: Compare the absolute error for x squared with 0.02.
+  - id: shape
+    revision: "1"
+    required: true
+    scope: One synthetic integral with absolute tolerance 0.02
+    completion: Compare both analytic integrals with the allowed interval.
+  - id: midpoint
+    revision: "1"
+    required: false
+    scope: A separate observation at x = 0.5
+    completion: Compare the measurement and its uncertainty with 0.25 and 0.34.

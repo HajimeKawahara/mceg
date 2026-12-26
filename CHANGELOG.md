@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Build a research result in a versioned study. Use `mceg state` to inspect
+  goals, compare earlier selections, freeze a scoped answer and verify its
+  record and file identities. A study can retain contradictions and reviewed
+  inconclusive comparisons.
+
 - Search trials and contracts with `mceg resume`. Save a project's review
   of one closed trial with `mceg trial finding`.
 - Trial plans can give a reason for each parent and use `archive_globs` to

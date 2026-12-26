@@ -1,0 +1,56 @@
+format: mceg-study-v1
+id: profile
+question: Which grid meets the integration target, and can one total identify the profile?
+answer: Only four panels met the target. Both shapes fit the observed total.
+goals:
+  - id: coarse
+    revision: "1"
+    required: true
+    scope: Two equal panels on the unit interval
+    completion: Compare the absolute error for x squared with 0.02.
+    disposition: answered
+    answer: The error of 1/24 exceeds the tolerance.
+    selection:
+      contract: profile.yaml
+      claim: coarse@1
+      subject: table
+      context: synthetic
+      assessment: coarse_review
+      reason: This test uses every other sample.
+  - id: refined
+    revision: "1"
+    required: true
+    scope: Four equal panels on the unit interval
+    completion: Compare the absolute error for x squared with 0.02.
+    disposition: answered
+    answer: The error of 1/96 meets the tolerance.
+    selection:
+      contract: profile.yaml
+      claim: refined@1
+      subject: table
+      context: synthetic
+      assessment: refined_review
+      reason: This test uses all five samples.
+  - id: shape
+    revision: "1"
+    required: true
+    scope: One synthetic integral with absolute tolerance 0.02
+    completion: Compare both analytic integrals with the allowed interval.
+    disposition: inconclusive
+    answer: The total cannot distinguish these profiles.
+    comparison: The analytic integrals are 1/3 and 0.34.
+    sensitivity: Both values lie between 0.32 and 0.36.
+    alternatives: A quadratic profile and a constant profile.
+    reconsider_when: A separate pointwise observation becomes available.
+    selection:
+      contract: profile.yaml
+      claim: shape@1
+      subject: table
+      context: synthetic
+      assessment: shape_review
+      reason: The analytic comparison excludes quadrature error.
+  - id: midpoint
+    revision: "1"
+    required: false
+    scope: A separate observation at x = 0.5
+    completion: Compare the measurement and its uncertainty with 0.25 and 0.34.

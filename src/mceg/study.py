@@ -66,10 +66,21 @@ class Goal(Record):
         return self
 
 
+class Contribution(Record):
+    """A project account of one contribution to the study."""
+
+    actor: Literal["human", "ai", "joint", "unknown"]
+    summary: Text
+    kind: Text | None = None
+    source: Text | None = None
+    mceg_basis: list[Text] | None = Field(default=None, min_length=1)
+
+
 class Study(Record):
     format: Literal["mceg-study-v1"]
     id: Key
     question: Text
+    contributions: list[Contribution] = Field(default_factory=list)
     goals: list[Goal] = Field(min_length=1)
     answer: Text | None = None
 
@@ -213,9 +224,12 @@ def _snapshot(name, read, root):
             except (OSError, ValueError, yaml.YAMLError) as exc:
                 issues.append(dict(goal=goal.id, error=str(exc)))
     pending = [g.id for g in study.goals if g.required and g.disposition == "open"]
-    return dict(id=study.id, question=study.question, answer=study.answer, goals=rows,
-                required_open=pending, invalid=issues, files=files,
-                complete=bool(study.answer and not pending and not issues))
+    report = dict(id=study.id, question=study.question, answer=study.answer, goals=rows,
+                  required_open=pending, invalid=issues, files=files,
+                  complete=bool(study.answer and not pending and not issues))
+    if study.contributions:
+        report["contributions"] = [item.model_dump(exclude_none=True) for item in study.contributions]
+    return report
 
 
 def study_state(path, *, root=None, since=None, compare=None):
@@ -276,8 +290,9 @@ def changes(before, after, base):
         changes.append(dict(id=key, kind=kind, fields=fields,
                             before={k: v for k, v in left.items() if k in keys},
                             after={k: v for k, v in right.items() if k in keys}))
-    return dict(base=base, goals=changes, study={k: dict(before=before[k], after=after[k])
-                                               for k in ("question", "answer") if before[k] != after[k]})
+    study = {k: dict(before=before.get(k), after=after.get(k))
+             for k in ("question", "contributions", "answer") if before.get(k) != after.get(k)}
+    return dict(base=base, goals=changes, study=study)
 
 
 def release_record(report):

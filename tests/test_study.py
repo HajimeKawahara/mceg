@@ -35,6 +35,61 @@ def test_open_study_needs_no_contract_and_cannot_be_frozen(study, capsys):
     assert "unassessed" in capsys.readouterr().out
 
 
+def test_study_contributions_are_explicit_and_separate_from_reviews(study, capsys):
+    original = study_state(study)
+    assert "contributions" not in original
+    data = read_document(study)
+    write("prior.json", data)
+    entries = data["contributions"] = [
+        dict(actor="human", kind="hypothesis_generation", summary="A constant profile could give the same total."),
+        dict(actor="ai", summary="Integrated both profiles."),
+        dict(actor="joint", summary="Agreed to test a separate midpoint measurement."),
+    ]
+    write(study, data)
+    args = ["state", str(study), "--compare", "prior.json"]
+    assert main([*args, "--freeze", "release.json", "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["contributions"] == entries
+    assert report["changes"]["study"] == {"contributions": {"before": None, "after": entries}}
+    assert report["changes"]["goals"] == [] and report["goals"] == original["goals"]
+    assert main([*args, "--verify", "release.json"]) == 0
+    text = capsys.readouterr().out
+    assert "Current contribution 1  human  hypothesis_generation" in text
+    assert "Contribution 2  ai" in text and entries[2]["summary"] in text
+
+    write("prior.json", data)
+    entries[0]["actor"] = "unknown"
+    write(study, data)
+    assert main([*args, "--verify", "release.json"]) == 1
+    text = capsys.readouterr().out
+    assert "Changed  study.yaml" in text
+    assert "Previous contribution 1  human" in text and "Current contribution 1  unknown" in text
+    assert "Previous contribution 2" not in text
+
+
+def test_contribution_can_credit_prior_work_before_the_first_result(study, capsys):
+    data = read_document("initial.yaml")
+    data["contributions"] = [dict(actor="ai", summary="Test a finer grid.", kind="test_design",
+                                  source="Planning notes", mceg_basis=["pilot/coarse@1 missed the target."])]
+    write(study, data)
+    assert main(["state", str(study)]) == 0
+    text = capsys.readouterr().out
+    assert "Contribution 1  ai" in text and "Planning notes" in text and "pilot/coarse@1" in text
+    assert "Study incomplete" in text
+
+
+@pytest.mark.parametrize("update", [
+    {"actor": "reviewed"}, {"summary": " "}, {"kind": 12}, {"source": ""},
+    {"mceg_basis": []}, {"mceg_basis": [" "]}, {"guessed": True},
+])
+def test_invalid_study_contribution(study, update):
+    data = read_document(study)
+    data["contributions"] = [{"actor": "human", "summary": "Compare grids.", **update}]
+    write(study, data)
+    with pytest.raises(ValueError, match="contributions"):
+        study_state(study)
+
+
 def test_release_round_trip_independent_of_scientific_support(study, capsys):
     args = ["state", str(study)]
     assert main([*args, "--freeze", "lock.yaml", "--json"]) == 0

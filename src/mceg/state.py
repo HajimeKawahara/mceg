@@ -1,6 +1,7 @@
 """Inspect study goals, compare versions or verify a frozen selection offline."""
 
 import argparse
+from itertools import zip_longest
 import json
 from pathlib import Path
 
@@ -44,9 +45,29 @@ def _labels(row, field):
     return ", ".join(labels) or "(none)"
 
 
+def _contribution(item, label):
+    kind = f"  {item['kind']}" if "kind" in item else ""
+    yield f"{label}  {item['actor']}{kind}"
+    yield f"    {item['summary']}"
+    if "source" in item:
+        yield f"    Source  {item['source']}"
+    for basis in item.get("mceg_basis", []):
+        yield f"    MCEG basis  {basis}"
+
+
 def _delta(diff):
     yield f"Changes from {diff['base']}"
     for field, change in diff["study"].items():
+        if field == "contributions":
+            pairs = zip_longest(change["before"] or [], change["after"] or [])
+            for i, (old, new) in enumerate(pairs, 1):
+                if old == new:
+                    continue
+                if old:
+                    yield from _contribution(old, f"  Previous contribution {i}")
+                if new:
+                    yield from _contribution(new, f"  Current contribution {i}")
+            continue
         yield f"  {field}  {change['before'] or '(pending)'} -> {change['after'] or '(pending)'}"
     for item in diff["goals"]:
         left, right = item["before"], item["after"]
@@ -68,6 +89,8 @@ def _delta(diff):
 
 def _lines(report):
     yield f"Study {report['id']}  {report['question']}"
+    for i, item in enumerate(report.get("contributions", []), 1):
+        yield from _contribution(item, f"  Contribution {i}")
     yield f"Answer  {report['answer'] or '(pending)'}"
     for g in report["goals"]:
         support = g["support"] or ("unresolved reference" if g.get("selection") else "unassessed")

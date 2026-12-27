@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.3.2 - 2026-12-28
+
+### Preserve evidence as a study evolves
+
+- Link intermediate and conflicting assessments to a goal with optional
+  [progress](https://github.com/HajimeKawahara/mceg/blob/v0.3.2/docs/en/studies.md#keep-intermediate-results).
+  State checks these entries and includes them in frozen records.
+- Inspect assessment additions, removals and changed fields with
+  `mceg state --since`. File pin changes and support changes are distinct.
+- Pin exact CSV rows with `mceg evidence capture`. Preserve existing files
+  with `mceg trial archive` without running a scientific calculation.
+- Prepare scoped Decision pins with `mceg evidence basis`. A completed
+  assessment-specific follow-up with a distinct result in the same subject
+  and context now counts as recorded handling. The verdict stays visible.
+
+### Example prompt for a research agent
+
+```text
+Keep the study current as results arrive. Capture the rows supporting
+each judgment. Link intermediate results to goal progress, keep adverse
+findings and connect each retry to the assessment that prompted it.
+Use state --since HEAD to explain which judgments or files changed.
+Leave the goal open until its stated test has been evaluated.
+```
+
+Earlier studies and frozen records remain readable. Studies using
+`progress` require 0.3.2 or later. Contract schemas are unchanged.
+
 ## 0.3.1 - 2026-12-26
 
 ### Record human and AI collaboration

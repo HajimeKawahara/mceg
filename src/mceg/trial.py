@@ -211,6 +211,30 @@ def begin(plan, *, work, store, max_object_bytes=None):
     return f"{trial_id}.{sha256(data).hexdigest()}"
 
 
+def archive(files, *, study, work, store, manifest, max_object_bytes=1048576, archive_globs=None):
+    """Record the act of preservation, never a retrospective execution of a solver."""
+    work = directory(work)
+    if any(c in manifest for c in "*?["):
+        raise ValueError("Use a literal manifest path without glob characters")
+    plan = Plan(study=study, scope="Preserve existing project files", command="mceg trial archive",
+                settings={"purpose": "archive"}, inputs=files, expected_outputs=[manifest],
+                max_object_bytes=max_object_bytes, archive_globs=[manifest, *(archive_globs or [])])
+    ticket = begin(plan, work=work, store=store)
+    trial_id, digest = ticket.split(".")
+    start, _, _, _ = _records(directory(store), trial_id)
+    data = encode(dict(format="mceg-archive-v1", study=study, trial_id=trial_id,
+                       start_sha256=digest, files=start.inputs, references=start.referenced_inputs))
+    if not publish(work, manifest, data):
+        raise ValueError(f"Manifest already exists. Trial {trial_id} remains open")
+    end = finish(ticket, dict(execution="completed", summary="Archived existing files. No solver ran."),
+                 work=work, store=store)
+    if (end.input_check != "matched" or end.capture != "complete"
+            or end.outputs.get(manifest) != sha256(data).hexdigest()):
+        raise ValueError(f"Inconsistent archive. Inspect trial {trial_id} before use")
+    return dict(trial_id=trial_id, manifest=manifest, sha256=end.outputs[manifest],
+                files=len(start.inputs), references=start.referenced_inputs)
+
+
 def _records(store, trial_id):
     _ID.validate_python(trial_id, strict=True)
     path = _local(store, f"trials/{trial_id}/start.json")

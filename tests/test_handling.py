@@ -208,3 +208,15 @@ def test_default_plain_check_identifies_missing_assessment(data, tmp_path, capsy
     assert main(["check", str(path), "--assessment", "field_review", "--plain"]) == 0
     output = capsys.readouterr().out
     assert "No recorded handling for: field_review" in output
+
+@pytest.mark.parametrize("subject,expected", [("model", "PASS"), ("other", "FAIL")])
+def test_retest_records_handling_only_with_a_distinct_scoped_result(data, tmp_path, capsys, subject, expected):
+    add_task(data, completed=True)
+    data["evidence"].append(dict(data["evidence"][0], id="retry", subject=subject,
+                                 summary="A second comparison."))
+    data["follow_up_resolutions"][0]["evidence"] = ["retry"]
+    _, entry = check(tmp_path, capsys, data, required=True)
+    assert coverage(entry)["status"] == expected
+    assert entry["assessments"][0]["status"] == "unknown"
+    assert main(["resume", str(tmp_path / "contract.json"), "-k", "compare_fields"]) == 0
+    assert "Completed compare_fields  assessment field_review" in capsys.readouterr().out

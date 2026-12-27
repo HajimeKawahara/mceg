@@ -12,8 +12,7 @@ limits. A paper or figure can cite the frozen version.
 
 ## Example prompt for a research agent
 
-Adapt this example to your data and scientific question. MCEG 0.3.1 adds an
-optional [history of human and AI contributions](https://github.com/HajimeKawahara/mceg/blob/v0.3.1/docs/en/studies.md#record-human-and-ai-collaboration).
+Adapt this example to your question. Include a short [history of human and AI contributions](https://github.com/HajimeKawahara/mceg/blob/v0.3.2/docs/en/studies.md#record-human-and-ai-collaboration).
 
 ```text
 Deliver an MCEG study asking whether the Hα profile of KELT-9b
@@ -29,7 +28,11 @@ influenced a choice. Leave out private conversation details.
 
 Commit the initial study. Look for prior decisions with
 mceg resume -k halpha --related. After each test, link the evidence
-and assessment to the relevant goal. Before committing the update,
+and assessment to the relevant goal. Use mceg evidence capture for
+specific rows from a results table. Keep progress on open goals,
+including contrary results. Link a retry to the original assessment
+and keep its verdict. Archive reusable inputs with mceg trial archive.
+Before committing the update,
 run mceg state mceg/studies/halpha.yaml --since HEAD and explain
 which goals changed and why.
 
@@ -42,15 +45,15 @@ the release record together with the study and all referenced files.
 
 ## From question to research result
 
-In the [worked study](https://github.com/HajimeKawahara/mceg/blob/v0.3.1/docs/en/studies.md), a coarse integration grid misses
+In the [worked study](https://github.com/HajimeKawahara/mceg/blob/v0.3.2/docs/en/studies.md), a coarse integration grid misses
 the accuracy target. A finer grid passes. Both candidate profiles still fit
 the observation. All three findings belong in the final result.
 
-From the root of the [0.3.1 checkout](https://github.com/HajimeKawahara/mceg/tree/v0.3.1),
+From the root of the [0.3.2 checkout](https://github.com/HajimeKawahara/mceg/tree/v0.3.2),
 compare the initial goals with the reviewed evidence.
 
 ```bash
-python -m pip install 'mceg==0.3.1'
+python -m pip install 'mceg==0.3.2'
 cd examples/research/study
 out=$(mktemp -d)
 mceg state study.yaml --compare initial.yaml
@@ -96,13 +99,13 @@ decide scientific validity for you.
 
 Does an H₂ solubility calculation agree with the formula or with measurements?
 In a fresh temporary directory with Python 3.10+ and curl, inspect one
-[released example](https://github.com/HajimeKawahara/mceg/blob/v0.3.1/examples/v02/h2_solubility.yaml).
+[released example](https://github.com/HajimeKawahara/mceg/blob/v0.3.2/examples/v02/h2_solubility.yaml).
 This POSIX example needs no checkout, solver or AI service.
 
 ```bash
 python -m venv .venv
-.venv/bin/python -m pip install 'mceg==0.3.1'
-curl -fsSL https://raw.githubusercontent.com/HajimeKawahara/mceg/v0.3.1/examples/v02/h2_solubility.yaml -o h2.yaml
+.venv/bin/python -m pip install 'mceg==0.3.2'
+curl -fsSL https://raw.githubusercontent.com/HajimeKawahara/mceg/v0.3.2/examples/v02/h2_solubility.yaml -o h2.yaml
 .venv/bin/mceg explain h2.yaml --claim formula_evaluation --json
 .venv/bin/mceg explain h2.yaml --claim physical_accuracy --json
 ```

@@ -18,7 +18,7 @@ from .fingerprints import DEFAULT_PROFILE, validate_profile
 from .schema import Text
 from .schema_v02 import Digest, Record
 from .schema_v03 import Key
-from .study_history import git_reader
+from .study_history import assessment_changes, git_reader
 from .trial_store import directory
 from .validator import load_contract, read_document
 from .verification import integrity_checks, source_audit
@@ -47,6 +47,7 @@ class Goal(Record):
     protocol: LocalPath | None = None
     protocol_sha256: Digest | None = None
     selection: Selection | None = None
+    progress: list[Selection] = Field(default_factory=list)
     disposition: Literal["open", "answered", "inconclusive"] = "open"
     answer: Text | None = None
     comparison: Text | None = None
@@ -56,6 +57,9 @@ class Goal(Record):
 
     @model_validator(mode="after")
     def check_goal(self):
+        keys = [(s.contract, s.assessment) for s in self.progress]
+        if len(keys) != len(set(keys)):
+            raise ValueError("Use distinct progress references per goal")
         if self.protocol_sha256 and not self.protocol:
             raise ValueError("A protocol digest needs a protocol path")
         if self.disposition != "open" and not (self.answer and self.selection):
@@ -93,9 +97,8 @@ class Study(Record):
         return self
 
 
-def _selection(contract, goal, root):
+def _selection(contract, s, root):
     """Resolve one explicit review. Never choose an assessment by order, recency or status."""
-    s = goal.selection
     validate_profile(s.digest_profile)
     reviews = [a for a in getattr(contract, "assessments", []) if a.kind == "evidence_support"]
     a = next((a for a in reviews if a.id == s.assessment), None)
@@ -113,7 +116,8 @@ def _selection(contract, goal, root):
     ids = {trace["evidence"] for trace in traces}
     evidence = [dict(id=e.id, direct=e.id in a.evidence, kind=e.kind, scope=e.scope,
                      subject=e.subject, context=e.context,
-                     summary=e.summary, sources=e.sources, result=e.result)
+                     summary=e.summary, sources=e.sources, result=e.result,
+                     artifacts=[pin.model_dump() for pin in getattr(e, "artifacts", [])])
                 for e in contract.evidence if e.id in ids]
     files = []
     if root is not None:
@@ -175,7 +179,7 @@ def _problems(row):
     for check in row["checks"]:
         if check["status"] == "FAIL":
             yield f"{check['name']} failed: {check['message']}"
-    if row["disposition"] != "open":
+    if row.get("disposition", "open") != "open":
         if row["origin"] != "reviewed" or not any(_direct_result(row, e) for e in row["evidence"]):
             yield "A closed goal requires an explicit review with direct evidence of a result"
         if (row["disposition"] == "inconclusive") != (row["support"] == "unknown"):
@@ -189,9 +193,8 @@ def _read(root, relative):
     return path.read_bytes()
 
 
-def _snapshot(name, read, root):
+def _snapshot(name, read, root, contracts):
     """Use the same strict YAML/JSON readers for working files and historical blobs."""
-    contracts = {}
     rows, issues, files = [], [], {}
     with TemporaryDirectory() as tmp:
         def load(relative, parse):
@@ -202,9 +205,18 @@ def _snapshot(name, read, root):
             path.write_bytes(data)
             return parse(path)
 
+        def resolve(s, target):
+            if s.contract not in contracts:
+                contracts[s.contract] = load(s.contract, load_contract)
+            target["contract_sha256"] = files[s.contract]
+            target.update(_selection(contracts[s.contract], s, root))
+            for f in target["files"]:
+                if f["status"] == "PASS":
+                    files[f["source"]] = f["actual_sha256"]
+
         study = Study.model_validate(load(name, read_document))
         for goal in study.goals:
-            row = dict(goal.model_dump(exclude_none=True), support=None)
+            row = dict(goal.model_dump(exclude_none=True, exclude={"progress"}), support=None)
             rows.append(row)
             try:
                 if goal.protocol:
@@ -212,15 +224,15 @@ def _snapshot(name, read, root):
                     files[goal.protocol] = row["actual_protocol_sha256"] = digest
                     if goal.protocol_sha256 and goal.protocol_sha256 != digest:
                         issues.append(dict(goal=goal.id, error="Changed protocol_sha256"))
-                if s := goal.selection:
-                    if s.contract not in contracts:
-                        contracts[s.contract] = load(s.contract, load_contract)
-                    row["contract_sha256"] = files[s.contract]
-                    row.update(_selection(contracts[s.contract], goal, root))
-                    for f in row["files"]:
-                        if f["status"] == "PASS":
-                            files[f["source"]] = f["actual_sha256"]
+                if goal.selection:
+                    resolve(goal.selection, row)
                     issues.extend(dict(goal=goal.id, error=msg) for msg in _problems(row))
+                for s in goal.progress:
+                    # Supporting or conflicting reviews cannot close a goal.
+                    item = dict(selection=s.model_dump(exclude_none=True))
+                    resolve(s, item)
+                    row.setdefault("progress", []).append(item)
+                    issues.extend(dict(goal=goal.id, error=f"{s.assessment}: {msg}") for msg in _problems(item))
             except (OSError, ValueError, yaml.YAMLError) as exc:
                 issues.append(dict(goal=goal.id, error=str(exc)))
     pending = [g.id for g in study.goals if g.required and g.disposition == "open"]
@@ -247,15 +259,17 @@ def study_state(path, *, root=None, since=None, compare=None):
     def read(relative):
         return _read(root, relative)
 
-    report = _snapshot(name, read, root)
+    current, earlier = {}, {}
+    report = _snapshot(name, read, root, current)
     if since is not None or compare is not None:
         if since is not None:
             base, previous = git_reader(root, since)
-            before = _snapshot(name, previous, None)
+            before = _snapshot(name, previous, None, earlier)
         else:
             base = _relative(Path(compare).absolute().relative_to(root).as_posix())
-            before = _snapshot(base, read, root)
+            before = _snapshot(base, read, root, earlier)
         report["changes"] = changes(before, report, base)
+        report["changes"]["assessments"] = assessment_changes(earlier, current)
         for item in report["changes"]["goals"]:
             if item["kind"] == "updated" and CRITERIA.intersection(item["fields"]):
                 report["invalid"].append(dict(goal=item["id"], error="Changed scope or test needs a new goal revision"))
@@ -269,8 +283,14 @@ def changes(before, after, base):
         raise ValueError("Cannot compare different study IDs")
     if before["invalid"]:
         raise ValueError(f"Invalid earlier selection at {base}: {before['invalid']}")
-    old = {g["id"]: g for g in before["goals"]}
-    new = {g["id"]: g for g in after["goals"]}
+    def recorded(g):
+        if "progress" not in g:
+            return g
+        return dict(g, progress=[{k: v for k, v in item.items() if k not in ("files", "checks")}
+                                 for item in g["progress"]])
+
+    old = {g["id"]: recorded(g) for g in before["goals"]}
+    new = {g["id"]: recorded(g) for g in after["goals"]}
     changes = []
     for key in sorted(old.keys() | new.keys()):
         left, right = old.get(key, {}), new.get(key, {})
@@ -299,9 +319,19 @@ def release_record(report):
     """Pin the complete source records as well as the selected scientific dependency closures."""
     if not report["complete"]:
         raise ValueError("A release requires a study answer, closed required goals and valid selections")
-    return dict(format="mceg-study-release-v1", study=report["id"], files=report["files"],
+    result = dict(format="mceg-study-release-v1", study=report["id"], files=report["files"],
                 assessments={g["id"]: dict(sha256=g["assessment_sha256"],
                                            digest_profile=g["selection"]["digest_profile"])
                              for g in report["goals"] if g.get("selection")},
                 gaps=[dict(goal=g["id"], check=c["name"], message=c["message"])
                       for g in report["goals"] for c in g.get("checks", []) if c["status"] == "UNKNOWN"])
+    for g in report["goals"]:
+        for item in g.get("progress", []):
+            s = item["selection"]
+            result.setdefault("progress", []).append(dict(
+                goal=g["id"], contract=s["contract"], assessment=s["assessment"],
+                sha256=item["assessment_sha256"], digest_profile=s["digest_profile"]))
+            result["gaps"].extend(dict(goal=g["id"], assessment=s["assessment"],
+                                       check=c["name"], message=c["message"])
+                                  for c in item["checks"] if c["status"] == "UNKNOWN")
+    return result

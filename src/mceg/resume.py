@@ -130,7 +130,7 @@ def _contract(path, study, pins, *, explicit):
     studies.update(name for link in links if link["status"] == "PASS" for name in link["studies"])
     if study and study not in (studies or {c.model.id}):
         return None
-    resolved = {r.follow_up for r in getattr(c, "follow_up_resolutions", [])}
+    resolved = {r.follow_up: r for r in getattr(c, "follow_up_resolutions", [])}
     decisions = select_decisions(c)
     choices = []
     for d in decisions:
@@ -152,6 +152,9 @@ def _contract(path, study, pins, *, explicit):
                decisions=choices,
                pending=[x.model_dump(exclude_none=True) for x in getattr(c, "follow_ups", [])
                         if x.id not in resolved])
+    if resolved:
+        row["completed"] = [dict(x.model_dump(exclude_none=True), resolution=resolved[x.id].model_dump())
+                            for x in c.follow_ups if x.id in resolved]
     return row
 
 
@@ -239,6 +242,10 @@ def _lines(report):
                 yield f"    Reconsider when  {text}"
         for text in c["limitations"]:
             yield f"  Limit  {text}"
+        for task in c.get("completed", []):
+            r = task["resolution"]
+            yield (f"  Completed {task['id']}  {task['target_kind']} {task['target']}  {task['action']}  "
+                   f"Evidence {', '.join(r['evidence'])}  {r['note']}")
         for task in c["pending"]:
             yield f"  Open question {task['id']}  {task['action']}  {task['completion']}"
     for s in report["studies"]:

@@ -1,6 +1,6 @@
 # Versions and compatibility
 
-The current package release is `0.3.1`, with explicit readers for schemas
+The current package release is `0.3.2`, with explicit readers for schemas
 `"0.1"` and `"0.2"`. It also reads experimental `"0.3"`
 [equation definitions and bindings](equations.md) and `"0.4"`
 [Decision records](decisions.md), plus `"0.5"`
@@ -8,6 +8,12 @@ The current package release is `0.3.1`, with explicit readers for schemas
 [optional SymPy definitions](symbolic.md). Existing contracts keep their formats and
 semantics; older readers reject unsupported versions explicitly.
 Package versions and contract schema versions are separate.
+
+Version `0.3.2` adds optional goal [progress](studies.md#keep-intermediate-results)
+and reports completed, individually targeted follow-ups with separate results
+in the same subject and context as handling. Existing studies and frozen
+records remain readable. Studies with `progress` require 0.3.2 or later.
+Contract schemas are unchanged.
 
 Version `0.3.1` adds [study contributions](studies.md#record-human-and-ai-collaboration).
 Existing manifests and release records remain readable. Studies that use
@@ -105,7 +111,7 @@ installable package version.
 
 Before the first PyPI release, development snapshots used the unpublished
 `0.2.0rc1` and `0.2.0rc2` package labels. Their features are included in `0.1.1`.
-Users with one of those snapshots installed can upgrade to `mceg==0.3.1`,
+Users with one of those snapshots installed can upgrade to `mceg==0.3.2`,
 which package installers consider newer than both development candidates.
 
 The second development candidate added optional `follow_up_resolutions` to the

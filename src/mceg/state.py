@@ -83,8 +83,47 @@ def _delta(diff):
                 yield f"    {field}  {previous} -> {current}"
         if left.get("selection") and right.get("selection"):
             yield f"    Changed fields  {', '.join(item['fields'])}"
-    if not diff["study"] and not diff["goals"]:
+    for a in diff.get("assessments", []):
+        fields = ", ".join(a["fields"]) if a["kind"] == "updated" else ""
+        yield (f"  {a['kind']} assessment {a['contract']}  {a['id']}  "
+               f"{a['before'] or '-'} -> {a['after'] or '-'}  {fields}").rstrip()
+    if not diff["study"] and not diff["goals"] and not diff.get("assessments"):
         yield "  No changes to recorded goals or answer."
+
+
+def _review(g):
+    s = g["selection"]
+    yield f"    {s['contract']}  {s['claim']}  {s['subject']}/{s['context']}  {s['assessment']}"
+    yield f"    Selected because  {s['reason']}"
+    yield f"    Claim  {g['statement']}  ({g['claim_scope']})"
+    yield f"    Review  {' '.join(g['reasons'])}"
+    for e in g["evidence"]:
+        yield f"    Evidence {e['id']}  {e['summary']}"
+        for pin in e["artifacts"]:
+            yield f"      Artifact {pin['source']}  {pin['sha256']}"
+    for other in g["competing"]:
+        yield f"    Other review {other['id']}  {other['status']}  {' '.join(other['reasons'])}"
+    for key, label in (("assumptions", "Assumption"), ("limitations", "Limit")):
+        for text in g[key]:
+            yield f"    {label}  {text}"
+    for d in g["decisions"]:
+        yield f"    Decision {d['id']}@{d['revision']}  {d['selected']}  {d['scope']}"
+        for text in d["reconsider_when"]:
+            yield f"      Reconsider when  {text}"
+    for f in g["follow_ups"]:
+        state = "Resolved" if "resolution" in f else "Pending"
+        yield f"    {state} {f['id']}  {f['action']}  {f['completion']}"
+        if "resolution" in f:
+            r = f["resolution"]
+            yield f"      Evidence {', '.join(r['evidence'])}  {r['note']}"
+    for c in g["checks"]:
+        if c["status"] != "PASS":
+            yield f"    {c['status']}  {c['name']}  {c['message']}"
+            for detail in c["details"]:
+                yield f"      {detail}"
+    for f in g["files"]:
+        if f["status"] != "PASS":
+            yield f"      {f['source']}  {f['message']}"
 
 
 def _lines(report):
@@ -101,35 +140,11 @@ def _lines(report):
         for key in ("answer", "comparison", "sensitivity", "alternatives", "reconsider_when"):
             if g.get(key):
                 yield f"    {key.replace('_', ' ').capitalize()}  {g[key]}"
-        if g["support"] is None:
-            continue
-        s = g["selection"]
-        yield f"    {s['contract']}  {s['claim']}  {s['subject']}/{s['context']}  {s['assessment']}"
-        yield f"    Selected because  {s['reason']}"
-        yield f"    Claim  {g['statement']}  ({g['claim_scope']})"
-        yield f"    Review  {' '.join(g['reasons'])}"
-        for e in g["evidence"]:
-            yield f"    Evidence {e['id']}  {e['summary']}"
-        for other in g["competing"]:
-            yield f"    Other review {other['id']}  {other['status']}  {' '.join(other['reasons'])}"
-        for key, label in (("assumptions", "Assumption"), ("limitations", "Limit")):
-            for text in g[key]:
-                yield f"    {label}  {text}"
-        for d in g["decisions"]:
-            yield f"    Decision {d['id']}@{d['revision']}  {d['selected']}  {d['scope']}"
-            for text in d["reconsider_when"]:
-                yield f"      Reconsider when  {text}"
-        for f in g["follow_ups"]:
-            state = "Resolved" if "resolution" in f else "Pending"
-            yield f"    {state} {f['id']}  {f['action']}  {f['completion']}"
-        for c in g["checks"]:
-            if c["status"] != "PASS":
-                yield f"    {c['status']}  {c['name']}  {c['message']}"
-                for detail in c["details"]:
-                    yield f"      {detail}"
-        for f in g["files"]:
-            if f["status"] != "PASS":
-                yield f"      {f['source']}  {f['message']}"
+        for item in g.get("progress", []):
+            yield f"    Progress  {item['selection']['assessment']}  {item['support']}"
+            yield from _review(item)
+        if g["support"] is not None:
+            yield from _review(g)
     for item in report["invalid"]:
         yield f"INVALID  {item['goal']}  {item['error']}"
     if diff := report.get("changes"):

@@ -59,9 +59,10 @@ files:
       stale pins and membership classifications. Trial guidance leaves the check totals unchanged.
       Checked that only resume opts into investigation directories and JSON during discovery.
   src/mceg/explain.py:
-    sha256: b5f90f97103a815f0e46e5689201efc043df11b6d53dbc6654865802241c95a3
+    sha256: 6dea651b28f7d795d6e690ea5a5ad125bdeec7f7d21b844e8ca51237bef8ed5e
     role: support
     note: Checked reporting of stale model definitions and the digest profile used in Decision investigations.
+      The new follow-up text displays completed work without altering the underlying judgment.
   src/mceg/readiness.py:
     sha256: f19f0f71d6f80da10f288ffcf44c8b485e17d13b6e88f6d04ca71e82c733db1d
     role: support

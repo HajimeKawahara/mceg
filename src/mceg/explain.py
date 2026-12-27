@@ -157,7 +157,7 @@ def assessment_detail(contract, path, assessment):
 def check_steps(name, entry):
     if name == "handling_coverage":
         return [action("Check how the project handles the unresolved Assessment.",
-                       "Identify the open FollowUp or scoped Decision linked to this Assessment.")]
+                       "Check for a targeted FollowUp, separate scoped result or pinned Decision.")]
     if name == "decision_basis":
         return [action("Review the missing or changed basis for this recorded choice.",
                        "Keep the earlier Decision; add a separately reviewed revision if its choice or basis changes.")]
@@ -431,6 +431,8 @@ def display(report, lang="en", plain=False):
             write(f"Handling: {item['assessment']}; scientific support remains {item['recorded_support']}; "
                   f"response {'recorded' if item['handling_recorded'] else 'missing'}", code="1;33")
             write(f"subject={item['subject']}; context={item['context']}", "      ")
+            for r in item.get("completed_follow_ups", []):
+                write(f"Completed {r['follow_up']} with {', '.join(r['evidence'])}. {r['note']}", "      ")
             write("Open follow-ups: " + (", ".join(item["open_follow_ups"]) or "none"), "      ")
             write("Scoped decisions: " + (", ".join(d["id"] + "@" + d["revision"]
                   for d in item["decisions"]) or "none"), "      ")

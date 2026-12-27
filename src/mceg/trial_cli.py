@@ -15,6 +15,13 @@ from .validator import read_document
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="mceg trial", description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
+    snapshot = sub.add_parser("archive", help="Preserve existing files as inputs of an archive trial")
+    snapshot.add_argument("files", nargs="+", help="Explicit paths relative to --work")
+    snapshot.add_argument("--study", required=True)
+    snapshot.add_argument("--manifest", required=True, help="New JSON manifest relative to --work")
+    snapshot.add_argument("--max-object-bytes", type=int, default=1048576,
+                          help="Reference larger files by hash (default 1 MiB per file)")
+    snapshot.add_argument("--archive-glob", action="append", help="Always store matching listed files")
     start = sub.add_parser("begin", help="Snapshot the inputs and print an ID.digest ticket",
                            formatter_class=argparse.RawDescriptionHelpFormatter)
     start.add_argument("plan", type=Path, help="YAML or JSON plan for the next calculation")
@@ -76,16 +83,16 @@ def main(argv=None):
     bundle.add_argument("--root", type=Path, required=True)
     bundle.add_argument("--product", required=True)
     bundle.add_argument("--adopt", metavar="KEY=OUTPUT", action="append", required=True)
-    for command in (start, end, listing, graph, check, bundle, reduce, audit):
+    for command in (snapshot, start, end, listing, graph, check, bundle, reduce, audit):
         command.add_argument("--store", type=Path, required=True,
                              help="Trial directory, usually results/trial-store")
-    for command in (start, end):
+    for command in (snapshot, start, end):
         command.add_argument("--work", type=Path, required=True, help="Provider work directory")
     for command in (check, restore_cmd, bundle):
         command.add_argument("--work", type=Path, help="Source directory for files recorded by reference")
     for command in (check, bundle):
         command.add_argument("trial_id")
-    for command in (end, listing, graph, check, bundle, reduce, audit):
+    for command in (snapshot, end, listing, graph, check, bundle, reduce, audit):
         command.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
@@ -103,7 +110,18 @@ def main(argv=None):
             print(begin(read_document(args.plan), work=args.work, store=args.store,
                         max_object_bytes=args.max_object_bytes))
             return 0
-        if args.action == "finish":
+        if args.action == "archive":
+            from .trial import archive
+
+            report = archive(args.files, study=args.study, work=args.work, store=args.store,
+                             manifest=args.manifest, max_object_bytes=args.max_object_bytes,
+                             archive_globs=args.archive_glob)
+            lines = [f"Archive trial {report['trial_id']}  {report['manifest']}  {report['sha256']}",
+                     f"Files {report['files']}  references {len(report['references'])}"]
+            if report["references"]:
+                lines.append("Keep referenced originals for verification and restoration with --work.")
+            failed = False
+        elif args.action == "finish":
             closed = finish(args.ticket, read_document(args.result), work=args.work, store=args.store)
             report = closed.model_dump(exclude_none=True)
             lines = [f"{closed.trial_id}  {closed.execution}  {closed.capture}  inputs={closed.input_check}"]

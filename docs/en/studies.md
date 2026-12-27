@@ -140,6 +140,82 @@ previously reviewed identity during work. Read the computed values from
 [Assessment fingerprints](decisions.md) cover their selected dependencies.
 The whole file also covers assumptions, limitations and other reviews.
 
+## Keep intermediate results
+
+A goal can carry multiple observations while the main question stays open.
+Add a `progress` list to that goal. Each entry has the same fields as
+`selection`. For example, in the worked study the midpoint goal could record
+why the project checked the grid before planning the next measurement.
+
+```yaml
+progress:
+  - contract: profile.yaml
+    claim: coarse@1
+    subject: table
+    context: synthetic
+    assessment: coarse_review
+    reason: The coarse prediction missed its tolerance.
+  - contract: profile.yaml
+    claim: refined@1
+    subject: table
+    context: synthetic
+    assessment: refined_review
+    reason: Grid refinement met the numerical target. The shape remains open.
+```
+
+Only a project's explicit selection and disposition can close a goal.
+`state` checks the scope and any pins in each entry. Freezing covers the
+reviews, files and gaps. `state --since HEAD --json` also reports
+`changes.assessments` across contracts present at the same path in both
+versions, including reviews outside the selection. For example, an update
+with only `artifacts` changed tells you that file pins changed. Inspect the
+files before interpreting the change. A changed status appears as `support`.
+
+## Preserve a result while the report evolves
+
+For a CSV table in your project, choose the exact combination of columns
+that identifies the result. For example, run the following from its root.
+
+```sh
+mceg evidence capture tables/residuals.csv --where model=G --where case=base \
+  --where target=Hb --output evidence/g-beta.json
+```
+
+The new JSON file contains the source path, SHA-256 of the entire CSV,
+filters and all matching rows in input order. Cell strings retain their
+original precision. Use the printed `sources` and `artifacts` fields in
+the Evidence record. Keep the evolving narrative separate. Repeating the
+command with `--verify` requires the original CSV bytes. An append to
+the CSV changes its hash. Preserve the earlier snapshot and capture the
+new result under a new path. Normal study checks need the pinned snapshot
+only. They cannot establish that the experiment or the choice of rows was
+correct.
+
+To preserve existing code and tables without rerunning an experiment, use
+a private store and list the files explicitly.
+
+```sh
+mceg trial archive --work . --store ../private-store --study lines \
+  --manifest evidence/archive.json --archive-glob 'code/*.py' \
+  code/predict.py tables/residuals.csv chains.bin
+mceg trial verify TRIAL_ID --store ../private-store --work .
+mceg trial restore TRIAL_ID --store ../private-store --work . --root ../restored
+```
+
+Replace `TRIAL_ID` with the returned ID. The Trial records the preservation
+step. It makes no claim about the original execution. The default size limit
+is 1 MiB per file. Keep originals for large files listed as references.
+`--archive-glob` forces storage for matching listed files. Inspect both
+the manifest and the store for sensitive content before sharing.
+
+If a retry responds to a failed assessment, target that assessment with a
+FollowUp and cite the new evidence in its resolution. See [handling](checks.md)
+for the scope rules. If several assessments inform one choice, use
+`mceg evidence basis profile.yaml coarse_review refined_review` in the
+worked example to obtain the common subject, context and basis pins for
+a Decision. Supply the choice, reasons, limitations and conditions for
+reconsideration yourself.
+
 ## Completion and gaps
 
 A complete study needs a top-level `answer`, valid references and a

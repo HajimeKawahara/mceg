@@ -11,15 +11,26 @@ def assessment_handling(contract, assessments, *, digest_profile=DEFAULT_PROFILE
     its Subject/Context, and records limitations and reconsideration conditions.
     This checks those records, not whether their scientific reasoning is sound.
     """
-    resolutions = {r.follow_up for r in getattr(contract, "follow_up_resolutions", [])}
+    resolutions = {r.follow_up: r for r in getattr(contract, "follow_up_resolutions", [])}
+    evidence = {e.id: e for e in contract.evidence}
     tasks = getattr(contract, "follow_ups", [])
     decisions = select_decisions(contract)
     rows = []
     for assessment in assessments:
         if assessment.kind != "evidence_support" or assessment.status == "supported":
             continue
-        pending = [f.id for f in tasks if f.target_kind == "assessment"
-                   and f.target == assessment.id and f.id not in resolutions]
+        targeted = [f.id for f in tasks if f.target_kind == "assessment" and f.target == assessment.id]
+        pending = [key for key in targeted if key not in resolutions]
+        # Closing an action with the original evidence alone is not a new response.
+        # Count a separate result in this scope, even if it was a negative test.
+        completed = []
+        for key in targeted:
+            r = resolutions.get(key)
+            if r and any(e.id not in assessment.evidence
+                         and (e.subject, e.context) == (assessment.subject, assessment.context)
+                         and e.kind != "implementation" and e.result not in ("unknown", "not_run")
+                         for e in (evidence[k] for k in r.evidence)):
+                completed.append(r.model_dump())
         dispositions = [
             {"id": d.id, "revision": d.revision} for d in decisions
             if handles_assessment(contract, d, assessment.id, assessment, digest_profile=digest_profile)
@@ -28,7 +39,9 @@ def assessment_handling(contract, assessments, *, digest_profile=DEFAULT_PROFILE
                      "claim_revision": assessment.claim_revision,
                      "subject": assessment.subject, "context": assessment.context,
                      "recorded_support": assessment.status, "open_follow_ups": pending,
-                     "decisions": dispositions, "handling_recorded": bool(pending or dispositions)})
+                     **({"completed_follow_ups": completed} if completed else {}),
+                     "decisions": dispositions,
+                     "handling_recorded": bool(pending or completed or dispositions)})
     return rows
 
 
@@ -43,9 +56,10 @@ def handling_check(rows, *, required=False):
                     "No unresolved support assessments in this selection"),
         "details": [
             "Handling records do not establish scientific support or resolve an Assessment.",
-            "Use an open Assessment-targeted FollowUp, or a matching, pinned Decision with limitations and reconsideration conditions.",
+            "Target the Assessment with open work, a follow-up with a distinct scoped result, or a pinned Decision with limits and reconsideration conditions.",
             *(f"{r['assessment']}: {r['recorded_support']}; subject={r['subject']}; context={r['context']}; "
               f"follow_ups={','.join(r['open_follow_ups']) or 'none'}; "
+              f"completed={','.join(t['follow_up'] for t in r.get('completed_follow_ups', [])) or 'none'}; "
               f"decisions={','.join(d['id'] + '@' + d['revision'] for d in r['decisions']) or 'none'}"
               for r in rows),
         ],

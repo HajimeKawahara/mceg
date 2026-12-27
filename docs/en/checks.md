@@ -194,13 +194,17 @@ selection so historical judgments are not implicitly made current requirements.
 A selected `contradicted` Assessment still fails `recorded_support`, even when
 its handling check passes. A supported Assessment has no handling requirement.
 
-Handling is recorded by either:
+Each of the following records counts as handling.
 
 - An open FollowUp with `target_kind: assessment` and that exact Assessment ID.
   Claim-wide and Evidence-wide tasks remain visible, but do not establish
-  handling for every Subject/Context. A FollowUpResolution closes the task and
-  does not resolve the Assessment; record a next task or scoped disposition if
-  support remains unresolved.
+  handling for every Subject/Context.
+- A FollowUpResolution for that exact task citing a different Evidence ID
+  outside the original Assessment's evidence list with the same explicit
+  subject and context. Implementation records and numerical results marked
+  `unknown` or `not_run` do not count. The optional `completed_follow_ups`
+  field shows these responses. This test cannot establish independence.
+  Closing a task leaves the original Assessment unchanged.
 - A nonsuperseded Decision directly pinning that Assessment, with the same
   explicit `subject` and `context`, nonempty `limitations` and `reconsider_when`,
   and matching fingerprints for its entire recorded basis. Its selected option

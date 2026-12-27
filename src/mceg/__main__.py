@@ -25,6 +25,9 @@ def main(argv: list[str] | None = None) -> int:
         if argv[0] == "audit":
             from .audit import main as command
             return command(argv[1:])
+        if argv[0] == "evidence":
+            from .evidence import main as command
+            return command(argv[1:])
         if argv[0] == "trial":
             from .trial_cli import main as command
             return command(argv[1:])
@@ -75,6 +78,7 @@ def main(argv: list[str] | None = None) -> int:
             "  check     Discover contracts and summarize available checks.\n"
             "  adoption  Check an adopted model, its file pins and symbolic connections.\n"
             "  audit     Verify files for research records and manuscript products.\n"
+            "  evidence  Capture CSV results or print Decision basis pins.\n"
             "  trial     Record attempts, list progress and preserve files for review.\n"
             "  resume    Find recorded results, decisions and open questions across studies.\n"
             "  state     Inspect, compare or freeze the selected results of a study.\n"

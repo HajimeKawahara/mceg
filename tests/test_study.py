@@ -24,6 +24,103 @@ def write(path, data):
     Path(path).write_text(json.dumps(data))
 
 
+def test_require_decision_before_the_next_run_even_with_an_open_goal(study, capsys):
+    args = ["state", "priority.yaml"]
+    check = ["--require-decision", "shape/grid"]
+    current = read_document("priority.yaml")
+    goal = current["goals"][0]
+    point, = goal["decision_points"]
+    record = point.pop("record")
+    write("pending.yaml", current)
+    assert main(["state", "pending.yaml"]) == 0
+    assert "Pending required decisions  shape/grid" in capsys.readouterr().out
+    assert main(["state", "pending.yaml", *check]) == 1
+    assert "grid is pending" in capsys.readouterr().out
+    assert main(["state", "initial.yaml", *check]) == 1
+    assert "grid is undeclared" in capsys.readouterr().out
+
+    assert main([*args, *check, "--compare", "pending.yaml", "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    change, = report["changes"]["goals"]
+    assert change["fields"] == ["decision_points"]
+    assert change["before"]["decision_points"][0]["status"] == "pending"
+    assert change["after"]["decision_points"] == [dict(point, record=record, status="recorded")]
+    assert report["required_open"] == ["shape"] and not report["complete"]
+    assert report["goals"][0]["support"] is None
+    assert [p["support"] for p in report["goals"][0]["progress"]] == ["contradicted", "supported"]
+    assert main([*args, *check]) == 0
+    text = capsys.readouterr().out
+    assert "grid@1  retrospective" in text and "Rejected coarse" in text
+    assert text.count("Only the four-panel grid met the accuracy target.") == 1
+    assert "One smooth profile." in text and "Reconsider when" in text
+
+
+def test_required_decision_blocks_freeze_and_its_timing_is_pinned(study, capsys):
+    data = read_document(study)
+    point = dict(id="grid", when="Before choosing the next grid.")
+    data["goals"][0]["decision_points"] = [point]
+    write(study, data)
+    args = ["state", str(study)]
+    assert main([*args, "--freeze", "lock.json"]) == 1
+    assert not Path("lock.json").exists()
+    point["record"] = dict(contract="profile.yaml", revision="1", timing="unknown")
+    write(study, data)
+    assert main([*args, "--freeze", "lock.json"]) == 0
+    assert main([*args, "--verify", "lock.json"]) == 0
+    point["record"]["timing"] = "retrospective"
+    write(study, data)
+    assert main([*args, "--verify", "lock.json"]) == 1
+    assert "Changed  study.yaml" in capsys.readouterr().out
+
+
+def test_optional_point_and_unrejected_alternative(study, capsys):
+    data = read_document(study)
+    data["goals"][-1]["decision_points"] = [dict(id="next", when="Before the next measurement.")]
+    write(study, data)
+    assert study_state(study)["complete"]
+    assert main(["state", str(study), "--require-decision", "midpoint/next", "--freeze", "lock.json"]) == 1
+    assert not Path("lock.json").exists()
+    capsys.readouterr()
+
+    contract = read_document("profile.yaml")
+    contract["model"]["id"] = "another-model"
+    contract["decisions"][0]["options"][0].pop("rejection_reason")
+    write("profile.yaml", contract)
+    assert main(["state", "priority.yaml", "--require-decision", "shape/grid"]) == 0
+    text = capsys.readouterr().out
+    assert "Alternative coarse" in text and "Rejected coarse" not in text
+
+
+@pytest.mark.parametrize("fault", [
+    "wrong_contract", "wrong_revision", "other_goal", "basis", "subject", "context",
+    "options", "limitations", "reconsider_when",
+])
+def test_point_needs_a_scoped_choice_with_an_intact_basis(study, fault):
+    data = read_document(study)
+    ref = dict(contract="profile.yaml", revision="1", timing="contemporaneous")
+    goal = data["goals"][2 if fault == "other_goal" else 0]
+    goal["decision_points"] = [dict(id="grid", when="Choose the next grid.", record=ref)]
+    contract = read_document("profile.yaml")
+    decision = contract["decisions"][0]
+    if fault == "wrong_contract":
+        ref["contract"] = "other.yaml"
+    elif fault == "wrong_revision":
+        ref["revision"] = "2"
+    elif fault == "basis":
+        decision["basis"][0]["sha256"] = "0" * 64
+    elif fault == "options":
+        decision["options"] = [decision["options"][1]]
+    elif fault != "other_goal":
+        decision.pop(fault)
+    write("profile.yaml", contract)
+    write(study, data)
+    result = study_state(study)
+    assert not result["complete"]
+    assert any("Decision point grid" in issue["error"] for issue in result["invalid"])
+    assert result["goals"][0]["support"] == "contradicted"
+    assert result["goals"][2]["support"] == "unknown"
+
+
 def test_open_study_needs_no_contract_and_cannot_be_frozen(study, capsys):
     Path("profile.yaml").unlink()
     assert main(["state", "initial.yaml", "--json"]) == 0

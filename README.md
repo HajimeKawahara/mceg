@@ -12,9 +12,9 @@ limits. A paper or figure can cite the frozen version.
 
 ## Example prompt for a research agent
 
-Adapt this example to your question. Include a short [history of human and AI contributions](https://github.com/HajimeKawahara/mceg/blob/v0.3.2/docs/en/studies.md#record-human-and-ai-collaboration).
-The optional [decision points](docs/en/studies.md#record-a-change-in-search-priority)
-in the prompt require this checkout. They are unavailable in 0.3.2.
+Adapt this example to your question. Include a short [history of human and AI contributions](https://github.com/HajimeKawahara/mceg/blob/v0.3.3/docs/en/studies.md#record-human-and-ai-collaboration).
+Use [decision points](https://github.com/HajimeKawahara/mceg/blob/v0.3.3/docs/en/studies.md#record-a-change-in-search-priority)
+to check why a search changed direction while the scientific question remains open.
 
 ```text
 Deliver an MCEG study asking whether the Hα profile of KELT-9b
@@ -54,15 +54,15 @@ the release record together with the study and all referenced files.
 
 ## From question to research result
 
-In the [worked study](https://github.com/HajimeKawahara/mceg/blob/v0.3.2/docs/en/studies.md), a coarse integration grid misses
+In the [worked study](https://github.com/HajimeKawahara/mceg/blob/v0.3.3/docs/en/studies.md), a coarse integration grid misses
 the accuracy target. A finer grid passes. Both candidate profiles still fit
 the observation. All three findings belong in the final result.
 
-From the root of the [0.3.2 checkout](https://github.com/HajimeKawahara/mceg/tree/v0.3.2),
+From the root of the [0.3.3 checkout](https://github.com/HajimeKawahara/mceg/tree/v0.3.3),
 compare the initial goals with the reviewed evidence.
 
 ```bash
-python -m pip install 'mceg==0.3.2'
+python -m pip install 'mceg==0.3.3'
 cd examples/research/study
 out=$(mktemp -d)
 mceg state study.yaml --compare initial.yaml
@@ -108,13 +108,13 @@ decide scientific validity for you.
 
 Does an H₂ solubility calculation agree with the formula or with measurements?
 In a fresh temporary directory with Python 3.10+ and curl, inspect one
-[released example](https://github.com/HajimeKawahara/mceg/blob/v0.3.2/examples/v02/h2_solubility.yaml).
+[released example](https://github.com/HajimeKawahara/mceg/blob/v0.3.3/examples/v02/h2_solubility.yaml).
 This POSIX example needs no checkout, solver or AI service.
 
 ```bash
 python -m venv .venv
-.venv/bin/python -m pip install 'mceg==0.3.2'
-curl -fsSL https://raw.githubusercontent.com/HajimeKawahara/mceg/v0.3.2/examples/v02/h2_solubility.yaml -o h2.yaml
+.venv/bin/python -m pip install 'mceg==0.3.3'
+curl -fsSL https://raw.githubusercontent.com/HajimeKawahara/mceg/v0.3.3/examples/v02/h2_solubility.yaml -o h2.yaml
 .venv/bin/mceg explain h2.yaml --claim formula_evaluation --json
 .venv/bin/mceg explain h2.yaml --claim physical_accuracy --json
 ```

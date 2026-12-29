@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.3.3 - 2026-12-29
+
+### Record why a search changed direction
+
+An agent may decide to study an extended atmosphere after a compact
+model misses a transit measurement. That choice can guide the next run
+while the question of whether two atmospheres are necessary stays open.
+
+- Declare optional [decision points](https://github.com/HajimeKawahara/mceg/blob/v0.3.3/docs/en/studies.md#record-a-change-in-search-priority)
+  on study goals. Use `mceg state STUDY --require-decision GOAL/ID` to
+  check a specific choice before launching the next branch. The command
+  exits 1 if the point is undeclared, pending or invalid.
+- Link the exact Decision revision to a review in the goal's selection
+  or progress. Record whether the rationale was written at the time,
+  reconstructed later or has unknown timing. A pending decision point
+  on a required goal prevents freezing.
+- Read the reasons, alternatives, limits and conditions for reconsideration
+  in `state` and `resume`. An unselected option may still be viable.
+
+The project chooses the points and when to check them. MCEG cannot
+detect unreported changes in an external driver or verify the timing.
+Existing studies and frozen records remain readable. The new field
+requires MCEG 0.3.3 or later. Contract schemas are unchanged.
+
+### Example prompt for a research agent
+
+```text
+Declare next_model as a decision point on the profile goal. Before
+changing model families, record the evidence available at that time,
+the alternatives and what would make us reconsider. Link the Decision
+and run mceg state study.yaml --require-decision profile/next_model.
+Keep later results separate and label any reconstruction retrospective.
+```
+
 ## 0.3.2 - 2026-12-28
 
 ### Preserve evidence as a study evolves

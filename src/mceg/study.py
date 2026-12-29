@@ -38,6 +38,20 @@ class Selection(Record):
     contract_sha256: Digest | None = None
 
 
+class DecisionRecord(Record):
+    contract: LocalPath
+    revision: Key
+    timing: Literal["contemporaneous", "retrospective", "unknown"]
+
+
+class DecisionPoint(Record):
+    """A choice the project intends to document, even while the science is open."""
+
+    id: Key
+    when: Text
+    record: DecisionRecord | None = None
+
+
 class Goal(Record):
     id: Key
     revision: Key
@@ -48,6 +62,7 @@ class Goal(Record):
     protocol_sha256: Digest | None = None
     selection: Selection | None = None
     progress: list[Selection] = Field(default_factory=list)
+    decision_points: list[DecisionPoint] = Field(default_factory=list)
     disposition: Literal["open", "answered", "inconclusive"] = "open"
     answer: Text | None = None
     comparison: Text | None = None
@@ -60,6 +75,8 @@ class Goal(Record):
         keys = [(s.contract, s.assessment) for s in self.progress]
         if len(keys) != len(set(keys)):
             raise ValueError("Use distinct progress references per goal")
+        if len({p.id for p in self.decision_points}) != len(self.decision_points):
+            raise ValueError("Use distinct decision point IDs per goal")
         if self.protocol_sha256 and not self.protocol:
             raise ValueError("A protocol digest needs a protocol path")
         if self.disposition != "open" and not (self.answer and self.selection):
@@ -186,6 +203,30 @@ def _problems(row):
             yield "Use inconclusive for an unknown assessment and answered for a supported or contradicted one"
 
 
+def _decision_point(point, row):
+    """Only a choice pinned to this goal's own selection or progress can answer it."""
+    ref = point.record
+    if ref is None:
+        return "pending", None
+    for review in [row, *row.get("progress", [])]:
+        selection = review.get("selection")
+        if not selection or selection["contract"] != ref.contract:
+            continue
+        # _selection already restricts decisions to those pinning this exact assessment.
+        for d in review.get("decisions", []):
+            if (d["id"], d["revision"]) != (point.id, ref.revision):
+                continue
+            if any(d.get(key) != selection[key] for key in ("subject", "context")):
+                continue
+            if d["basis_status"] != "PASS":
+                return "invalid", "Decision basis changed"
+            if len(d["options"]) < 2 or not d["limitations"] or not d["reconsider_when"]:
+                return "invalid", "Record an alternative, limitations and reconsider_when"
+            return "recorded", None
+    return "invalid", (f"{point.id}@{ref.revision} in {ref.contract} must pin a selection or "
+                       "progress assessment for this goal with matching subject and context")
+
+
 def _read(root, relative):
     path = _local(root, _relative(relative))
     if not path.is_file():
@@ -216,7 +257,7 @@ def _snapshot(name, read, root, contracts):
 
         study = Study.model_validate(load(name, read_document))
         for goal in study.goals:
-            row = dict(goal.model_dump(exclude_none=True, exclude={"progress"}), support=None)
+            row = dict(goal.model_dump(exclude_none=True, exclude={"progress", "decision_points"}), support=None)
             rows.append(row)
             try:
                 if goal.protocol:
@@ -235,10 +276,19 @@ def _snapshot(name, read, root, contracts):
                     issues.extend(dict(goal=goal.id, error=f"{s.assessment}: {msg}") for msg in _problems(item))
             except (OSError, ValueError, yaml.YAMLError) as exc:
                 issues.append(dict(goal=goal.id, error=str(exc)))
+            for point in goal.decision_points:
+                status, error = _decision_point(point, row)
+                row.setdefault("decision_points", []).append(dict(point.model_dump(exclude_none=True), status=status))
+                if error:
+                    issues.append(dict(goal=goal.id, error=f"Decision point {point.id}: {error}"))
     pending = [g.id for g in study.goals if g.required and g.disposition == "open"]
+    missing = [f"{g['id']}/{p['id']}" for g in rows if g["required"]
+               for p in g.get("decision_points", []) if p["status"] == "pending"]
     report = dict(id=study.id, question=study.question, answer=study.answer, goals=rows,
                   required_open=pending, invalid=issues, files=files,
-                  complete=bool(study.answer and not pending and not issues))
+                  complete=bool(study.answer and not pending and not missing and not issues))
+    if missing:
+        report["required_decisions_pending"] = missing
     if study.contributions:
         report["contributions"] = [item.model_dump(exclude_none=True) for item in study.contributions]
     return report
@@ -318,7 +368,7 @@ def changes(before, after, base):
 def release_record(report):
     """Pin the complete source records as well as the selected scientific dependency closures."""
     if not report["complete"]:
-        raise ValueError("A release requires a study answer, closed required goals and valid selections")
+        raise ValueError("A release requires an answer, closed required goals, their decisions and valid selections")
     result = dict(format="mceg-study-release-v1", study=report["id"], files=report["files"],
                 assessments={g["id"]: dict(sha256=g["assessment_sha256"],
                                            digest_profile=g["selection"]["digest_profile"])

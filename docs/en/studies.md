@@ -171,6 +171,67 @@ versions, including reviews outside the selection. For example, an update
 with only `artifacts` changed tells you that file pins changed. Inspect the
 files before interpreting the change. A changed status appears as `support`.
 
+## Record a change in search priority
+
+Suppose a compact atmosphere fits the emission but predicts too little
+transit absorption. The team might spend the next runs on an extended
+limb while leaving a shared, expanded atmosphere in contention. Record
+that choice when allocating the runs. A later comparison of the two
+families cannot have motivated the original choice.
+
+Add an optional `decision_points` list to a goal. Each point names the
+expected Decision ID, unique within the goal, and says when the team
+needs its rationale. Start with just these fields, even before a contract
+exists. For instance, in the synthetic profile study the team wants to
+document the choice of integration grid.
+
+```yaml
+decision_points:
+  - id: grid
+    when: Before spending more time on one integration grid.
+```
+
+The point remains `pending` until the project links the actual record.
+Use the goal's `progress` or `selection` to cite the review that influenced
+the choice. In that contract write a [Decision](decisions.md) with the
+same ID. Give the reasons and at least one alternative. Leave
+`rejection_reason` off an option that remains viable. Include limitations
+and conditions for reconsideration. Use `mceg evidence basis` to pin the
+review and copy its subject and context. Now add `record` to the point.
+
+```yaml
+decision_points:
+  - id: grid
+    when: Before spending more time on one integration grid.
+    record: {contract: profile.yaml, revision: "1", timing: retrospective}
+```
+
+Use `contemporaneous` for a rationale written at the time of the choice,
+`retrospective` for a later reconstruction or `unknown` if timing is unclear.
+Identify later observations separately in the limitations or a new review.
+MCEG checks the exact contract, Decision revision, scope links and basis
+pins. The project supplies the timing and the account of what mattered.
+Neither file order nor the presence of a related Decision proves influence.
+
+From the repository root, try the [open example](../../examples/research/study/priority.yaml).
+
+```sh
+mceg state examples/research/study/priority.yaml --require-decision shape/grid
+```
+
+This succeeds with the shape question still open. A driver can run this
+check before the relevant branch even while other choices are pending.
+It exits 1 for an undeclared or pending point. A broken link or incomplete
+Decision at a linked point makes the study invalid even without the flag.
+Ordinary `state` accepts pending work. A pending point on a required goal
+prevents freezing. Optional goals can retain pending points at release.
+
+Inspect `goals[].decision_points` in `--json` or compare with `--since HEAD`.
+Contract details remain under the corresponding review's `decisions`.
+MCEG cannot detect an undeclared change in a private driver or enforce
+when it invokes this check. Studies without points keep their previous
+completion rules. Readers through 0.3.2 reject the new field.
+
 ## Preserve a result while the report evolves
 
 For a CSV table in your project, choose the exact combination of columns

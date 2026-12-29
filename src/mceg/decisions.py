@@ -13,6 +13,29 @@ def select_decisions(contract, decision_id=None, revision=None):
             and (revision is None or d.revision == revision)]
 
 
+def decision_lines(d):
+    """Display the author's reasons and distinguish deferred options from rejections."""
+    yield f"Decision {d['id']}@{d['revision']}  {d['question']}  basis={d['basis_status']}"
+    yield f"  Scope  {d['scope']}"
+    if d.get("superseded_by"):
+        yield f"  Superseded by {', '.join(d['superseded_by'])}"
+    selected = next(option for option in d["options"] if option["id"] == d["selected"])
+    yield f"  Selected {selected['id']}  {selected['description']}"
+    for reason in d["reasons"]:
+        yield f"  Reason  {reason}"
+    for option in d["options"]:
+        if option["id"] == d["selected"]:
+            continue
+        if option.get("rejection_reason"):
+            yield f"  Rejected {option['id']}  {option['description']}  {option['rejection_reason']}"
+        else:
+            yield f"  Alternative {option['id']}  {option['description']}"
+    for text in d["limitations"]:
+        yield f"  Limit  {text}"
+    for text in d["reconsider_when"]:
+        yield f"  Reconsider when  {text}"
+
+
 def _assessment_support(contract, pins):
     """Count only support records whose snapshots match this Decision revision."""
     assessments = {a.id: a for a in contract.assessments}

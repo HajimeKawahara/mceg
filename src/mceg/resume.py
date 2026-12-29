@@ -12,7 +12,7 @@ import yaml
 from pydantic import ValidationError
 
 from .check import discover
-from .decisions import decision_basis_checks, select_decisions
+from .decisions import decision_basis_checks, decision_lines, select_decisions
 from .trial import _iter_trials, _utc
 from .validator import load_contract, read_document
 
@@ -225,21 +225,7 @@ def _lines(report):
             result = f"  {e['result']}" if e["result"] else ""
             yield f"  Evidence {e['id']}{result}  {e['summary']}  {' '.join(e['sources'])}"
         for d in c["decisions"]:
-            yield f"  Decision {d['id']}@{d['revision']}  {d['question']}  basis={d['basis_status']}"
-            yield f"    Scope  {d['scope']}"
-            if d["superseded_by"]:
-                yield f"    Superseded by {', '.join(d['superseded_by'])}"
-            for option in d["options"]:
-                if option["id"] == d["selected"]:
-                    yield f"    Selected {option['id']}  {option['description']}  {' '.join(d['reasons'])}"
-                elif option.get("rejection_reason"):
-                    yield f"    Rejected {option['id']}  {option['description']}  {option['rejection_reason']}"
-                else:
-                    yield f"    Alternative {option['id']}  {option['description']}"
-            for text in d["limitations"]:
-                yield f"    Limit  {text}"
-            for text in d["reconsider_when"]:
-                yield f"    Reconsider when  {text}"
+            yield from ("  " + line for line in decision_lines(d))
         for text in c["limitations"]:
             yield f"  Limit  {text}"
         for task in c.get("completed", []):

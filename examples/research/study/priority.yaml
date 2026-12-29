@@ -1,0 +1,25 @@
+format: mceg-study-v1
+id: priority
+question: Can the measured total distinguish the two shapes?
+goals:
+  - id: shape
+    revision: "1"
+    scope: The two synthetic profiles
+    completion: Compare both integrals with the observational tolerance.
+    decision_points:
+      - id: grid
+        when: Before spending more time on one integration grid.
+        record: {contract: profile.yaml, revision: "1", timing: retrospective}
+    progress:
+      - contract: profile.yaml
+        claim: coarse@1
+        subject: table
+        context: synthetic
+        assessment: coarse_review
+        reason: The coarse grid missed the numerical target.
+      - contract: profile.yaml
+        claim: refined@1
+        subject: table
+        context: synthetic
+        assessment: refined_review
+        reason: The finer grid met the target. The physical question remains open.

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import yaml
 
+from .decisions import decision_lines
 from .migration import write_document
 from .study import release_record, study_state
 from .validator import read_document
@@ -39,10 +40,19 @@ def _labels(row, field):
         label = item["id"]
         if field == "decisions":
             label += f"@{item['revision']} ({item['selected']})"
+        if field == "decision_points":
+            label = _point_label(item)
         if "resolution" in item:
             label += " (resolved)"
         labels.append(label)
     return ", ".join(labels) or "(none)"
+
+
+def _point_label(point):
+    label = f"{point['id']}  {point['status']}"
+    if ref := point.get("record"):
+        label += f"  {ref['contract']}  {point['id']}@{ref['revision']}  {ref['timing']}"
+    return f"{label}  {point['when']}"
 
 
 def _contribution(item, label):
@@ -77,7 +87,7 @@ def _delta(diff):
                 selection = row.get("selection", {})
                 support = row.get("support") or ("unresolved reference" if selection else "unassessed")
                 yield f"    {key}  {row['revision']}  {row['disposition']}  {support}  {selection.get('assessment', '')}"
-        for field in ("evidence", "decisions", "follow_ups"):
+        for field in ("evidence", "decisions", "decision_points", "follow_ups"):
             previous, current = _labels(left, field), _labels(right, field)
             if previous != current:
                 yield f"    {field}  {previous} -> {current}"
@@ -91,7 +101,7 @@ def _delta(diff):
         yield "  No changes to recorded goals or answer."
 
 
-def _review(g):
+def _review(g, shown):
     s = g["selection"]
     yield f"    {s['contract']}  {s['claim']}  {s['subject']}/{s['context']}  {s['assessment']}"
     yield f"    Selected because  {s['reason']}"
@@ -107,9 +117,12 @@ def _review(g):
         for text in g[key]:
             yield f"    {label}  {text}"
     for d in g["decisions"]:
-        yield f"    Decision {d['id']}@{d['revision']}  {d['selected']}  {d['scope']}"
-        for text in d["reconsider_when"]:
-            yield f"      Reconsider when  {text}"
+        key = (s["contract"], d["id"], d["revision"], d["basis_status"])
+        if key in shown:
+            yield f"    Decision {d['id']}@{d['revision']}  {d['selected']}  (see above)"
+        else:
+            yield from ("    " + line for line in decision_lines(d))
+            shown.add(key)
     for f in g["follow_ups"]:
         state = "Resolved" if "resolution" in f else "Pending"
         yield f"    {state} {f['id']}  {f['action']}  {f['completion']}"
@@ -131,26 +144,31 @@ def _lines(report):
     for i, item in enumerate(report.get("contributions", []), 1):
         yield from _contribution(item, f"  Contribution {i}")
     yield f"Answer  {report['answer'] or '(pending)'}"
+    shown = set()
     for g in report["goals"]:
         support = g["support"] or ("unresolved reference" if g.get("selection") else "unassessed")
         role = "required" if g["required"] else "optional"
         yield f"  {g['id']}@{g['revision']}  {role}  {g['disposition']}  {support}"
         yield f"    Scope  {g['scope']}"
         yield f"    Completion  {g['completion']}"
+        for point in g.get("decision_points", []):
+            yield f"    Decision point {g['id']}/{_point_label(point)}"
         for key in ("answer", "comparison", "sensitivity", "alternatives", "reconsider_when"):
             if g.get(key):
                 yield f"    {key.replace('_', ' ').capitalize()}  {g[key]}"
         for item in g.get("progress", []):
             yield f"    Progress  {item['selection']['assessment']}  {item['support']}"
-            yield from _review(item)
+            yield from _review(item, shown)
         if g["support"] is not None:
-            yield from _review(g)
+            yield from _review(g, shown)
     for item in report["invalid"]:
         yield f"INVALID  {item['goal']}  {item['error']}"
     if diff := report.get("changes"):
         yield from _delta(diff)
     if report["required_open"]:
         yield f"Open required goals  {', '.join(report['required_open'])}"
+    if report.get("required_decisions_pending"):
+        yield f"Pending required decisions  {', '.join(report['required_decisions_pending'])}"
     yield f"Checked files  {len(report['files'])}"
     for path in sorted(report["files"]):
         yield f"  {path}"
@@ -168,6 +186,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="mceg state", description=__doc__)
     parser.add_argument("study", type=Path)
     parser.add_argument("--root", type=Path, help="Project root for the study and all references")
+    parser.add_argument("--require-decision", metavar="GOAL/ID",
+                        help="Require a recorded decision point before continuing an open study")
     earlier = parser.add_mutually_exclusive_group()
     earlier.add_argument("--since", metavar="REV", help="Compare the same study at a local Git revision")
     earlier.add_argument("--compare", type=Path, metavar="STUDY", help="Compare an earlier manifest under this root")
@@ -178,6 +198,16 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         report = study_state(args.study, root=args.root, since=args.since, compare=args.compare)
+        if args.require_decision is not None:
+            goal, sep, key = args.require_decision.partition("/")
+            if not goal or not sep or not key or "/" in key:
+                parser.error("Use --require-decision GOAL/ID")
+            point = next((p for g in report["goals"] if g["id"] == goal
+                          for p in g.get("decision_points", []) if p["id"] == key), None)
+            if not point or point["status"] == "pending":
+                status = "pending" if point else "undeclared"
+                report["invalid"].append(dict(goal=goal, error=f"Required decision point {key} is {status}"))
+                report["complete"] = False
         if args.freeze or args.verify:
             report["release"] = _release(report, args.freeze, args.verify)
     except (ValueError, OSError, RuntimeError, yaml.YAMLError) as exc:

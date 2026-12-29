@@ -13,6 +13,8 @@ limits. A paper or figure can cite the frozen version.
 ## Example prompt for a research agent
 
 Adapt this example to your question. Include a short [history of human and AI contributions](https://github.com/HajimeKawahara/mceg/blob/v0.3.2/docs/en/studies.md#record-human-and-ai-collaboration).
+The optional [decision points](docs/en/studies.md#record-a-change-in-search-priority)
+in the prompt require this checkout. They are unavailable in 0.3.2.
 
 ```text
 Deliver an MCEG study asking whether the Hα profile of KELT-9b
@@ -25,6 +27,13 @@ As we work, append brief entries to the study's contributions list.
 Record what each person or agent contributed, what we decided together
 and how that changed the investigation. Cite prior findings when they
 influenced a choice. Leave out private conversation details.
+
+Declare a decision point named next_model on the profile goal. Before
+redirecting computation, record which comparison motivated the change,
+the alternatives still open and what would make us reconsider. Run
+mceg state mceg/studies/halpha.yaml --require-decision profile/next_model
+before launching that branch. Label later reconstructions retrospective.
+Keep the question of model necessity separate from search priority.
 
 Commit the initial study. Look for prior decisions with
 mceg resume -k halpha --related. After each test, link the evidence

@@ -121,7 +121,7 @@ installable package version.
 
 Before the first PyPI release, development snapshots used the unpublished
 `0.2.0rc1` and `0.2.0rc2` package labels. Their features are included in `0.1.1`.
-Users with one of those snapshots installed can upgrade to `mceg==0.3.3`,
+Users with one of those snapshots installed can upgrade to `mceg==0.4.0`,
 which package installers consider newer than both development candidates.
 
 The second development candidate added optional `follow_up_resolutions` to the

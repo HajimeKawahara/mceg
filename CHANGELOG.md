@@ -1,10 +1,10 @@
 # Changelog
 
-## 0.4.0 - Unreleased
+## 0.4.0 - 2026-12-30
 
 ### Deliver a scientific model with its evidence
 
-- Declare a [model or model comparison](docs/en/studies.md#deliver-a-model)
+- Declare a [model or model comparison](https://github.com/HajimeKawahara/mceg/blob/v0.4.0/docs/en/studies.md#deliver-a-model)
   in a study. Define expected relations before experiments. Inspect missing
   definitions, equation pins and source mappings with `mceg state`.
 - Use `mceg build --variant` to replace equations in a pinned model and
@@ -14,7 +14,7 @@
   inconclusive findings remain publishable. File and declaration checks
   cannot establish that the code implements the mathematics.
 - Existing investigations retain their release bytes. No contract migration
-  is required. See [MCEG's own worked study](docs/en/studies.md#inspect-a-completed-model).
+  is required. See [MCEG's own worked study](https://github.com/HajimeKawahara/mceg/blob/v0.4.0/docs/en/studies.md#inspect-a-completed-model).
 
 ### Example prompt
 

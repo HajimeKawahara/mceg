@@ -12,8 +12,8 @@ components you expect to explain. Reuse a pinned model and change only
 the equations under study. Before freezing, MCEG connects each selected
 model to its quantities, equations, Python bindings and reviewed result.
 Studies of evidence alone keep the default `investigation` mode.
-See the [model workflow](docs/en/studies.md#deliver-a-model) and
-[MCEG's own study](mceg/studies/study_completion.yaml).
+See the [model workflow](https://github.com/HajimeKawahara/mceg/blob/v0.4.0/docs/en/studies.md#deliver-a-model) and
+[MCEG's own study](https://github.com/HajimeKawahara/mceg/blob/v0.4.0/mceg/studies/study_completion.yaml).
 
 [Presentation at Tohoku University (Dec 17, 2026)](https://github.com/user-attachments/files/36577792/MCEG_20261217_tohoku_univ.pdf)
 · [Documentation](https://github.com/HajimeKawahara/mceg/tree/main/docs/en)
@@ -21,9 +21,9 @@ See the [model workflow](docs/en/studies.md#deliver-a-model) and
 
 ## Example prompt for a research agent
 
-Use the 0.4 checkout (`python -m pip install -e .`) for this example.
-Include a short [history of human and AI contributions](docs/en/studies.md#record-human-and-ai-collaboration).
-Use [decision points](docs/en/studies.md#record-a-change-in-search-priority)
+Install `mceg==0.4.0` for this example.
+Include a short [history of human and AI contributions](https://github.com/HajimeKawahara/mceg/blob/v0.4.0/docs/en/studies.md#record-human-and-ai-collaboration).
+Use [decision points](https://github.com/HajimeKawahara/mceg/blob/v0.4.0/docs/en/studies.md#record-a-change-in-search-priority)
 to check why a search changed direction while the scientific question remains open.
 
 ```text
@@ -72,14 +72,15 @@ the release record together with the study and all referenced files.
 
 ## From question to research result
 
-In the [worked study](docs/en/studies.md#inspect-a-worked-study), a coarse integration grid misses
+In the [worked study](https://github.com/HajimeKawahara/mceg/blob/v0.4.0/docs/en/studies.md#inspect-a-worked-study), a coarse integration grid misses
 the accuracy target. A finer grid passes. Both candidate profiles still fit
 the observation. All three findings belong in the final result.
 
-From the root of this checkout, compare the initial goals with the reviewed evidence.
+From the root of the [0.4.0 checkout](https://github.com/HajimeKawahara/mceg/tree/v0.4.0),
+compare the initial goals with the reviewed evidence.
 
 ```bash
-python -m pip install -e .
+python -m pip install 'mceg==0.4.0'
 cd examples/research/study
 out=$(mktemp -d)
 mceg state study.yaml --compare initial.yaml
@@ -125,13 +126,13 @@ decide scientific validity for you.
 
 Does an H₂ solubility calculation agree with the formula or with measurements?
 In a fresh temporary directory with Python 3.10+ and curl, inspect one
-[released example](https://github.com/HajimeKawahara/mceg/blob/v0.3.3/examples/v02/h2_solubility.yaml).
+[released example](https://github.com/HajimeKawahara/mceg/blob/v0.4.0/examples/v02/h2_solubility.yaml).
 This POSIX example needs no checkout, solver or AI service.
 
 ```bash
 python -m venv .venv
-.venv/bin/python -m pip install 'mceg==0.3.3'
-curl -fsSL https://raw.githubusercontent.com/HajimeKawahara/mceg/v0.3.3/examples/v02/h2_solubility.yaml -o h2.yaml
+.venv/bin/python -m pip install 'mceg==0.4.0'
+curl -fsSL https://raw.githubusercontent.com/HajimeKawahara/mceg/v0.4.0/examples/v02/h2_solubility.yaml -o h2.yaml
 .venv/bin/mceg explain h2.yaml --claim formula_evaluation --json
 .venv/bin/mceg explain h2.yaml --claim physical_accuracy --json
 ```

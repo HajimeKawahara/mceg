@@ -6,6 +6,106 @@ and select scoped reviews from existing contracts. The same manifest
 serves as a working record and, with the selected files and a release
 record, a citable result.
 
+## Deliver a model
+
+A study of evidence can end with an answer and the supporting records.
+A model study must also let a reader recover the mathematical description
+and locate the implementation that was evaluated. Choose the intended
+deliverable when posing the question.
+
+| `deliverable` | What must be present at freeze time |
+| --- | --- |
+| `investigation` (default) | The scoped answer, required goals, decisions and valid selections described below. |
+| `model` | All of the above and at least one reviewed model with its equation bindings. |
+| `model_comparison` | All of the above, two or more distinct model definitions and an authored `model_difference`. |
+
+Start with a plan. For example, a project can ask whether changing
+the lower boundary of a transfer calculation changes a prediction.
+These model names describe proposed work.
+
+```yaml
+format: mceg-study-v1
+id: boundary
+question: Does the boundary change the predicted spectrum?
+deliverable: model_comparison
+models:
+  - goal: profile
+    id: nominal
+    revision: "1"
+    required_relations: [boundary, transfer, observation]
+  - goal: profile
+    id: dim
+    revision: "1"
+    required_relations: [boundary, transfer, observation]
+model_difference: Halve the incident intensity and keep transfer and sampling fixed.
+goals:
+  - id: profile
+    revision: "1"
+    scope: One synthetic spectrum at fixed geometry.
+    completion: Compare both predictions with the same held-out bins and report residuals.
+```
+
+Save it as `mceg/studies/boundary.yaml` and inspect it during exploration.
+
+```bash
+mceg state mceg/studies/boundary.yaml --require-deliverable model_comparison
+```
+
+The flag checks the declared type, including when it was omitted. It
+allows open work. A mismatch returns 1 and blocks a simultaneous freeze.
+Without the flag, old studies continue to use `investigation`.
+Set the flag in the driver when the research task requires a model.
+
+1. **Explore.** A proposed model needs only an ID, revision and required
+   goal. The optional `required_relations` names the relation instances
+   expected by the project. Different parameter draws can use one model.
+   Keep transient tests in trials or goal progress. For a change to one
+   equation, [reuse the base model](mathematical_models.md#replace-an-equation).
+2. **Connect a candidate.** The named goal's `selection` identifies the
+   contract, claim revision, implementation subject, context and assessment.
+   You can select provisionally on an open goal. A progress entry alone
+   cannot qualify the model. One review can cover both models, or each
+   model can name its own required goal.
+3. **Inspect the implementation.** Use a 0.5 or 0.6 contract. List the
+   model and all of its equations on the claim. The assessment must pin
+   the model, each equation and at least one [binding](equations.md)
+   per equation mapping every symbol through arguments, constants or
+   the result. Pin the selected source files. MCEG checks the Python
+   declarations and arguments without importing the provider. Missing
+   hashes and ambiguous declarations leave gaps. Changed hashes and
+   broken references invalidate the selection.
+4. **Interpret the evidence.** Close the required goals with reviewed
+   results. A contradicted claim or a bounded inconclusive comparison
+   can be a complete deliverable. Record the limitations and when to
+   reconsider the result.
+
+`state --json` separates study-wide `model_gaps` from each model's
+`status` and `gaps`. The relation list gives the authoritative formula,
+quantity aliases and bound functions. A ready model can still belong
+to an incomplete study. Compare earlier definitions through
+`changes.study.models` with `--since` or `--compare`. A model release
+pins the model digests beside the existing file and assessment digests.
+
+The comparison check looks for distinct recorded formulas, relation
+kinds or connections to quantity revisions and roles. It ignores model
+and relation labels, presentation order and local aliases. Writing
+equivalent formulas two ways can still pass. The check cannot establish
+scientific distinctness, complete coverage of the physical problem,
+code equivalence or an adequate experiment. The project supplies the
+expected relations and evaluates the meaning of each change.
+
+### Inspect a completed model
+
+MCEG's own study models the condition for completing a study. From the
+repository root, inspect the human and AI contributions, the Boolean
+equation, the function implementing it and the recorded test results.
+
+```bash
+mceg state mceg/studies/study_completion.yaml --require-deliverable model \
+  --verify mceg/studies/study_completion.release.json
+mceg model mceg/contracts/mceg.study_completion.yaml --model study_completion --format tex
+```
+
 ## Inspect a worked study
 
 With this checkout installed, run these commands from the repository root.

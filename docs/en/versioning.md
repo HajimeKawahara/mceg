@@ -1,6 +1,6 @@
 # Versions and compatibility
 
-The current package release is `0.3.3`, with explicit readers for schemas
+Package `0.4.0` has explicit readers for schemas
 `"0.1"` and `"0.2"`. It also reads experimental `"0.3"`
 [equation definitions and bindings](equations.md) and `"0.4"`
 [Decision records](decisions.md), plus `"0.5"`
@@ -8,6 +8,11 @@ The current package release is `0.3.3`, with explicit readers for schemas
 [optional SymPy definitions](symbolic.md). Existing contracts keep their formats and
 semantics; older readers reject unsupported versions explicitly.
 Package versions and contract schema versions are separate.
+
+Version `0.4.0` adds [model deliverables](studies.md#deliver-a-model)
+and `build --variant`. New study fields and variant recipes require 0.4.
+Existing manifests default to `investigation` and retain their release
+record format and content. A derived model uses the existing 0.6 schema.
 
 Version `0.3.3` adds optional [decision points](studies.md#record-a-change-in-search-priority)
 to study goals. Studies using `decision_points` require 0.3.3 or later.

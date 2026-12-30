@@ -6,14 +6,24 @@ and agents use the same study to define the question, track what changes
 after each experiment and publish a scoped answer with its evidence and
 limits. A paper or figure can cite the frozen version.
 
+**When the result is a model, deliver the mathematics too.** In 0.4,
+set `deliverable` to `model` or `model_comparison`. Start with the
+components you expect to explain. Reuse a pinned model and change only
+the equations under study. Before freezing, MCEG connects each selected
+model to its quantities, equations, Python bindings and reviewed result.
+Studies of evidence alone keep the default `investigation` mode.
+See the [model workflow](docs/en/studies.md#deliver-a-model) and
+[MCEG's own study](mceg/studies/study_completion.yaml).
+
 [Presentation at Tohoku University (Dec 17, 2026)](https://github.com/user-attachments/files/36577792/MCEG_20261217_tohoku_univ.pdf)
 · [Documentation](https://github.com/HajimeKawahara/mceg/tree/main/docs/en)
 · [Releases](https://github.com/HajimeKawahara/mceg/releases)
 
 ## Example prompt for a research agent
 
-Adapt this example to your question. Include a short [history of human and AI contributions](https://github.com/HajimeKawahara/mceg/blob/v0.3.3/docs/en/studies.md#record-human-and-ai-collaboration).
-Use [decision points](https://github.com/HajimeKawahara/mceg/blob/v0.3.3/docs/en/studies.md#record-a-change-in-search-priority)
+Use the 0.4 checkout (`python -m pip install -e .`) for this example.
+Include a short [history of human and AI contributions](docs/en/studies.md#record-human-and-ai-collaboration).
+Use [decision points](docs/en/studies.md#record-a-change-in-search-priority)
 to check why a search changed direction while the scientific question remains open.
 
 ```text
@@ -22,6 +32,14 @@ distinguishes an absorption-only model from one with line emission.
 Start mceg/studies/halpha.yaml with explicit assumptions, data selection
 and a completion criterion for each goal. Separate numerical convergence,
 agreement with the observations and the ability to distinguish the models.
+
+Set deliverable to model_comparison and run
+mceg state mceg/studies/halpha.yaml --require-deliverable model_comparison
+at the start. Name both models and require the boundary, transfer and
+observation relations. Reuse shared definitions during exploration.
+For each finalist, bind the equations to the tested source and select
+the review for that exact revision. Describe the change in the source
+term in model_difference. Show any remaining model gaps before freezing.
 
 As we work, append brief entries to the study's contributions list.
 Record what each person or agent contributed, what we decided together

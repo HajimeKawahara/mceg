@@ -127,6 +127,62 @@ the selected mathematical model while retaining existing evidence inspection.
 Without the map, the flat model remains fully usable. Display state never enters
 the composition or model digest.
 
+## Replace an equation
+
+A change of boundary condition or force law often leaves the quantities
+and their connections intact. A variant names the base by digest and
+replaces an equation at a specific relation ID. Here a synthetic
+acceleration offsets half the weight in the isothermal example.
+Only the balance relation changes. The previous analytic solution
+and its assessment still refer to the original model.
+
+From the repository root, prepare a new equation in a temporary catalog.
+
+```bash
+out=$(mktemp -d)
+python - "$out" <<'PY'
+from pathlib import Path
+import sys
+import yaml
+from mceg.validator import read_document
+
+data = read_document("examples/mathematical_models/isothermal.yaml")
+balance = next(e for e in data["equations"] if e["id"] == "hydrostatic_balance")
+data["equations"].append(dict(
+    balance, revision="2", latex=r"\frac{dP}{dz}=-\frac{1}{2}\rho(z)g",
+    description="Half the weight is balanced by an imposed acceleration.",
+    scope="Illustrative static column.", assumptions=["Constant upward acceleration g/2."],
+    evidence=[]))
+Path(sys.argv[1], "input.yaml").write_text(yaml.safe_dump(data))
+PY
+cat > "$out/change.yaml" <<'YAML'
+id: atmosphere
+revision: "2"
+description: Prescribe additional support in the momentum balance.
+scope: Synthetic isothermal column with positive inputs.
+base:
+  id: atmosphere
+  revision: "1"
+  sha256: ba3529aaf48cd3be00c7879ec453edfa38a567f3f39048d1dd1c228443409a3a
+replace:
+  balance: {id: hydrostatic_balance, revision: "2"}
+YAML
+mceg build "$out/input.yaml" --variant "$out/change.yaml" \
+  --output "$out/model.yaml" --build-map "$out/origins.json"
+mceg graph model.yaml --root "$out" --build-map origins.json > "$out/graph.json"
+mceg model "$out/model.yaml" --model atmosphere --revision 2 --format mermaid
+```
+
+Each replacement must preserve the symbol names and unit strings required
+by the existing mapping. Use a full composition to change the connections.
+The build map describes only that build. It marks inherited relations
+under `components.base.relations` and lists replacements in
+`composition.replace`. Keep the input and map when you need to reproduce
+the build. Adding reviews to a copy changes its contract digest. No
+review, evidence or implementation binding is inferred for the new model.
+See [model deliverables](studies.md#deliver-a-model) for the separate
+verification step.
+
 ## Inspect MCEG's own model tree
 
 MCEG's [composition](../../mceg/composition.yaml) connects three software

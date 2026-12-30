@@ -1,5 +1,5 @@
 format: mceg-tracking-v1
-milestone: Maintainer review of the 2026-12-22 software regressions
+milestone: Maintainer review of the 2026-12-30 software regressions
 adoption_roots: [mceg/adoptions]
 models:
   mceg.read_document:
@@ -22,4 +22,9 @@ models:
     state: incomplete
     reason: The symbolic codec boundary and contract links await maintainer review.
     next_review: Check the source priority rules and codec tests against the inventory.
+    sections: *software
+  mceg.study_completion:
+    state: incomplete
+    reason: The scope of the completion predicate awaits maintainer review.
+    next_review: Check how the selected model obligations enter the predicate and where later checks can still veto release.
     sections: *software

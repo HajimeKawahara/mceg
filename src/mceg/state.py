@@ -65,9 +65,31 @@ def _contribution(item, label):
         yield f"    MCEG basis  {basis}"
 
 
+def _model_lines(item, label):
+    digest = item.get("sha256", "(pending)")
+    status = f"  {item['status']}" if "status" in item else ""
+    yield f"  {label} {item['id']}@{item['revision']}  goal {item['goal']}{status}  {digest}"
+    if item["required_relations"]:
+        yield f"    Required relations  {', '.join(item['required_relations'])}"
+    if "scope" in item:
+        yield f"    {item['quantities']} quantities  {item['scope']}"
+    for name, ref in item["relations"].items():
+        bindings = ", ".join(ref["bindings"].values()) or "(no pinned binding)"
+        yield f"    {name}  {ref['equation']}  {ref['sha256'][:12]}  {bindings}"
+        formula = ref["formula"]
+        yield f"      {formula.get('latex') or formula['sympy']['expression']}"
+    for gap in item.get("gaps", []):
+        yield f"    Model gap  {gap}"
+
+
 def _delta(diff):
     yield f"Changes from {diff['base']}"
     for field, change in diff["study"].items():
+        if field == "models":
+            for side in ("before", "after"):
+                for model in change[side]:
+                    yield from _model_lines(model, f"{side} model")
+            continue
         if field == "contributions":
             pairs = zip_longest(change["before"] or [], change["after"] or [])
             for i, (old, new) in enumerate(pairs, 1):
@@ -141,6 +163,13 @@ def _review(g, shown):
 
 def _lines(report):
     yield f"Study {report['id']}  {report['question']}"
+    yield f"Deliverable  {report['deliverable']}"
+    for model in report.get("models", []):
+        yield from _model_lines(model, "Model")
+    if report.get("model_difference"):
+        yield f"  Model difference  {report['model_difference']}"
+    for gap in report.get("model_gaps", []):
+        yield f"  Model gap  {gap}"
     for i, item in enumerate(report.get("contributions", []), 1):
         yield from _contribution(item, f"  Contribution {i}")
     yield f"Answer  {report['answer'] or '(pending)'}"
@@ -186,6 +215,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="mceg state", description=__doc__)
     parser.add_argument("study", type=Path)
     parser.add_argument("--root", type=Path, help="Project root for the study and all references")
+    parser.add_argument("--require-deliverable", choices=("investigation", "model", "model_comparison"),
+                        help="Check the declared deliverable even while the study is open")
     parser.add_argument("--require-decision", metavar="GOAL/ID",
                         help="Require a recorded decision point before continuing an open study")
     earlier = parser.add_mutually_exclusive_group()
@@ -198,6 +229,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         report = study_state(args.study, root=args.root, since=args.since, compare=args.compare)
+        if args.require_deliverable and report["deliverable"] != args.require_deliverable:
+            report["invalid"].append(dict(goal=report["id"], error=f"Expected deliverable {args.require_deliverable}"))
+            report["complete"] = False
         if args.require_decision is not None:
             goal, sep, key = args.require_decision.partition("/")
             if not goal or not sep or not key or "/" in key:

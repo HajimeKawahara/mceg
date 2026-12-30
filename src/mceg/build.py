@@ -14,7 +14,7 @@ import yaml
 from .fingerprints import canonical_digest
 from .schema import Text
 from .schema_v02 import Digest, Record
-from .schema_v03 import Key
+from .schema_v03 import EquationRef, Key
 from .schema_v05 import (
     ContractV05,
     MathematicalModel,
@@ -44,6 +44,17 @@ class Composition(Record):
     relations: list[RelationInstance] = Field(default_factory=list)
 
 
+class Variant(Record):
+    """Replace equations by relation ID while preserving the base wiring."""
+
+    id: Key
+    revision: Key
+    description: Text
+    scope: Text
+    base: MathematicalModelPin
+    replace: dict[Key, EquationRef] = Field(min_length=1)
+
+
 class ComponentOrigin(Component):
     description: Text
     scope: Text
@@ -54,7 +65,7 @@ class BuildMap(Record):
     format: Literal["mceg_model_build_v1"] = "mceg_model_build_v1"
     input_sha256: Digest
     output_sha256: Digest
-    composition: Composition
+    composition: Composition | Variant
     model: MathematicalModelPin
     components: dict[Key, ComponentOrigin]
 
@@ -70,7 +81,32 @@ def _current_contract(contract):
     return ContractV06.model_validate({**contract.model_dump(mode="json"), "schema_version": "0.6"})
 
 
-def build_model(contract: ContractV05, composition: Composition) -> tuple[ContractV06, dict]:
+def _variant(contract, recipe, models):
+    pin = recipe.base
+    base = models.get((pin.id, pin.revision))
+    if base is None or mathematical_model_digest(contract, pin.id, pin.revision) != pin.sha256:
+        raise ValueError("Missing or stale base model pin")
+    unknown = recipe.replace.keys() - {r.id for r in base.relations}
+    if unknown:
+        raise ValueError(f"Unknown base relations: {sorted(unknown)}")
+    model = base.model_copy(deep=True)
+    model.id, model.revision = recipe.id, recipe.revision
+    model.description, model.scope = recipe.description, recipe.scope
+    inherited = {}
+    for relation in model.relations:
+        if relation.id not in recipe.replace:
+            inherited[relation.id] = relation.id
+            continue
+        replacement = recipe.replace[relation.id]
+        if replacement == relation.equation:
+            raise ValueError(f"Unchanged replacement: {relation.id}")
+        relation.equation = replacement
+    origin = ComponentOrigin(model=pin, description=base.description, scope=base.scope,
+                             quantities={k: k for k in base.quantities}, relations=inherited)
+    return _finish(contract, recipe, model, {"base": origin})
+
+
+def build_model(contract: ContractV05, composition: Composition | Variant) -> tuple[ContractV06, dict]:
     """Return the existing records plus one flat model and its checked origin map.
 
     Every component quantity is mapped explicitly. Sharing is possible between
@@ -79,10 +115,13 @@ def build_model(contract: ContractV05, composition: Composition) -> tuple[Contra
     No records are modified in place and no assessments or pins are renewed.
     """
     contract = _current_contract(contract)
-    composition = Composition.model_validate(composition)
+    if not isinstance(composition, Variant):
+        composition = Composition.model_validate(composition)
     models = {(m.id, m.revision): m for m in contract.mathematical_models}
     if (composition.id, composition.revision) in models:
         raise ValueError("The built model ID and revision already exist")
+    if isinstance(composition, Variant):
+        return _variant(contract, composition, models)
     definitions = {(q.id, q.revision): q for q in contract.quantities}
     for item in composition.quantities.values():
         if (item.quantity.id, item.quantity.revision) not in definitions:
@@ -137,6 +176,10 @@ def build_model(contract: ContractV05, composition: Composition) -> tuple[Contra
         description=composition.description, scope="\n\n".join(scopes),
         quantities=composition.quantities, relations=relations,
     )
+    return _finish(contract, composition, model, origins)
+
+
+def _finish(contract, composition, model, origins):
     # The normal contract validator also rejects generated/local ID collisions,
     # undeclared symbols, missing coordinates and incompatible relation units.
     data = contract.model_dump(mode="json")
@@ -183,20 +226,23 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="mceg build", description=
                                      "Compose explicitly mapped, pinned models without running a solver.")
     parser.add_argument("contract", type=Path)
-    parser.add_argument("--composition", type=Path, required=True)
+    recipe = parser.add_mutually_exclusive_group(required=True)
+    recipe.add_argument("--composition", type=Path)
+    recipe.add_argument("--variant", type=Path, help="Replace equations in a pinned base model")
     parser.add_argument("--output", type=Path, required=True, help="Generated schema 0.6 contract")
     parser.add_argument("--build-map", type=Path, required=True, help="Generated composition origins JSON")
     args = parser.parse_args(argv)
     try:
-        paths = [args.contract, args.composition, args.output, args.build_map]
+        paths = [args.contract, args.composition or args.variant, args.output, args.build_map]
         for i, path in enumerate(paths):
             for previous in paths[:i]:
                 if path.resolve() == previous.resolve() or (
                     path.exists() and previous.exists() and path.samefile(previous)
                 ):
                     raise ValueError("Input and output paths must be distinct")
+        schema = Variant if args.variant else Composition
         result, build_map = build_model(load_contract(args.contract),
-                                        Composition.model_validate(read_document(args.composition)))
+                                        schema.model_validate(read_document(args.variant or args.composition)))
         output = yaml.safe_dump(result.model_dump(mode="json"), sort_keys=False, allow_unicode=True)
         receipt = json.dumps(build_map, indent=2, ensure_ascii=True, allow_nan=False) + "\n"
         for path, payload in ((args.output, output), (args.build_map, receipt)):

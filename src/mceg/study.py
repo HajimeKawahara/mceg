@@ -7,11 +7,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import ConfigDict, Field, model_validator
 import yaml
 
 from ._paths import LocalPath, _local, _relative
 from .decisions import decision_basis_checks, select_decisions
+from .deliverables import StudyModel, inspect_models
 from .dependencies import review_digest
 from .equation_checks import equation_checks
 from .fingerprints import DEFAULT_PROFILE, validate_profile
@@ -98,9 +99,14 @@ class Contribution(Record):
 
 
 class Study(Record):
+    model_config = ConfigDict(protected_namespaces=("model_validate", "model_dump"))
+
     format: Literal["mceg-study-v1"]
     id: Key
     question: Text
+    deliverable: Literal["investigation", "model", "model_comparison"] = "investigation"
+    models: list[StudyModel] = Field(default_factory=list)
+    model_difference: Text | None = None
     contributions: list[Contribution] = Field(default_factory=list)
     goals: list[Goal] = Field(min_length=1)
     answer: Text | None = None
@@ -111,6 +117,15 @@ class Study(Record):
             raise ValueError("Choose one current revision per goal ID")
         if not any(g.required for g in self.goals):
             raise ValueError("A study needs at least one required goal")
+        if self.models and self.deliverable == "investigation":
+            raise ValueError("Declare a model or model_comparison deliverable for models")
+        if self.model_difference and self.deliverable != "model_comparison":
+            raise ValueError("model_difference belongs to a model_comparison")
+        if len({(m.id, m.revision) for m in self.models}) != len(self.models):
+            raise ValueError("Declare distinct model IDs and revisions")
+        required = {g.id for g in self.goals if g.required}
+        if any(m.goal not in required for m in self.models):
+            raise ValueError("Each model must refer to a required goal")
         return self
 
 
@@ -234,6 +249,11 @@ def _read(root, relative):
     return path.read_bytes()
 
 
+def study_complete(answer, required_open, decisions_pending, invalid, model_gaps):
+    """Completion depends on recorded work and integrity, irrespective of support."""
+    return bool(answer and not required_open and not decisions_pending and not invalid and not model_gaps)
+
+
 def _snapshot(name, read, root, contracts):
     """Use the same strict YAML/JSON readers for working files and historical blobs."""
     rows, issues, files = [], [], {}
@@ -285,8 +305,11 @@ def _snapshot(name, read, root, contracts):
     missing = [f"{g['id']}/{p['id']}" for g in rows if g["required"]
                for p in g.get("decision_points", []) if p["status"] == "pending"]
     report = dict(id=study.id, question=study.question, answer=study.answer, goals=rows,
-                  required_open=pending, invalid=issues, files=files,
-                  complete=bool(study.answer and not pending and not missing and not issues))
+                  required_open=pending, invalid=issues, files=files, deliverable=study.deliverable)
+    if study.deliverable != "investigation":
+        report.update(inspect_models(study, rows, contracts, issues))
+    gaps = report.get("model_gaps", []) + [gap for m in report.get("models", []) for gap in m["gaps"]]
+    report["complete"] = study_complete(study.answer, pending, missing, issues, gaps)
     if missing:
         report["required_decisions_pending"] = missing
     if study.contributions:
@@ -361,20 +384,35 @@ def changes(before, after, base):
                             before={k: v for k, v in left.items() if k in keys},
                             after={k: v for k, v in right.items() if k in keys}))
     study = {k: dict(before=before.get(k), after=after.get(k))
-             for k in ("question", "contributions", "answer") if before.get(k) != after.get(k)}
+             for k in ("question", "deliverable", "model_difference", "contributions", "answer")
+             if before.get(k) != after.get(k)}
+
+    def definitions(report):
+        # Compare the recorded models without substituting current file checks
+        # for historical checks.
+        return [{k: v for k, v in m.items() if k not in ("gaps", "status")} for m in report.get("models", [])]
+
+    prior, current = definitions(before), definitions(after)
+    if prior != current:
+        study["models"] = dict(before=prior, after=current)
     return dict(base=base, goals=changes, study=study)
 
 
 def release_record(report):
     """Pin the complete source records as well as the selected scientific dependency closures."""
     if not report["complete"]:
-        raise ValueError("A release requires an answer, closed required goals, their decisions and valid selections")
+        raise ValueError("A release requires a complete study with all declared deliverables")
     result = dict(format="mceg-study-release-v1", study=report["id"], files=report["files"],
                 assessments={g["id"]: dict(sha256=g["assessment_sha256"],
                                            digest_profile=g["selection"]["digest_profile"])
                              for g in report["goals"] if g.get("selection")},
                 gaps=[dict(goal=g["id"], check=c["name"], message=c["message"])
                       for g in report["goals"] for c in g.get("checks", []) if c["status"] == "UNKNOWN"])
+    if report.get("deliverable", "investigation") != "investigation":
+        result["deliverable"] = report["deliverable"]
+        result["models"] = [{k: m[k] for k in ("goal", "id", "revision", "sha256")} for m in report["models"]]
+        if report["model_difference"]:
+            result["model_difference"] = report["model_difference"]
     for g in report["goals"]:
         for item in g.get("progress", []):
             s = item["selection"]

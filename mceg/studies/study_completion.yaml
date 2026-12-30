@@ -1,0 +1,82 @@
+format: mceg-study-v1
+id: study_completion
+question: Can an investigation close while a promised mathematical model is still missing?
+deliverable: model
+models:
+  - id: study_completion
+    revision: "1"
+    goal: enforcement
+    required_relations: [eligibility]
+contributions:
+  - actor: human
+    kind: research_direction
+    summary: >-
+      The researcher asked whether the KELT-9b work captured the internal mathematical
+      model, recalled the intended role of MCEG as a deliverable and raised the
+      possible cost of writing complete mathematics during a search.
+    source: Project discussion on 2026-12-30.
+  - actor: joint
+    kind: scope
+    summary: >-
+      The agent proposed declaring the expected output early and checking the selected
+      models at the end. The researcher requested implementation and testing for 0.4
+      and asked that the collaboration itself be recorded.
+    source: Project discussion on 2026-12-30.
+  - actor: ai
+    kind: implementation_and_verification
+    summary: >-
+      The agent traced the gap to separate study and model checks, implemented explicit
+      deliverables and pinned variants, tested synthetic and existing study records,
+      and expressed the completion rule as a model with a code binding.
+    source: Implementation b2372faa32cb74626f43580d0ba7b7a3fb96577a and mceg/evidence/study_completion_20261230.json.
+    mceg_basis:
+      - >-
+        The KELT-9b one-column investigation had a complete answer without a
+        mathematical model. Its evidence remains a valid investigation.
+      - >-
+        The existing declared_model_identity@1 model and its regression checks
+        motivated reuse of the model digest and the exact selected review.
+goals:
+  - id: enforcement
+    revision: "1"
+    scope: Completion of one valid study snapshot and the tested model release paths.
+    completion: >-
+      Test all 32 presence combinations. Block incomplete model records and stale
+      bindings, accept a scoped inconclusive result, and preserve investigation releases.
+    decision_points:
+      - id: require_at_freeze
+        when: Choosing which studies require a model and when to enforce it.
+        record:
+          contract: mceg/contracts/mceg.study_completion.yaml
+          revision: "1"
+          timing: retrospective
+    selection:
+      contract: mceg/contracts/mceg.study_completion.yaml
+      claim: finite_cases@1
+      subject: implementation
+      context: regression
+      assessment: inspection
+      reason: The finite tests exercise the predicate, study selection, comparison and variant paths.
+    disposition: answered
+    answer: >-
+      An investigation can finish without a model. A declared model with outstanding
+      obligations cannot freeze in the tested cases. Scientific support remains a separate judgment.
+  - id: efficiency
+    revision: "1"
+    required: false
+    progress:
+      - contract: mceg/contracts/mceg.study_completion.yaml
+        claim: effort@1
+        subject: implementation
+        context: local_check
+        assessment: effort_open
+        reason: A local variant exercise measures input size and inspection time only.
+    scope: Human and agent effort during autonomous scientific exploration.
+    completion: >-
+      Compare investigation alone, full model authoring and pinned variants on matched
+      tasks with equal budgets. Measure time, independent attempts and faithful recovery
+      of the selected mathematics. Control for the quality of the scientific result.
+answer: >-
+  The tested checks distinguish an investigation from a promised model.
+  The study can preserve a negative or inconclusive answer. These tests leave
+  the effect on research productivity open.

@@ -1,0 +1,57 @@
+{
+  "format": "mceg-study-release-v1",
+  "study": "study_completion",
+  "files": {
+    "mceg/studies/study_completion.yaml": "26b1ecb021ca711446056180814d9dee75596fae14285dab0ff20a752013a747",
+    "mceg/contracts/mceg.study_completion.yaml": "18aefcf58de9271d93a7b6f15248f4a328167eeed9f6e2c8ba3e918efef6f2f2",
+    "examples/adoption/calibration.py": "babd88ec0d4e4e1657867e02da6520ce1a22c1c6a6fecd1baa481ca2d1b43c6d",
+    "examples/adoption/contract.yaml": "42bf75f3218e75bdedb52b31f1c5d32d3a2fd1c84a8dc6c4b05eaff72cc4b74e",
+    "examples/adoption/observation.csv": "38815edf19ee4e1cc33adb8fcfa9b63ff06068c57666e813814e3419b358e2e0",
+    "examples/research/study/profile.yaml": "78e8f6cd607fc312ef636241e7d52431691aa63d593532869aa25117a1e2952d",
+    "examples/research/study/samples.csv": "0a2496568fe870bad39066605a7307948988fda96f46584f2e1c0de36419d570",
+    "examples/research/study/study.yaml": "9bd3b87c1e2899d1c4ffb0c286121bc6c63e3e5cb279997b9e1bbfadd9d73ddf",
+    "pyproject.toml": "2e34675cfc337c9ded551ec75519f23575750ab3b1039c5a063cf275ef8b4e3e",
+    "src/mceg/__main__.py": "a2df3bc43281ea25fcba9bd613636c26ec20ded456796e8a7c997e51ab749739",
+    "src/mceg/build.py": "662f3d82be8094089fe64fafcaac78c8992f7d364a9c137f8446e567f096b10a",
+    "src/mceg/deliverables.py": "2500e0c001e9024b1cd1c31bfb61bbc9c3e74d4e68a25fc4fbe4e1401ee77bfd",
+    "src/mceg/dependencies.py": "9e58e3b0d96d58d87eadd08c148f1cb95f6e41b10c325f03c5e1cf496e219b06",
+    "src/mceg/equation_checks.py": "c7f4cc3b1a57963dc06e0dfe003909dd37b112ff8ce7fd40cfa597cba162ba55",
+    "src/mceg/integrity.py": "fe34a908789e9a7bc66bd82be2d15482513aa1e141dc9ecbc17133e979c39d4f",
+    "src/mceg/schema_v03.py": "ac34a92be92661046f1bafbbddc1682a706e6d229babc7291342a3b0da2f6154",
+    "src/mceg/schema_v05.py": "7e774d6daec44d11bfbc777fad0d53bd8815b02126825807ce16920e8a4a8f9e",
+    "src/mceg/schema_v06.py": "1ed49264923e4bf478275f3970cdc1580ed0220f8f423b6f78fe621a7c3f9804",
+    "src/mceg/state.py": "e5e92b10d68d4c2a7b7b72dbd40ba36a252feeb9b89926302a249b6da8674fe9",
+    "src/mceg/study.py": "0c3ece06f7f6ba8f0449b09d9174b57e2fe774163274d2090ddccf4da4ff797b",
+    "src/mceg/study_history.py": "ad3c91b212582ac7c887fc3a5ad0cafcf5ff98d980152a9c944a5d880de33e5f",
+    "src/mceg/validator.py": "bec90f90ed14ed8dd2b42ce2a2b15d5e1f5aca6bac48769fac25ad67c8668b0a",
+    "src/mceg/verification.py": "fe52972411a03f41bc69b8d0990d165ef459b5dcfe7a42f4f370f6450263fa56",
+    "tests/test_model_deliverables.py": "650478a7024756a2fec4459330bc43c9469e3c04a36547b2795f085b01adce30",
+    "mceg/evidence/study_completion_20261230.json": "5a1b93e94b5b89de20ac6e668c8fa76b70bbb9d102451242aac4f6bf5d03dcc4",
+    "mceg/evidence/study_authoring_20261230.md": "e745f64d58230330024b798d064136d59aae37acc28eaa2f7ef46cfa7f0d3985"
+  },
+  "assessments": {
+    "enforcement": {
+      "sha256": "371a7bb28ddd2bbe434e82997490112b52d8f3afb7b3452c709de9125e467bbc",
+      "digest_profile": "mceg-json-v1"
+    }
+  },
+  "gaps": [],
+  "deliverable": "model",
+  "models": [
+    {
+      "goal": "enforcement",
+      "id": "study_completion",
+      "revision": "1",
+      "sha256": "5ce77890d6d7aa60a714f3c0f77874f21d1b8ab14d0498f8803afe53005e4dec"
+    }
+  ],
+  "progress": [
+    {
+      "goal": "efficiency",
+      "contract": "mceg/contracts/mceg.study_completion.yaml",
+      "assessment": "effort_open",
+      "sha256": "f9fc809af385355d2628fc4f41c8c3e602ecfecd83be1ccfb5387bbe036e2b1b",
+      "digest_profile": "mceg-json-v1"
+    }
+  ]
+}

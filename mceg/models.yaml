@@ -1,6 +1,6 @@
 inventory_version: '0.1'
-scope: 'Selected software self-description: document loading, mathematical model graphs and optional canonical
-  SymPy definitions. Other functions remain outside this inventory; file hashes do not imply package-wide coverage.'
+scope: 'Selected software self-description: document loading, mathematical models, symbolic equations and
+  study completion. The inventory covers selected functions and tests.'
 source_roots:
 - src/mceg/validator.py
 - src/mceg/schema_v05.py
@@ -17,6 +17,10 @@ source_roots:
 - src/mceg/equations.py
 - src/mceg/dependencies.py
 - src/mceg/verification.py
+- src/mceg/study.py
+- src/mceg/deliverables.py
+- src/mceg/build.py
+- src/mceg/state.py
 contract_roots:
 - mceg/contracts
 files:
@@ -90,6 +94,22 @@ files:
     sha256: fe52972411a03f41bc69b8d0990d165ef459b5dcfe7a42f4f370f6450263fa56
     role: support
     note: Checks provenance and recorded hashes independently of workflow decisions.
+  src/mceg/study.py:
+    role: model
+    note: The snapshot rule combines recorded obligations before optional driver checks.
+    sha256: 0c3ece06f7f6ba8f0449b09d9174b57e2fe774163274d2090ddccf4da4ff797b
+  src/mceg/deliverables.py:
+    role: support
+    note: Collect model gaps from the selected reviews.
+    sha256: 2500e0c001e9024b1cd1c31bfb61bbc9c3e74d4e68a25fc4fbe4e1401ee77bfd
+  src/mceg/build.py:
+    role: support
+    note: Build variants from a pinned base and check the resulting origin map.
+    sha256: 662f3d82be8094089fe64fafcaac78c8992f7d364a9c137f8446e567f096b10a
+  src/mceg/state.py:
+    role: support
+    note: Report gaps and refuse to freeze incomplete studies.
+    sha256: e5e92b10d68d4c2a7b7b72dbd40ba36a252feeb9b89926302a249b6da8674fe9
 models:
 - id: mceg.read_document
   description: YAML/JSON document loading with duplicate-key rejection; software behavior, not a physical model.
@@ -129,4 +149,13 @@ models:
   contracts:
   - path: mceg/contracts/mceg.symbolic_equations.yaml
     model_id: mceg.symbolic_equations
+  review_pending: true
+- id: mceg.study_completion
+  description: The snapshot completion predicate and the model obligations it receives.
+  bindings:
+  - path: src/mceg/study.py
+    symbol: study_complete
+  contracts:
+  - path: mceg/contracts/mceg.study_completion.yaml
+    model_id: mceg.study_completion
   review_pending: true

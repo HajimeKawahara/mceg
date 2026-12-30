@@ -72,15 +72,14 @@ the release record together with the study and all referenced files.
 
 ## From question to research result
 
-In the [worked study](https://github.com/HajimeKawahara/mceg/blob/v0.3.3/docs/en/studies.md), a coarse integration grid misses
+In the [worked study](docs/en/studies.md#inspect-a-worked-study), a coarse integration grid misses
 the accuracy target. A finer grid passes. Both candidate profiles still fit
 the observation. All three findings belong in the final result.
 
-From the root of the [0.3.3 checkout](https://github.com/HajimeKawahara/mceg/tree/v0.3.3),
-compare the initial goals with the reviewed evidence.
+From the root of this checkout, compare the initial goals with the reviewed evidence.
 
 ```bash
-python -m pip install 'mceg==0.3.3'
+python -m pip install -e .
 cd examples/research/study
 out=$(mktemp -d)
 mceg state study.yaml --compare initial.yaml

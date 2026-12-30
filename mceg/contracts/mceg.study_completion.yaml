@@ -1,0 +1,225 @@
+schema_version: "0.5"
+model:
+  id: mceg.study_completion
+  name: Completion of a study snapshot
+  description: Whether the recorded obligations permit a complete snapshot.
+  implementation: &source
+    repository: https://github.com/HajimeKawahara/mceg
+    revision: b2372faa32cb74626f43580d0ba7b7a3fb96577a
+    entry_points: [src/mceg/study.py:study_complete]
+subjects:
+  - id: implementation
+    implementation: *source
+    selected_files:
+      examples/adoption/calibration.py: babd88ec0d4e4e1657867e02da6520ce1a22c1c6a6fecd1baa481ca2d1b43c6d
+      examples/adoption/contract.yaml: 42bf75f3218e75bdedb52b31f1c5d32d3a2fd1c84a8dc6c4b05eaff72cc4b74e
+      examples/adoption/observation.csv: 38815edf19ee4e1cc33adb8fcfa9b63ff06068c57666e813814e3419b358e2e0
+      examples/research/study/profile.yaml: 78e8f6cd607fc312ef636241e7d52431691aa63d593532869aa25117a1e2952d
+      examples/research/study/samples.csv: 0a2496568fe870bad39066605a7307948988fda96f46584f2e1c0de36419d570
+      examples/research/study/study.yaml: 9bd3b87c1e2899d1c4ffb0c286121bc6c63e3e5cb279997b9e1bbfadd9d73ddf
+      pyproject.toml: 2e34675cfc337c9ded551ec75519f23575750ab3b1039c5a063cf275ef8b4e3e
+      src/mceg/__main__.py: a2df3bc43281ea25fcba9bd613636c26ec20ded456796e8a7c997e51ab749739
+      src/mceg/build.py: 662f3d82be8094089fe64fafcaac78c8992f7d364a9c137f8446e567f096b10a
+      src/mceg/deliverables.py: 2500e0c001e9024b1cd1c31bfb61bbc9c3e74d4e68a25fc4fbe4e1401ee77bfd
+      src/mceg/dependencies.py: 9e58e3b0d96d58d87eadd08c148f1cb95f6e41b10c325f03c5e1cf496e219b06
+      src/mceg/equation_checks.py: c7f4cc3b1a57963dc06e0dfe003909dd37b112ff8ce7fd40cfa597cba162ba55
+      src/mceg/integrity.py: fe34a908789e9a7bc66bd82be2d15482513aa1e141dc9ecbc17133e979c39d4f
+      src/mceg/schema_v03.py: ac34a92be92661046f1bafbbddc1682a706e6d229babc7291342a3b0da2f6154
+      src/mceg/schema_v05.py: 7e774d6daec44d11bfbc777fad0d53bd8815b02126825807ce16920e8a4a8f9e
+      src/mceg/schema_v06.py: 1ed49264923e4bf478275f3970cdc1580ed0220f8f423b6f78fe621a7c3f9804
+      src/mceg/state.py: e5e92b10d68d4c2a7b7b72dbd40ba36a252feeb9b89926302a249b6da8674fe9
+      src/mceg/study.py: 0c3ece06f7f6ba8f0449b09d9174b57e2fe774163274d2090ddccf4da4ff797b
+      src/mceg/study_history.py: ad3c91b212582ac7c887fc3a5ad0cafcf5ff98d980152a9c944a5d880de33e5f
+      src/mceg/validator.py: bec90f90ed14ed8dd2b42ce2a2b15d5e1f5aca6bac48769fac25ad67c8668b0a
+      src/mceg/verification.py: fe52972411a03f41bc69b8d0990d165ef459b5dcfe7a42f4f370f6450263fa56
+      tests/test_model_deliverables.py: 650478a7024756a2fec4459330bc43c9469e3c04a36547b2795f085b01adce30
+contexts:
+  - id: regression
+    scope: Local Python 3.12 regression suite for the declared completion rule and its use.
+  - id: local_check
+    scope: One local KELT-9b catalog and historical investigation releases. No autonomous search was run.
+domains:
+  - kind: numerical_evaluation
+    status: documented
+    description: Finite software tests.
+    conditions: [Validated answers and finite lists of observed blockers.]
+    evidence: [run]
+assumptions:
+  - statement: The project names the intended deliverable and the required components.
+    evidence: [run]
+limitations:
+  - statement: Missing scientific obligations can go undeclared. Static bindings cannot establish implementation equivalence.
+    evidence: [run]
+  - statement: No conclusion follows about discovery speed, scientific quality or the effect on an agent's behavior.
+    evidence: [run]
+claims:
+  - id: finite_cases
+    revision: "1"
+    kind: numerical_verification
+    statement: >-
+      The five-input completion rule matches its truth table. In the tested workflows,
+      missing model obligations block a freeze without changing the scientific verdict.
+    scope: The finite cases in tests/test_model_deliverables.py at the recorded revision.
+    mathematical_models: [{id: study_completion, revision: "1"}]
+    equations: [{id: complete, revision: "1"}]
+  - id: effort
+    revision: "1"
+    kind: numerical_verification
+    statement: Using a pinned variant increases the number of independently verified models per unit of agent time.
+    scope: Matched autonomous research tasks with the same implementation and compute budget.
+quantities:
+  - {id: answer, revision: "1", domain: Nonempty text or absent, unit: "1", latex: A, description: Study answer}
+  - {id: goals, revision: "1", domain: Finite list, unit: "1", latex: G, description: Open required goals}
+  - {id: decisions, revision: "1", domain: Finite list, unit: "1", latex: D, description: Pending required decisions}
+  - {id: issues, revision: "1", domain: Finite list, unit: "1", latex: I, description: Invalid selections or checks}
+  - {id: gaps, revision: "1", domain: Finite list, unit: "1", latex: M, description: Outstanding model obligations}
+  - {id: complete, revision: "1", domain: Boolean, unit: "1", latex: C, description: Snapshot completion}
+equations:
+  - id: complete
+    revision: "1"
+    description: An answer is present and each blocker list is empty.
+    scope: A single validated snapshot before optional history comparisons and command-line requirements.
+    latex: 'C = (A \ne \bot) \land (|G|+|D|+|I|+|M|=0)'
+    symbols:
+      A: {latex: A, unit: "1", description: The answer or a missing value}
+      G: {latex: G, unit: "1", description: Open required goals}
+      D: {latex: D, unit: "1", description: Pending required decisions}
+      I: {latex: I, unit: "1", description: Invalid selections or checks}
+      M: {latex: M, unit: "1", description: Model gaps including comparison gaps}
+      C: {latex: C, unit: "1", description: Completion flag}
+mathematical_models:
+  - id: study_completion
+    revision: "1"
+    description: A Boolean model of study completion.
+    scope: Snapshot only. Subsequent comparison checks or explicit driver requirements may still block release.
+    quantities:
+      answer: {role: input, quantity: {id: answer, revision: "1"}}
+      goals: {role: input, quantity: {id: goals, revision: "1"}}
+      decisions: {role: input, quantity: {id: decisions, revision: "1"}}
+      issues: {role: input, quantity: {id: issues, revision: "1"}}
+      gaps: {role: input, quantity: {id: gaps, revision: "1"}}
+      complete: {role: derived, quantity: {id: complete, revision: "1"}}
+    relations:
+      - id: eligibility
+        role: Apply the completion rule.
+        equation: {id: complete, revision: "1"}
+        quantities: {A: answer, G: goals, D: decisions, I: issues, M: gaps, C: complete}
+bindings:
+  - id: predicate
+    equation: {id: complete, revision: "1"}
+    subject: implementation
+    source: src/mceg/study.py
+    symbol: study_complete
+    arguments:
+      answer: {symbol: A}
+      required_open: {symbol: G}
+      decisions_pending: {symbol: D}
+      invalid: {symbol: I}
+      model_gaps: {symbol: M}
+    result: C
+    note: A validated answer is nonempty when present. A list is false exactly when empty.
+evidence:
+  - id: run
+    kind: numerical_test
+    result: passed
+    subject: implementation
+    context: regression
+    summary: All 15 cases passed, including one case enumerating the 32 Boolean states.
+    scope: Synthetic input records, pinned example files and local Git history.
+    sources: [tests/test_model_deliverables.py, mceg/evidence/study_completion_20261230.json]
+    artifacts:
+      - source: mceg/evidence/study_completion_20261230.json
+        sha256: 5a1b93e94b5b89de20ac6e668c8fa76b70bbb9d102451242aac4f6bf5d03dcc4
+    provenance:
+      role: primary
+      location: mceg/evidence/study_completion_20261230.json
+      inspection: inspected
+      note: The selected file hashes matched the recorded commit before the run and were stable during it.
+    reviews:
+      - actor: ai
+        actor_name: Codex
+        human_verification: none
+        scope: Finite regression run.
+        method: Inspected the test cases and captured output and checked the selected files.
+  - id: local_variant
+    kind: benchmark
+    result: passed
+    subject: implementation
+    context: local_check
+    scope: One synthetic equation replacement and inspection of existing local records.
+    summary: The rebuilt model equaled the manually edited model and the pair of new inputs took 817 versus 3965 bytes.
+    sources: [mceg/evidence/study_authoring_20261230.md]
+    artifacts:
+      - source: mceg/evidence/study_authoring_20261230.md
+        sha256: e745f64d58230330024b798d064136d59aae37acc28eaa2f7ef46cfa7f0d3985
+    provenance:
+      role: primary
+      location: mceg/evidence/study_authoring_20261230.md
+      inspection: inspected
+      note: The local report records the method and external catalog digest. The input tree is outside this repository.
+assessments:
+  - id: inspection
+    kind: evidence_support
+    claim: finite_cases
+    claim_revision: "1"
+    subject: implementation
+    context: regression
+    origin: reviewed
+    status: supported
+    method: {id: finite_regression, revision: "1", description: Inspect the cases and their recorded outcome.}
+    evidence: [run]
+    reasons:
+      - The answer alone is sufficient only when each of the four blocker lists is empty.
+      - The tests distinguish an incomplete model from an inconclusive scientific result.
+    mathematical_model_pins: [{id: study_completion, revision: "1", sha256: 5ce77890d6d7aa60a714f3c0f77874f21d1b8ab14d0498f8803afe53005e4dec}]
+    equation_pins: [{id: complete, revision: "1", sha256: 09334197e9c4c0b3e35b48358ec13208e51a36ea4dd0c1a74152894a87fa65b3}]
+    binding_pins: [{id: predicate, sha256: 549d8f9ed181c023213e021316123e4f87ffea35b9806f6e1e882df131a9f0e2}]
+  - id: effort_open
+    kind: evidence_support
+    claim: effort
+    claim_revision: "1"
+    subject: implementation
+    context: local_check
+    origin: reviewed
+    status: unknown
+    method: {id: measurement_scope, revision: "1", description: Compare the measured quantities with the proposed outcome.}
+    evidence: [local_variant]
+    reasons:
+      - Input bytes and inspection latency do not measure agent time, models explored or scientific quality.
+decisions:
+  - id: require_at_freeze
+    revision: "1"
+    question: When should a study require a checked mathematical model?
+    scope: Projects that can declare the intended result before exploration.
+    options:
+      - id: implicit
+        description: Use a complete investigation as the sole release condition.
+        rejection_reason: A reader could receive a fit assessment without the promised model.
+      - id: every_trial
+        description: Require a complete model at every parameter point.
+        rejection_reason: A parameter change can reuse an unchanged model and many candidates are discarded.
+      - id: declared
+        description: Declare the target early, show gaps during exploration and require coverage at freeze.
+    selected: declared
+    subject: implementation
+    context: regression
+    basis: [{kind: assessment, id: inspection, sha256: 371a7bb28ddd2bbe434e82997490112b52d8f3afb7b3452c709de9125e467bbc}]
+    reasons:
+      - The tests exercise both a working record with gaps and a final record with a reviewed model.
+      - A driver can require the intended deliverable even when a project omits it.
+    limitations:
+      - The researcher or agent still chooses the scope and interprets the evidence.
+      - The regression suite supplies no controlled comparison of agent effort.
+    reconsider_when:
+      - Revisit if independent users cannot reconstruct a declared model or if the process impedes exploration.
+follow_ups:
+  - id: measure_effort
+    target_kind: assessment
+    target: effort_open
+    action: >-
+      Compare matched research tasks with equal budgets for investigation alone,
+      full model authoring and pinned variants. Ask an independent reader to
+      reconstruct each result from the retained records.
+    requires: [Matched tasks, fixed budgets, independent scoring criteria]
+    completion: Report paired time and verified model counts together with reconstruction accuracy and uncertainty.
+    sources: [mceg/evidence/study_authoring_20261230.md]

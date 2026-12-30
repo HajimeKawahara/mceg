@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.4.0 - 2026-12-30
+
+### Deliver a scientific model with its evidence
+
+- Declare a [model or model comparison](https://github.com/HajimeKawahara/mceg/blob/v0.4.0/docs/en/studies.md#deliver-a-model)
+  in a study. Define expected relations before experiments. Inspect missing
+  definitions, equation pins and source mappings with `mceg state`.
+- Use `mceg build --variant` to replace equations in a pinned model and
+  check the inherited connections. Review the resulting model separately.
+- Check the intended study type with `--require-deliverable`. Freeze only
+  after the selected reviews cover the declared models. Negative and
+  inconclusive findings remain publishable. File and declaration checks
+  cannot establish that the code implements the mathematics.
+- Existing investigations retain their release bytes. No contract migration
+  is required. See [MCEG's own worked study](https://github.com/HajimeKawahara/mceg/blob/v0.4.0/docs/en/studies.md#inspect-a-completed-model).
+
+### Example prompt
+
+```text
+Deliver a model_comparison study. Declare both boundary conditions,
+reuse the common transfer equations, and record the mathematical
+difference. During exploration keep the current gaps visible. Before
+freezing, show which reviewed evidence and implementation correspond
+to each model. Report what the observations could distinguish.
+```
+
 ## 0.3.3 - 2026-12-29
 
 ### Record why a search changed direction

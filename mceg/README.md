@@ -104,6 +104,27 @@ PYTHONPATH=src python -m mceg check mceg/design.yaml --assessment discovery_revi
 Report unnecessary recommendations alongside successful ones. A suggestion,
 an agreed trial and reuse in a later investigation are separate outcomes.
 
+## Why does the deliverable matter?
+
+A KELT-9b investigation could answer a question about observations
+while leaving the internal mathematical model unspecified. The
+[study of completion](studies/study_completion.yaml) records who raised
+the problem, what the researcher and agent agreed to try and how the
+agent tested it. Inspect the `require_at_freeze` decision for alternatives
+and conditions that would change it.
+
+The [contract](contracts/mceg.study_completion.yaml) describes the
+Boolean condition in `study_complete`. A snapshot requires an answer
+and empty lists of open required goals, pending required decisions,
+invalid records and model gaps. The [test receipt](evidence/study_completion_20261230.json)
+covers all 32 combinations and the selected release paths. The optional
+goal about agent efficiency remains open. The [local check](evidence/study_authoring_20261230.md)
+measures authoring size and inspection latency.
+
+```bash
+PYTHONPATH=src python -m mceg state mceg/studies/study_completion.yaml --require-deliverable model --verify mceg/studies/study_completion.release.json
+```
+
 ## Recorded features
 
 | Contract | What the recorded tests check | What they do not establish |
@@ -111,6 +132,7 @@ an agreed trial and reuse in a later investigation are separate outcomes.
 | [Document loading](contracts/mceg.read_document.yaml) | Seven existing cases reject duplicate or unsafe inputs and retain a JSON exponent value. | Exhaustive parser security, input limits or all schema behavior. |
 | [Mathematical models](contracts/mceg.mathematical_model.yaml) | Quantity references, incidence export, definition snapshots and stale Decision, Use and adoption pins, including quantities discussed outside the model. | Physical completeness, a unique solution, algebraic equivalence, or general MCEG correctness. |
 | [Symbolic equations](contracts/mceg.symbolic_equations.yaml) | SymPy source priority, supported round trips, tested input rejection, missing-backend errors, derived displays, legacy digests and review staleness. | Complete SymPy support, exhaustive parser security, algebraic/code equivalence or physical validity. |
+| [Study completion](contracts/mceg.study_completion.yaml) | The snapshot predicate, selected model obligations and variants. | Exhaustive scientific coverage or improved research productivity. |
 
 The mathematical self-model records software quantities: a validated record
 catalog, the selected model ID/revision, its incidence graph, its definition
@@ -151,24 +173,35 @@ even when a release is also installed.
 
 ```bash
 export PYTHONPATH=src
-python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_release_033_20261229 --root .
-python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_release_033_20261229 --root .
-python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_release_033_20261229 --root .
-python -m mceg audit mceg/evidence/read_document_release_033_20261229.json --map /selected_files --root .
-python -m mceg audit mceg/evidence/mathematical_model_release_033_20261229.json --map /selected_files --root .
-python -m mceg audit mceg/evidence/symbolic_release_033_20261229.json --map /selected_files --root .
-python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_release_033_20261229 --investigation --root .
+python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_development_040_20261230 --root .
+python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_development_040_20261230 --root .
+python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_development_040_20261230 --root .
+python -m mceg audit mceg/evidence/read_document_development_040_20261230.json --map /selected_files --root .
+python -m mceg audit mceg/evidence/mathematical_model_development_040_20261230.json --map /selected_files --root .
+python -m mceg audit mceg/evidence/symbolic_development_040_20261230.json --map /selected_files --root .
+python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_development_040_20261230 --investigation --root .
 python -m mceg model mceg/contracts/mceg.mathematical_model.yaml --model declared_model_identity --format mermaid
 python -m mceg adoption mceg/adoptions/mathematical_model.yaml --root .
+python -m mceg check mceg/contracts/mceg.study_completion.yaml --assessment inspection --root .
 python -m mceg coverage . --stage exploration
 python -m mceg coverage .
 ```
 
 The [adoption](adoptions/mathematical_model.yaml) pins the graph model and its
 reviewed Assessment. Run it separately while [tracking](tracking.yaml) reports
-all three maintainer reviews as pending. Exploration returns `PENDING` (exit 0)
+all four maintainer reviews as pending. Exploration returns `PENDING` (exit 0)
 and publication returns `FAIL` (exit 1). The graph describes software operations,
 so the adoption checks records and files without requesting SymPy identities.
+
+## Development checks for 0.4.0
+
+At `b2372fa`, the package version, CLI and model builder changed.
+New receipts preserve the [7 loader](evidence/read_document_development_040_20261230.json),
+[116 model](evidence/mathematical_model_development_040_20261230.json)
+and [52 symbolic](evidence/symbolic_development_040_20261230.json)
+regression results. A separate [15-case suite](../tests/test_model_deliverables.py)
+covers the new study behavior. The [previous adoption](https://github.com/HajimeKawahara/mceg/blob/56a8e89d5ad4f712c403509364db5f8f9f5c2dcb/mceg/adoptions/mathematical_model.yaml)
+retains the 0.3.3 selection.
 
 ## Release verification for 0.3.3
 
@@ -394,7 +427,7 @@ The finite software assessments use the existing
 `numerical_verification` / `numerical_test` record types; they make no physical
 applicability claim.
 
-Coverage deliberately reports **three `unreviewed_model` items** and exits 1 until
+Coverage deliberately reports **four `unreviewed_model` items** and exits 1 until
 a maintainer reviews the feature boundaries and contract links. Follow each
 recorded `review_boundary` task before clearing `review_pending` in
 [models.yaml](models.yaml). No runtime action is gated on that review. File pins

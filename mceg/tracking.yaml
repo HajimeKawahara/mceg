@@ -26,5 +26,5 @@ models:
   mceg.study_completion:
     state: incomplete
     reason: The scope of the completion predicate awaits maintainer review.
-    next_review: Check how the selected model obligations enter the predicate and where later checks can still veto release.
+    next_review: Check required model and inference gaps, then review how independent replay gates delivery.
     sections: *software

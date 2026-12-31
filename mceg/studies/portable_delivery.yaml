@@ -27,9 +27,16 @@ contributions:
       A fresh session received only the public synthetic example as text.
       It calculated both integrals and explained the unresolved profile.
       The project grader compared both values and errors with its references.
+  - actor: ai
+    kind: regression
+    summary: >-
+      The agent reran the delivery tests on 0.6.0. The independent 0.5.0 report
+      remains evidence for its original synthetic study only. Formal replay has
+      a separate test in the revised study of completion.
+    source: mceg/evidence/portable_delivery_060_20261231.json
 goals:
   - id: delivery
-    revision: "1"
+    revision: "2"
     scope: Finite file and report checks plus one independent review of the synthetic profile.
     completion: >-
       Verify the example without the original workspace. Check missing
@@ -44,15 +51,15 @@ goals:
         when: Deciding who initiates acceptance and how delivery is verified.
         record:
           contract: mceg/investigations/portable_delivery.yaml
-          revision: "1"
+          revision: "2"
           timing: retrospective
     selection:
       contract: mceg/investigations/portable_delivery.yaml
-      claim: handoff@1
+      claim: handoff@2
       subject: reader
       context: synthetic
       assessment: checked
-      reason: The tests include both rejected deliveries and a fresh independent calculation.
+      reason: The tests include both rejected deliveries and an earlier independent calculation.
   - id: generality
     revision: "1"
     required: false

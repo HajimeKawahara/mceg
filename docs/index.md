@@ -24,6 +24,7 @@ en/package_evidence
 
 en/initialization
 en/studies
+en/acceptance
 en/records
 en/provider_onboarding
 en/coverage

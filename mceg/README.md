@@ -104,6 +104,24 @@ PYTHONPATH=src python -m mceg check mceg/design.yaml --assessment discovery_revi
 Report unnecessary recommendations alongside successful ones. A suggestion,
 an agreed trial and reuse in a later investigation are separate outcomes.
 
+## Can a fresh reader use the result?
+
+The [delivery study](studies/portable_delivery.yaml) records the human
+question about responsibility, the joint design, implementation changes
+and an independent review of a small public example. Its
+[decision](investigations/portable_delivery.yaml) puts the submission
+check in the driver. The [14 regression cases](evidence/portable_delivery_20261231.json)
+include a simulation. A separate fresh Codex session received the public
+example as text and returned both estimates, errors and a scoped answer.
+The published session ID is a digest. No reviewer model name was reported.
+The [instructions](../docs/en/acceptance.md) reproduce the release and check
+the retained report. The example leaves general scientific transfer open.
+
+```bash
+python -m mceg state mceg/studies/portable_delivery.yaml --verify mceg/studies/portable_delivery.release.json
+python -m mceg resume mceg --study portable_delivery
+```
+
 ## Why does the deliverable matter?
 
 A KELT-9b investigation could answer a question about observations
@@ -116,7 +134,7 @@ and conditions that would change it.
 The [contract](contracts/mceg.study_completion.yaml) describes the
 Boolean condition in `study_complete`. A snapshot requires an answer
 and empty lists of open required goals, pending required decisions,
-invalid records and model gaps. The [test receipt](evidence/study_completion_20261230.json)
+invalid records and model gaps. The [test receipt](evidence/study_completion_20261231.json)
 covers all 32 combinations and the selected release paths. The optional
 goal about agent efficiency remains open. The [local check](evidence/study_authoring_20261230.md)
 measures authoring size and inspection latency.
@@ -173,13 +191,13 @@ even when a release is also installed.
 
 ```bash
 export PYTHONPATH=src
-python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_development_040_20261230 --root .
-python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_development_040_20261230 --root .
-python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_development_040_20261230 --root .
-python -m mceg audit mceg/evidence/read_document_development_040_20261230.json --map /selected_files --root .
-python -m mceg audit mceg/evidence/mathematical_model_development_040_20261230.json --map /selected_files --root .
-python -m mceg audit mceg/evidence/symbolic_development_040_20261230.json --map /selected_files --root .
-python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_development_040_20261230 --investigation --root .
+python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_development_050_20261231 --root .
+python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_development_050_20261231 --root .
+python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_development_050_20261231 --root .
+python -m mceg audit mceg/evidence/read_document_development_050_20261231.json --map /selected_files --root .
+python -m mceg audit mceg/evidence/mathematical_model_development_050_20261231.json --map /selected_files --root .
+python -m mceg audit mceg/evidence/symbolic_development_050_20261231.json --map /selected_files --root .
+python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_development_050_20261231 --investigation --root .
 python -m mceg model mceg/contracts/mceg.mathematical_model.yaml --model declared_model_identity --format mermaid
 python -m mceg adoption mceg/adoptions/mathematical_model.yaml --root .
 python -m mceg check mceg/contracts/mceg.study_completion.yaml --assessment inspection --root .
@@ -192,6 +210,17 @@ reviewed Assessment. Run it separately while [tracking](tracking.yaml) reports
 all four maintainer reviews as pending. Exploration returns `PENDING` (exit 0)
 and publication returns `FAIL` (exit 1). The graph describes software operations,
 so the adoption checks records and files without requesting SymPy identities.
+
+## Development checks for 0.5.0
+
+At `c2112a5` the [reader](evidence/read_document_development_050_20261231.json),
+[model](evidence/mathematical_model_development_050_20261231.json) and
+[symbolic](evidence/symbolic_development_050_20261231.json) selections
+passed 7, 116 and 52 cases. The completion suite passed all 15 cases.
+The earlier effort measurement remains tied to its historical source.
+See the [0.4.0 release](https://github.com/HajimeKawahara/mceg/tree/v0.4.0/mceg)
+for the original completion record and adoption. Maintainer coverage
+review remains pending.
 
 ## Development checks for 0.4.0
 

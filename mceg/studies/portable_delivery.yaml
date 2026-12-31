@@ -1,0 +1,64 @@
+format: mceg-study-v1
+id: portable_delivery
+question: Can a reader check a delivered result and distinguish an unperformed independent test from a completed one?
+contributions:
+  - actor: human
+    kind: research_direction
+    summary: >-
+      The researcher asked what a final scientific deliverable must contain,
+      who launches an independent review, where that duty is written and
+      when the experiment driver must perform it.
+    source: Project discussion on 2026-12-31.
+  - actor: joint
+    kind: design
+    summary: >-
+      The agent proposed a verified export and an independent test at
+      submission. The researcher approved the design and release. Keep
+      execution in the project and make the reader usable offline.
+  - actor: ai
+    kind: implementation
+    summary: >-
+      The author implemented the checks and driver hook. A transfer test
+      exposed an omitted bound Python source when a trial archive contained
+      a copy. The author kept the inspected source at its declared path.
+  - actor: ai
+    kind: independent_review
+    summary: >-
+      A fresh session received only the public synthetic example as text.
+      It calculated both integrals and explained the unresolved profile.
+      The project grader compared both values and errors with its references.
+goals:
+  - id: delivery
+    revision: "1"
+    scope: Finite file and report checks plus one independent review of the synthetic profile.
+    completion: >-
+      Verify the example without the original workspace. Check missing
+      dependencies, declared self-review and stale or mismatched reports.
+      Require a separate numerical comparison and an explanation of the limits.
+    disposition: answered
+    answer: >-
+      The exported records and independent report passed for this example.
+      The coarse approximation failed and the underlying shape remains unknown.
+    decision_points:
+      - id: review_boundary
+        when: Deciding who initiates acceptance and how delivery is verified.
+        record:
+          contract: mceg/investigations/portable_delivery.yaml
+          revision: "1"
+          timing: retrospective
+    selection:
+      contract: mceg/investigations/portable_delivery.yaml
+      claim: handoff@1
+      subject: reader
+      context: synthetic
+      assessment: checked
+      reason: The tests include both rejected deliveries and a fresh independent calculation.
+  - id: generality
+    revision: "1"
+    required: false
+    scope: Independent delivery of full observational research results.
+    completion: Measure recovery of model settings and quantitative conclusions on additional authorized studies.
+answer: >-
+  This finite transfer worked. The runtime must actually arrange and
+  attest to a separate review. The records cannot authenticate a reviewer
+  or establish general scientific adequacy.

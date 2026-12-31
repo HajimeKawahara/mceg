@@ -5,7 +5,7 @@ model:
   description: Whether the recorded obligations permit a complete snapshot.
   implementation: &source
     repository: https://github.com/HajimeKawahara/mceg
-    revision: b2372faa32cb74626f43580d0ba7b7a3fb96577a
+    revision: c2112a58e977858eb4a490032e26282b29b03e39
     entry_points: [src/mceg/study.py:study_complete]
 subjects:
   - id: implementation
@@ -17,22 +17,31 @@ subjects:
       examples/research/study/profile.yaml: 78e8f6cd607fc312ef636241e7d52431691aa63d593532869aa25117a1e2952d
       examples/research/study/samples.csv: 0a2496568fe870bad39066605a7307948988fda96f46584f2e1c0de36419d570
       examples/research/study/study.yaml: 9bd3b87c1e2899d1c4ffb0c286121bc6c63e3e5cb279997b9e1bbfadd9d73ddf
-      pyproject.toml: 2e34675cfc337c9ded551ec75519f23575750ab3b1039c5a063cf275ef8b4e3e
-      src/mceg/__main__.py: a2df3bc43281ea25fcba9bd613636c26ec20ded456796e8a7c997e51ab749739
+      pyproject.toml: fb7a0d3269ccfbd32a2df16f1a1c3a81157b833dd51d85cf69b8ddd6153319db
+      src/mceg/__main__.py: 553dee521ee7cb59a7f9e10bea38a531b50cc104cd9852d3c1da91e646725630
+      src/mceg/audit.py: 05372121f20094eb50be551d3e7c6740ec77cdd63111cde1a47b7505b7ad31ab
       src/mceg/build.py: 662f3d82be8094089fe64fafcaac78c8992f7d364a9c137f8446e567f096b10a
       src/mceg/deliverables.py: 2500e0c001e9024b1cd1c31bfb61bbc9c3e74d4e68a25fc4fbe4e1401ee77bfd
       src/mceg/dependencies.py: 9e58e3b0d96d58d87eadd08c148f1cb95f6e41b10c325f03c5e1cf496e219b06
       src/mceg/equation_checks.py: c7f4cc3b1a57963dc06e0dfe003909dd37b112ff8ce7fd40cfa597cba162ba55
       src/mceg/integrity.py: fe34a908789e9a7bc66bd82be2d15482513aa1e141dc9ecbc17133e979c39d4f
+      src/mceg/portable.py: 68c9e880e3ea819b91ba27d2f891f45f0b015aeee8e50fd04678a1665591f8f1
       src/mceg/schema_v03.py: ac34a92be92661046f1bafbbddc1682a706e6d229babc7291342a3b0da2f6154
       src/mceg/schema_v05.py: 7e774d6daec44d11bfbc777fad0d53bd8815b02126825807ce16920e8a4a8f9e
       src/mceg/schema_v06.py: 1ed49264923e4bf478275f3970cdc1580ed0220f8f423b6f78fe621a7c3f9804
-      src/mceg/state.py: e5e92b10d68d4c2a7b7b72dbd40ba36a252feeb9b89926302a249b6da8674fe9
-      src/mceg/study.py: 0c3ece06f7f6ba8f0449b09d9174b57e2fe774163274d2090ddccf4da4ff797b
+      src/mceg/state.py: c7b7a5fb084d1cf6055b187a3d81682954be85ecee890f929f842fb71184bbe1
+      src/mceg/study.py: 3319d1b41fd5c93af59b13bf1ce7fc82ea27f54c5ea97837384b1e9ba94e7297
       src/mceg/study_history.py: ad3c91b212582ac7c887fc3a5ad0cafcf5ff98d980152a9c944a5d880de33e5f
+      src/mceg/study_products.py: e3f1276d85b1491dad0c832f106774e801af14962a32bf0a54e87df70a3f4051
+      src/mceg/trial_product.py: 49539ea4275802f04548957d789e146e3d7f4c27a2654d486588e4cfe27f6840
       src/mceg/validator.py: bec90f90ed14ed8dd2b42ce2a2b15d5e1f5aca6bac48769fac25ad67c8668b0a
       src/mceg/verification.py: fe52972411a03f41bc69b8d0990d165ef459b5dcfe7a42f4f370f6450263fa56
       tests/test_model_deliverables.py: 650478a7024756a2fec4459330bc43c9469e3c04a36547b2795f085b01adce30
+  - id: variant_040
+    implementation:
+      repository: https://github.com/HajimeKawahara/mceg
+      revision: b2372faa32cb74626f43580d0ba7b7a3fb96577a
+      entry_points: [src/mceg/build.py]
 contexts:
   - id: regression
     scope: Local Python 3.12 regression suite for the declared completion rule and its use.
@@ -126,13 +135,13 @@ evidence:
     context: regression
     summary: All 15 cases passed, including one case enumerating the 32 Boolean states.
     scope: Synthetic input records, pinned example files and local Git history.
-    sources: [tests/test_model_deliverables.py, mceg/evidence/study_completion_20261230.json]
+    sources: [tests/test_model_deliverables.py, mceg/evidence/study_completion_20261231.json]
     artifacts:
-      - source: mceg/evidence/study_completion_20261230.json
-        sha256: 5a1b93e94b5b89de20ac6e668c8fa76b70bbb9d102451242aac4f6bf5d03dcc4
+      - source: mceg/evidence/study_completion_20261231.json
+        sha256: 7bd58ab753796f9f00e4b65cf0303b2708d37e6a4fd96a6e12c8ec934f599f66
     provenance:
       role: primary
-      location: mceg/evidence/study_completion_20261230.json
+      location: mceg/evidence/study_completion_20261231.json
       inspection: inspected
       note: The selected file hashes matched the recorded commit before the run and were stable during it.
     reviews:
@@ -144,7 +153,7 @@ evidence:
   - id: local_variant
     kind: benchmark
     result: passed
-    subject: implementation
+    subject: variant_040
     context: local_check
     scope: One synthetic equation replacement and inspection of existing local records.
     summary: The rebuilt model equaled the manually edited model and the pair of new inputs took 817 versus 3965 bytes.
@@ -178,7 +187,7 @@ assessments:
     kind: evidence_support
     claim: effort
     claim_revision: "1"
-    subject: implementation
+    subject: variant_040
     context: local_check
     origin: reviewed
     status: unknown
@@ -203,7 +212,7 @@ decisions:
     selected: declared
     subject: implementation
     context: regression
-    basis: [{kind: assessment, id: inspection, sha256: 371a7bb28ddd2bbe434e82997490112b52d8f3afb7b3452c709de9125e467bbc}]
+    basis: [{kind: assessment, id: inspection, sha256: a930ec3a3f36a1392d8dd43600a85d88e23cbaec84389b81594716f78b9d3bf7}]
     reasons:
       - The tests exercise both a working record with gaps and a final record with a reviewed model.
       - A driver can require the intended deliverable even when a project omits it.

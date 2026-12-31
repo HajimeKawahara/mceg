@@ -1,0 +1,8 @@
+{
+  "check": "quadrature",
+  "release_sha256": "ec69558f0722046c0832c0498e3fc4413d67076e92d6e4bb56c63a4e94124f64",
+  "outcome": "PASS",
+  "evaluator_sha256": "2cd8030852faaf1299222f981d28e1e1752eaf3ee53d62fdaea5f547771bebac",
+  "output_sha256": "45811d8d04a9edf83418c87ffabd5e8615adfbe45916a1dea03387f63c1d883f",
+  "reason": "Both sums and absolute errors agree."
+}

@@ -6,14 +6,25 @@ and agents use the same study to define the question, track what changes
 after each experiment and publish a scoped answer with its evidence and
 limits. A paper or figure can cite the frozen version.
 
-**When the result is a model, deliver the mathematics too.** In 0.4,
+**Can another researcher check the result in a clean workspace?**
+In 0.5, [export the frozen study](https://github.com/HajimeKawahara/mceg/blob/v0.5.0/docs/en/acceptance.md)
+with its selected evidence, adopted results and run settings. Declare what
+an independent reader must recover. At submission the experiment driver
+starts a fresh session using the
+[acceptance procedure](https://github.com/HajimeKawahara/mceg/blob/v0.5.0/skills/accept-research-result/SKILL.md).
+MCEG checks the returned report offline. A missing reviewer blocks a
+required handoff. The scientific conclusion can still be negative or
+inconclusive. See the [driver example](https://github.com/HajimeKawahara/mceg/blob/v0.5.0/examples/research/acceptance/driver.py)
+and [recorded exercise](https://github.com/HajimeKawahara/mceg/blob/v0.5.0/mceg/studies/portable_delivery.yaml).
+
+**When the result is a model, deliver the mathematics too.** To do this,
 set `deliverable` to `model` or `model_comparison`. Start with the
 components you expect to explain. Reuse a pinned model and change only
 the equations under study. Before freezing, MCEG connects each selected
 model to its quantities, equations, Python bindings and reviewed result.
 Studies of evidence alone keep the default `investigation` mode.
-See the [model workflow](https://github.com/HajimeKawahara/mceg/blob/v0.4.0/docs/en/studies.md#deliver-a-model) and
-[MCEG's own study](https://github.com/HajimeKawahara/mceg/blob/v0.4.0/mceg/studies/study_completion.yaml).
+See the [model workflow](https://github.com/HajimeKawahara/mceg/blob/v0.5.0/docs/en/studies.md#deliver-a-model) and
+[MCEG's own study](https://github.com/HajimeKawahara/mceg/blob/v0.5.0/mceg/studies/study_completion.yaml).
 
 [Presentation at Tohoku University (Dec 17, 2026)](https://github.com/user-attachments/files/36577792/MCEG_20261217_tohoku_univ.pdf)
 · [Documentation](https://github.com/HajimeKawahara/mceg/tree/main/docs/en)
@@ -21,9 +32,9 @@ See the [model workflow](https://github.com/HajimeKawahara/mceg/blob/v0.4.0/docs
 
 ## Example prompt for a research agent
 
-Install `mceg==0.4.0` for this example.
-Include a short [history of human and AI contributions](https://github.com/HajimeKawahara/mceg/blob/v0.4.0/docs/en/studies.md#record-human-and-ai-collaboration).
-Use [decision points](https://github.com/HajimeKawahara/mceg/blob/v0.4.0/docs/en/studies.md#record-a-change-in-search-priority)
+Install `mceg==0.5.0` for this example.
+Include a short [history of human and AI contributions](https://github.com/HajimeKawahara/mceg/blob/v0.5.0/docs/en/studies.md#record-human-and-ai-collaboration).
+Use [decision points](https://github.com/HajimeKawahara/mceg/blob/v0.5.0/docs/en/studies.md#record-a-change-in-search-priority)
 to check why a search changed direction while the scientific question remains open.
 
 ```text
@@ -66,21 +77,29 @@ which goals changed and why.
 Keep failed comparisons. If the data cannot distinguish the models,
 report the sensitivity, surviving alternatives and what would change
 that conclusion. Leave untested goals open. If required goals remain
-open, report the gaps. Otherwise freeze and verify the study and return
-the release record together with the study and all referenced files.
+open, report the gaps.
+
+Before the first fit, require independent acceptance covering scope,
+model reconstruction and the decisive comparison. Pin the comparison
+rule and tolerance. Link adopted outputs to exact run settings. At
+submission compare the candidate with the assignment. Freeze, verify
+and export the complete study. Have the driver start a fresh reviewer
+using accept-research-result/0.5.0. Keep all attempts outside the
+export. Run the project grader and require a passing report for this
+release digest. If review is blocked, preserve the candidate and say why.
 ```
 
 ## From question to research result
 
-In the [worked study](https://github.com/HajimeKawahara/mceg/blob/v0.4.0/docs/en/studies.md#inspect-a-worked-study), a coarse integration grid misses
+In the [worked study](https://github.com/HajimeKawahara/mceg/blob/v0.5.0/docs/en/studies.md#inspect-a-worked-study), a coarse integration grid misses
 the accuracy target. A finer grid passes. Both candidate profiles still fit
 the observation. All three findings belong in the final result.
 
-From the root of the [0.4.0 checkout](https://github.com/HajimeKawahara/mceg/tree/v0.4.0),
+From the root of the [0.5.0 checkout](https://github.com/HajimeKawahara/mceg/tree/v0.5.0),
 compare the initial goals with the reviewed evidence.
 
 ```bash
-python -m pip install 'mceg==0.4.0'
+python -m pip install 'mceg==0.5.0'
 cd examples/research/study
 out=$(mktemp -d)
 mceg state study.yaml --compare initial.yaml
@@ -126,13 +145,13 @@ decide scientific validity for you.
 
 Does an H₂ solubility calculation agree with the formula or with measurements?
 In a fresh temporary directory with Python 3.10+ and curl, inspect one
-[released example](https://github.com/HajimeKawahara/mceg/blob/v0.4.0/examples/v02/h2_solubility.yaml).
+[released example](https://github.com/HajimeKawahara/mceg/blob/v0.5.0/examples/v02/h2_solubility.yaml).
 This POSIX example needs no checkout, solver or AI service.
 
 ```bash
 python -m venv .venv
-.venv/bin/python -m pip install 'mceg==0.4.0'
-curl -fsSL https://raw.githubusercontent.com/HajimeKawahara/mceg/v0.4.0/examples/v02/h2_solubility.yaml -o h2.yaml
+.venv/bin/python -m pip install 'mceg==0.5.0'
+curl -fsSL https://raw.githubusercontent.com/HajimeKawahara/mceg/v0.5.0/examples/v02/h2_solubility.yaml -o h2.yaml
 .venv/bin/mceg explain h2.yaml --claim formula_evaluation --json
 .venv/bin/mceg explain h2.yaml --claim physical_accuracy --json
 ```

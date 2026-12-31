@@ -1,0 +1,15 @@
+{
+  "format": "mceg-rule-v1",
+  "id": "logic.nonuniqueness_from_two_witnesses",
+  "revision": "1",
+  "vocabulary_sha256": "3ab4883c10f7ce0b78aec70b3c9813e6be3256b6918dc8c10909ca6fa80ffef9",
+  "variables": {"a": "Element", "b": "Element", "s": "AdmissibleSet"},
+  "guards": [{"different_refs": ["a", "b"]}],
+  "premises": {
+    "left":     {"predicate": "Member", "args": ["a", "s"]},
+    "right":    {"predicate": "Member", "args": ["b", "s"]},
+    "distinct": {"predicate": "Distinct", "args": ["a", "b"]}
+  },
+  "conclusion": {"predicate": "Nontrivial", "args": ["s"]},
+  "proof_reference": "MCEGRules.twoWitnesses"
+}

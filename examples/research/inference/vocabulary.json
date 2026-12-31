@@ -1,0 +1,14 @@
+{
+  "format": "mceg-vocabulary-v1",
+  "id": "logic.set",
+  "revision": "1",
+  "sorts": {
+    "Element": "An element of the declared domain.",
+    "AdmissibleSet": "A subset of that same domain."
+  },
+  "predicates": {
+    "Member": {"sorts": ["Element", "AdmissibleSet"], "meaning": "The element belongs to this subset."},
+    "Distinct": {"sorts": ["Element", "Element"], "meaning": "The elements are unequal in the declared domain."},
+    "Nontrivial": {"sorts": ["AdmissibleSet"], "meaning": "The subset contains at least two unequal elements."}
+  }
+}

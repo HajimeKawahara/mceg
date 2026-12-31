@@ -17,17 +17,19 @@ from .deliverables import StudyModel, inspect_models
 from .dependencies import review_digest
 from .equation_checks import equation_checks
 from .fingerprints import DEFAULT_PROFILE, validate_profile
+from .inference import SelectedDerivation
 from .integrity import load_artifact_locations
 from .schema import Text
 from .schema_v02 import Digest, Record
 from .schema_v03 import Key
+from .study_inference import collect_derivations
 from .study_products import Attachment, StudyProduct, collect_products
 from .study_history import assessment_changes, git_reader
 from .trial_store import directory
 from .validator import load_contract, read_document
 from .verification import integrity_checks, source_audit
 
-CRITERIA = {"required", "scope", "completion", "protocol", "actual_protocol_sha256"}
+CRITERIA = {"inference_requirements", "required", "scope", "completion", "protocol", "actual_protocol_sha256"}
 
 
 class Selection(Record):
@@ -65,6 +67,7 @@ class Goal(Record):
     protocol: LocalPath | None = None
     protocol_sha256: Digest | None = None
     selection: Selection | None = None
+    derivations: list[SelectedDerivation] | None = Field(default=None, min_length=1)
     products: list[StudyProduct] | None = Field(default=None, min_length=1)
     progress: list[Selection] = Field(default_factory=list)
     decision_points: list[DecisionPoint] = Field(default_factory=list)
@@ -77,6 +80,11 @@ class Goal(Record):
 
     @model_validator(mode="after")
     def check_goal(self):
+        pins = self.derivations or []
+        if len({pin.id for pin in pins}) != len(pins):
+            raise ValueError("Choose each derivation once per goal")
+        if any(pin.required and not self.required for pin in pins):
+            raise ValueError("Required derivations need a required goal")
         keys = [(s.contract, s.assessment) for s in self.progress]
         if len(keys) != len(set(keys)):
             raise ValueError("Use distinct progress references per goal")
@@ -287,9 +295,10 @@ def _read(root, relative):
     return path.read_bytes()
 
 
-def study_complete(answer, required_open, decisions_pending, invalid, model_gaps):
+def study_complete(answer, required_open, decisions_pending, invalid, model_gaps, derivation_gaps=()):
     """Completion depends on recorded work and integrity, irrespective of support."""
-    return bool(answer and not required_open and not decisions_pending and not invalid and not model_gaps)
+    return bool(answer and not required_open and not decisions_pending and not invalid
+                and not model_gaps and not derivation_gaps)
 
 
 def _snapshot(name, read, root, contracts):
@@ -298,7 +307,9 @@ def _snapshot(name, read, root, contracts):
     with TemporaryDirectory() as tmp:
         def load(relative, parse):
             data = read(relative)
-            files[relative] = sha256(data).hexdigest()
+            digest = sha256(data).hexdigest()
+            if files.setdefault(relative, digest) != digest:
+                raise ValueError(f"Changed file during snapshot: {relative}")
             # Parse exactly the bytes that were hashed. Never check out the historical tree.
             path = Path(tmp) / ("record" + Path(relative).suffix)
             path.write_bytes(data)
@@ -332,6 +343,11 @@ def _snapshot(name, read, root, contracts):
         for goal in study.goals:
             row = dict(goal.model_dump(exclude_none=True, exclude={"progress", "decision_points"}), support=None)
             rows.append(row)
+            required_pins = {p.id: dict(assumptions=sorted(p.allow_assumptions),
+                                        replay=p.replay.check if p.replay else None)
+                             for p in goal.derivations or () if p.required}
+            if required_pins:
+                row["inference_requirements"] = required_pins
             try:
                 if goal.protocol:
                     digest = sha256(read(goal.protocol)).hexdigest()
@@ -354,6 +370,7 @@ def _snapshot(name, read, root, contracts):
                 row.setdefault("decision_points", []).append(dict(point.model_dump(exclude_none=True), status=status))
                 if error:
                     issues.append(dict(goal=goal.id, error=f"Decision point {point.id}: {error}"))
+        nodes, obligations = collect_derivations(study, rows, issues, files, read, load, _direct_result)
     pending = [g.id for g in study.goals if g.required and g.disposition == "open"]
     missing = [f"{g['id']}/{p['id']}" for g in rows if g["required"]
                for p in g.get("decision_points", []) if p["status"] == "pending"]
@@ -366,7 +383,9 @@ def _snapshot(name, read, root, contracts):
     if root is not None:
         collect_products(study, report, root, locations)
     gaps = report.get("model_gaps", []) + [gap for m in report.get("models", []) for gap in m["gaps"]]
-    report["complete"] = study_complete(study.answer, pending, missing, issues, gaps)
+    report["complete"] = study_complete(study.answer, pending, missing, issues, gaps, obligations)
+    if any(g.derivations for g in study.goals):
+        report.update(derivations=nodes, required_derivations_pending=obligations)
     if missing:
         report["required_decisions_pending"] = missing
     if study.contributions:
@@ -454,6 +473,8 @@ def changes(before, after, base):
         # for historical checks.
         return [{k: v for k, v in m.items() if k not in ("gaps", "status")} for m in report.get("models", [])]
 
+    if before.get("derivations") != after.get("derivations"):
+        study["derivations"] = dict(before=before.get("derivations"), after=after.get("derivations"))
     prior, current = definitions(before), definitions(after)
     if prior != current:
         study["models"] = dict(before=prior, after=current)
@@ -470,6 +491,8 @@ def release_record(report):
                              for g in report["goals"] if g.get("selection")},
                 gaps=[dict(goal=g["id"], check=c["name"], message=c["message"])
                       for g in report["goals"] for c in g.get("checks", []) if c["status"] == "UNKNOWN"])
+    if "derivations" in report:
+        result["derivations"] = {k: node["sha256"] for k, node in report["derivations"].items()}
     if report.get("deliverable", "investigation") != "investigation":
         result["deliverable"] = report["deliverable"]
         result["models"] = [{k: m[k] for k in ("goal", "id", "revision", "sha256")} for m in report["models"]]

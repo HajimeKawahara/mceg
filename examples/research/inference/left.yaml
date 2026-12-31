@@ -1,0 +1,16 @@
+format: mceg-premise-v1
+scope_sha256: ee63a73850248969bcaac350ebc6bfec94ca2049fe0172cf14b8c0c653ed30e0
+atom:
+  predicate: Member
+  args:
+  - quadratic
+  - allowed_profiles
+reason: The analytic total 1/3 has error 1/150, within 1/50.
+method:
+  id: compare
+  revision: '1'
+evidence: left
+claim: left_claim@1
+subject: comparison
+context: fixed
+assessment: left_review

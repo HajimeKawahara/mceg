@@ -80,7 +80,14 @@ def acceptance(candidate, report=None):
     result = dict(study=state["id"], release_sha256=entry["release_sha256"],
                   required=bool(policy and policy["required"]),
                   status="NOT_RUN" if policy else "NOT_REQUESTED")
+    replays = {p["replay"]["check"]: p for g in state["goals"]
+               for p in g.get("derivations", []) if "replay" in p}
+    if replays:
+        result["replays"] = {k: dict(derivation=f"{p['id']}@{p['revision']}", outcome="BLOCKED")
+                             for k, p in replays.items()}
     if report is None:
+        if replays:
+            result["status"] = "BLOCKED"
         return result
     if not policy:
         raise ValueError("Study has no acceptance policy")
@@ -101,6 +108,10 @@ def acceptance(candidate, report=None):
     for item in record.checks:
         try:
             _check(item, tasks[item.id], state["files"], base, record.release_sha256)
+            if item.id in replays:
+                if item.outcome == "PASS" and replays[item.id]["source"] not in item.evidence:
+                    raise ValueError("Replay must cite the selected derivation")
+                result["replays"][item.id]["outcome"] = item.outcome
         except (ValueError, OSError, yaml.YAMLError) as exc:
             raise ValueError(f"{item.id}: {exc}") from exc
     result.update(status=next(s for s in ("FAIL", "BLOCKED", "PASS") if s in outcomes),
@@ -124,6 +135,8 @@ def main(argv=None):
         print(json.dumps(result, indent=2, ensure_ascii=False))
     else:
         print(f"{result['status']}  {result['study']}  release {result['release_sha256']}")
+        for key, replay in result.get("replays", {}).items():
+            print(f"Replay {key}  {replay['derivation']}  {replay['outcome']}")
         if "report_sha256" in result:
             print(f"Report  {result['report_sha256']}")
         for item in result.get("checks", []):

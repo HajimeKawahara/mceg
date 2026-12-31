@@ -1,0 +1,46 @@
+format: mceg-study-v1
+id: two_profiles
+question: Does this test identify the underlying profile?
+answer: The integral test admits both candidate functions.
+goals:
+- id: shape
+  revision: '1'
+  scope: Dimensionless functions on [0,1] in the candidate family x² and constant 17/50.
+  completion: Compare the candidates and preserve the unresolved true shape.
+  disposition: inconclusive
+  answer: The integral test admits both candidate functions.
+  comparison: The analytic total 1/3 has error 1/150, within 1/50. The analytic total 17/50 has zero error.
+  sensitivity: Absolute error at most 1/50 relative to the observed integral 17/50. Compare analytic totals.
+  alternatives: Function values at x = 0 are 0 and 17/50.
+  reconsider_when: Obtain an independent pointwise observation.
+  selection:
+    contract: profiles.yaml
+    claim: shape_claim@1
+    subject: comparison
+    context: fixed
+    assessment: shape_review
+    reason: The integral test admits both candidate functions.
+  progress:
+  - contract: profiles.yaml
+    claim: left_claim@1
+    subject: comparison
+    context: fixed
+    assessment: left_review
+    reason: The analytic total 1/3 has error 1/150, within 1/50.
+  - contract: profiles.yaml
+    claim: right_claim@1
+    subject: comparison
+    context: fixed
+    assessment: right_review
+    reason: The analytic total 17/50 has zero error.
+  - contract: profiles.yaml
+    claim: distinct_claim@1
+    subject: comparison
+    context: fixed
+    assessment: distinct_review
+    reason: Function values at x = 0 are 0 and 17/50.
+  derivations:
+  - id: profile_nonuniqueness
+    revision: '1'
+    source: derivation.yaml
+    sha256: 026bd6301ba9d3b2c755f88a3b43982db73157a4ab0fe79cc70a56211edd007f

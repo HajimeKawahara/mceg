@@ -1,10 +1,10 @@
 format: mceg-study-v1
 id: study_completion
-question: Can an investigation close while a promised mathematical model is still missing?
+question: Can an investigation close with an unmet model or inference obligation?
 deliverable: model
 models:
   - id: study_completion
-    revision: "1"
+    revision: "2"
     goal: enforcement
     required_relations: [eligibility]
 contributions:
@@ -36,31 +36,53 @@ contributions:
       - >-
         The existing declared_model_identity@1 model and its regression checks
         motivated reuse of the model digest and the exact selected review.
+  - actor: human
+    kind: research_direction
+    summary: >-
+      The researcher asked which steps in scientific inference can be checked formally
+      and how conditional proofs can coexist with an independently checkable result.
+    source: Project discussion on 2026-12-31.
+  - actor: joint
+    kind: design
+    summary: >-
+      The researcher and agent distinguished rules, applications and scientific reviews.
+      They chose optional proof replay with mandatory independent checks when promised.
+    source: Approved inference design on 2026-12-31.
+  - actor: ai
+    kind: implementation_and_verification
+    summary: >-
+      The agent implemented explicit adoption, offline application checks and required replay
+      declarations. The finite tests show that two admissible functions can leave the true
+      shape unknown. They do not certify arbitrary rules or the scientific adequacy of a study.
+    source: mceg/evidence/study_completion_060_20261231.json
+    mceg_basis:
+      - The earlier study_completion model motivated a separate list of outstanding inference obligations.
+      - The portable_delivery decision keeps the independent run outside the recorded snapshot.
 goals:
   - id: enforcement
-    revision: "1"
+    revision: "2"
     scope: Completion of one valid study snapshot and the tested model release paths.
     completion: >-
-      Test all 32 presence combinations. Block incomplete model records and stale
+      Test all 64 presence combinations. Block missing required inferences, incomplete models and stale
       bindings, accept a scoped inconclusive result, and preserve investigation releases.
     decision_points:
       - id: require_at_freeze
         when: Choosing which studies require a model and when to enforce it.
         record:
           contract: mceg/contracts/mceg.study_completion.yaml
-          revision: "1"
+          revision: "2"
           timing: retrospective
     selection:
       contract: mceg/contracts/mceg.study_completion.yaml
-      claim: finite_cases@1
+      claim: finite_cases@2
       subject: implementation
       context: regression
       assessment: inspection
       reason: The finite tests exercise the predicate, study selection, comparison and variant paths.
     disposition: answered
     answer: >-
-      An investigation can finish without a model. A declared model with outstanding
-      obligations cannot freeze in the tested cases. Scientific support remains a separate judgment.
+      The tested snapshots require all declared model obligations and required derivations.
+      Scientific support remains a separate judgment.
   - id: efficiency
     revision: "1"
     required: false
@@ -77,6 +99,6 @@ goals:
       tasks with equal budgets. Measure time, independent attempts and faithful recovery
       of the selected mathematics. Control for the quality of the scientific result.
 answer: >-
-  The tested checks distinguish an investigation from a promised model.
+  An unanswered required inference blocks a snapshot even when the scientific review is complete.
   The study can preserve a negative or inconclusive answer. These tests leave
   the effect on research productivity open.

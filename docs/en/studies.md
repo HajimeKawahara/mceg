@@ -377,6 +377,13 @@ worked example to obtain the common subject, context and basis pins for
 a Decision. Supply the choice, reasons, limitations and conditions for
 reconsideration yourself.
 
+## Select a conditional conclusion
+
+Use [derivations](inference.md) to record which conclusion follows under a
+fixed protocol and explicit premises. Each required derivation adds a
+completion check. A successful application leaves every scientific
+Assessment and goal disposition in the author's hands.
+
 ## Completion and gaps
 
 A complete study needs a top-level `answer`, valid references and a

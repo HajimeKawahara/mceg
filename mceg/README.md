@@ -110,8 +110,8 @@ The [delivery study](studies/portable_delivery.yaml) records the human
 question about responsibility, the joint design, implementation changes
 and an independent review of a small public example. Its
 [decision](investigations/portable_delivery.yaml) puts the submission
-check in the driver. The [14 regression cases](evidence/portable_delivery_20261231.json)
-include a simulation. A separate fresh Codex session received the public
+check in the driver. The [14 regression cases](evidence/portable_delivery_060_20261231.json)
+include a simulation. In 0.5.0 a separate fresh Codex session received the public
 example as text and returned both estimates, errors and a scoped answer.
 The published session ID is a digest. No reviewer model name was reported.
 The [instructions](../docs/en/acceptance.md) reproduce the release and check
@@ -134,8 +134,8 @@ and conditions that would change it.
 The [contract](contracts/mceg.study_completion.yaml) describes the
 Boolean condition in `study_complete`. A snapshot requires an answer
 and empty lists of open required goals, pending required decisions,
-invalid records and model gaps. The [test receipt](evidence/study_completion_20261231.json)
-covers all 32 combinations and the selected release paths. The optional
+invalid records, model gaps and unresolved required derivations. The [test receipt](evidence/study_completion_060_20261231.json)
+covers all 64 combinations and the selected release paths. The optional
 goal about agent efficiency remains open. The [local check](evidence/study_authoring_20261230.md)
 measures authoring size and inspection latency.
 
@@ -191,13 +191,13 @@ even when a release is also installed.
 
 ```bash
 export PYTHONPATH=src
-python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_development_050_20261231 --root .
-python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_development_050_20261231 --root .
-python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_development_050_20261231 --root .
-python -m mceg audit mceg/evidence/read_document_development_050_20261231.json --map /selected_files --root .
-python -m mceg audit mceg/evidence/mathematical_model_development_050_20261231.json --map /selected_files --root .
-python -m mceg audit mceg/evidence/symbolic_development_050_20261231.json --map /selected_files --root .
-python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_development_050_20261231 --investigation --root .
+python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_development_060_20261231 --root .
+python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_development_060_20261231 --root .
+python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_development_060_20261231 --root .
+python -m mceg audit mceg/evidence/read_document_development_060_20261231.json --map /selected_files --root .
+python -m mceg audit mceg/evidence/mathematical_model_development_060_20261231.json --map /selected_files --root .
+python -m mceg audit mceg/evidence/symbolic_development_060_20261231.json --map /selected_files --root .
+python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_development_060_20261231 --investigation --root .
 python -m mceg model mceg/contracts/mceg.mathematical_model.yaml --model declared_model_identity --format mermaid
 python -m mceg adoption mceg/adoptions/mathematical_model.yaml --root .
 python -m mceg check mceg/contracts/mceg.study_completion.yaml --assessment inspection --root .
@@ -210,6 +210,25 @@ reviewed Assessment. Run it separately while [tracking](tracking.yaml) reports
 all four maintainer reviews as pending. Exploration returns `PENDING` (exit 0)
 and publication returns `FAIL` (exit 1). The graph describes software operations,
 so the adoption checks records and files without requesting SymPy identities.
+
+## Development checks for 0.6.0
+
+The researcher asked how a final result can preserve independently checkable
+reasoning. The [revised completion model](contracts/mceg.study_completion.yaml)
+adds one list of unresolved required applications. The [worked example](../examples/research/inference)
+distinguishes an unknown true shape from a conditional non-uniqueness result.
+The complete scope and the limits of the proof are in the
+[inference guide](../docs/en/inference.md).
+
+At `806ef5a` the [reader](evidence/read_document_development_060_20261231.json),
+[model](evidence/mathematical_model_development_060_20261231.json) and
+[symbolic](evidence/symbolic_development_060_20261231.json) checks passed
+7, 116 and 52 cases. The [completion suite](evidence/study_completion_060_20261231.json)
+passed 52 cases across the model and inference tests. The 14 portable
+regressions were run again. The independent report covers the original
+example only. To verify historical releases use the original files at
+[v0.5.0](https://github.com/HajimeKawahara/mceg/tree/v0.5.0/mceg).
+The four maintainer reviews remain pending.
 
 ## Development checks for 0.5.0
 

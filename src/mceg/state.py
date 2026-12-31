@@ -9,7 +9,8 @@ import yaml
 
 from .decisions import decision_lines
 from .migration import write_document
-from .study import release_record, study_state
+from .portable import export_release
+from .study import release_record, study_root, study_state
 from .validator import read_document
 
 
@@ -172,6 +173,8 @@ def _lines(report):
         yield f"  Model gap  {gap}"
     for i, item in enumerate(report.get("contributions", []), 1):
         yield from _contribution(item, f"  Contribution {i}")
+    if policy := report.get("acceptance"):
+        yield f"Independent review required={policy['required']}  " + ", ".join(c["id"] for c in policy["checks"])
     yield f"Answer  {report['answer'] or '(pending)'}"
     shown = set()
     for g in report["goals"]:
@@ -180,6 +183,9 @@ def _lines(report):
         yield f"  {g['id']}@{g['revision']}  {role}  {g['disposition']}  {support}"
         yield f"    Scope  {g['scope']}"
         yield f"    Completion  {g['completion']}"
+        for product in g.get("product_checks", []):
+            yield f"    Adopted  {product['path']}  {', '.join(product['adopted'])}"
+            yield "    Regeneration inputs (audit separately)  " + ", ".join(product["regeneration"]["requires"])
         for point in g.get("decision_points", []):
             yield f"    Decision point {g['id']}/{_point_label(point)}"
         for key in ("answer", "comparison", "sensitivity", "alternatives", "reconsider_when"):
@@ -202,6 +208,11 @@ def _lines(report):
     for path in sorted(report["files"]):
         yield f"  {path}"
     yield "Study complete" if report["complete"] else "Study incomplete"
+    if export := report.get("export"):
+        yield f"Export {export['status']}  {export['destination']}  {export['release_sha256']}"
+        yield f"  {export['reader']}  {export['command']}"
+        for gap in export["gaps"]:
+            yield f"  Gap  {gap['message']}"
     if release := report.get("release"):
         yield f"Release {release['status']}  {release.get('written') or release.get('verified') or release['error']}"
         if release.get("fields"):
@@ -225,8 +236,12 @@ def main(argv=None):
     release = parser.add_mutually_exclusive_group()
     release.add_argument("--freeze", type=Path, metavar="NEW_FILE", help="Write a release record for a complete study")
     release.add_argument("--verify", type=Path, metavar="RELEASE", help="Compare with a saved release record")
+    parser.add_argument("--export", type=Path, metavar="NEW_DIR",
+                        help="With --verify, copy the frozen selection and recheck the new directory")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
+    if args.export and not args.verify:
+        parser.error("--export requires --verify RELEASE")
     try:
         report = study_state(args.study, root=args.root, since=args.since, compare=args.compare)
         if args.require_deliverable and report["deliverable"] != args.require_deliverable:
@@ -244,6 +259,8 @@ def main(argv=None):
                 report["complete"] = False
         if args.freeze or args.verify:
             report["release"] = _release(report, args.freeze, args.verify)
+            if args.export and report["release"]["status"] == "PASS":
+                report["export"] = export_release(report, study_root(args.study, args.root), args.verify, args.export)
     except (ValueError, OSError, RuntimeError, yaml.YAMLError) as exc:
         parser.error(str(exc))
     print(json.dumps(report, ensure_ascii=False, indent=2) if args.json else "\n".join(_lines(report)))

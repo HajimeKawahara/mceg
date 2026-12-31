@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -16,9 +17,11 @@ from .deliverables import StudyModel, inspect_models
 from .dependencies import review_digest
 from .equation_checks import equation_checks
 from .fingerprints import DEFAULT_PROFILE, validate_profile
+from .integrity import load_artifact_locations
 from .schema import Text
 from .schema_v02 import Digest, Record
 from .schema_v03 import Key
+from .study_products import Attachment, StudyProduct, collect_products
 from .study_history import assessment_changes, git_reader
 from .trial_store import directory
 from .validator import load_contract, read_document
@@ -62,6 +65,7 @@ class Goal(Record):
     protocol: LocalPath | None = None
     protocol_sha256: Digest | None = None
     selection: Selection | None = None
+    products: list[StudyProduct] | None = Field(default=None, min_length=1)
     progress: list[Selection] = Field(default_factory=list)
     decision_points: list[DecisionPoint] = Field(default_factory=list)
     disposition: Literal["open", "answered", "inconclusive"] = "open"
@@ -95,7 +99,34 @@ class Contribution(Record):
     summary: Text
     kind: Text | None = None
     source: Text | None = None
+    attachments: list[Attachment] | None = Field(default=None, min_length=1)
     mceg_basis: list[Text] | None = Field(default=None, min_length=1)
+
+
+class AcceptanceCheck(Record):
+    id: Key
+    task: Text
+    criterion: Text
+    evaluation: Literal["reviewer", "project"] = "reviewer"
+    evaluator_sha256: Digest | None = None
+
+    @model_validator(mode="after")
+    def evaluator(self):
+        if (self.evaluation == "project") != bool(self.evaluator_sha256):
+            raise ValueError("Supply evaluator_sha256 exactly for project checks")
+        return self
+
+
+class AcceptancePolicy(Record):
+    required: bool
+    reviewer: Literal["independent_agent"]
+    checks: list[AcceptanceCheck] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def distinct(self):
+        if len({c.id for c in self.checks}) != len(self.checks):
+            raise ValueError("Duplicate acceptance check")
+        return self
 
 
 class Study(Record):
@@ -107,6 +138,8 @@ class Study(Record):
     deliverable: Literal["investigation", "model", "model_comparison"] = "investigation"
     models: list[StudyModel] = Field(default_factory=list)
     model_difference: Text | None = None
+    artifact_locations: Attachment | None = None
+    acceptance: AcceptancePolicy | None = None
     contributions: list[Contribution] = Field(default_factory=list)
     goals: list[Goal] = Field(min_length=1)
     answer: Text | None = None
@@ -129,7 +162,7 @@ class Study(Record):
         return self
 
 
-def _selection(contract, s, root):
+def _selection(contract, s, root, locations=None):
     """Resolve one explicit review. Never choose an assessment by order, recency or status."""
     validate_profile(s.digest_profile)
     reviews = [a for a in getattr(contract, "assessments", []) if a.kind == "evidence_support"]
@@ -153,7 +186,12 @@ def _selection(contract, s, root):
                 for e in contract.evidence if e.id in ids]
     files = []
     if root is not None:
-        integrity, report = integrity_checks(contract, a, ids, root)
+        if locations:
+            # The AST check opens each binding at its declared source. An archive
+            # copy cannot stand in for different bytes at the inspected path.
+            bound = {b.source for b in getattr(contract, "bindings", []) if b.subject == a.subject}
+            locations = replace(locations, paths={k: v for k, v in locations.paths.items() if k[0] not in bound})
+        integrity, report = integrity_checks(contract, a, ids, root, locations=locations)
         checks.extend(integrity)
         files = report["selected_files"] + report["artifact_hashes"]
 
@@ -270,12 +308,27 @@ def _snapshot(name, read, root, contracts):
             if s.contract not in contracts:
                 contracts[s.contract] = load(s.contract, load_contract)
             target["contract_sha256"] = files[s.contract]
-            target.update(_selection(contracts[s.contract], s, root))
+            target.update(_selection(contracts[s.contract], s, root, locations))
             for f in target["files"]:
                 if f["status"] == "PASS":
-                    files[f["source"]] = f["actual_sha256"]
+                    files[f["stored_path"]] = f["actual_sha256"]
 
         study = Study.model_validate(load(name, read_document))
+        locations = None
+        if study.artifact_locations:
+            pin = study.artifact_locations
+            locations = load(pin.source, load_artifact_locations)
+            if pin.sha256 != files[pin.source]:
+                raise ValueError(f"Changed artifact locations: {pin.source}")
+        for contribution in study.contributions:
+            for attachment in contribution.attachments or ():
+                try:
+                    digest = sha256(read(attachment.source)).hexdigest()
+                    if digest != attachment.sha256:
+                        raise ValueError(f"Changed contribution attachment: {attachment.source}")
+                    files[attachment.source] = digest
+                except (OSError, ValueError) as exc:
+                    issues.append(dict(goal=study.id, error=str(exc)))
         for goal in study.goals:
             row = dict(goal.model_dump(exclude_none=True, exclude={"progress", "decision_points"}), support=None)
             rows.append(row)
@@ -308,6 +361,10 @@ def _snapshot(name, read, root, contracts):
                   required_open=pending, invalid=issues, files=files, deliverable=study.deliverable)
     if study.deliverable != "investigation":
         report.update(inspect_models(study, rows, contracts, issues))
+    if study.acceptance:
+        report["acceptance"] = study.acceptance.model_dump(exclude_none=True)
+    if root is not None:
+        collect_products(study, report, root, locations)
     gaps = report.get("model_gaps", []) + [gap for m in report.get("models", []) for gap in m["gaps"]]
     report["complete"] = study_complete(study.answer, pending, missing, issues, gaps)
     if missing:
@@ -317,14 +374,19 @@ def _snapshot(name, read, root, contracts):
     return report
 
 
-def study_state(path, *, root=None, since=None, compare=None):
-    """Read a study in its project root, optionally comparing an earlier selection."""
+def study_root(path, root=None):
     path = Path(path).absolute()
     if root is None:
         root = path.parent
         if root.parts[-2:] == ("mceg", "studies"):
             root = root.parent.parent
-    root = directory(root)
+    return directory(root)
+
+
+def study_state(path, *, root=None, since=None, compare=None):
+    """Read a study in its project root, optionally comparing an earlier selection."""
+    path = Path(path).absolute()
+    root = study_root(path, root)
     name = _relative(path.relative_to(root).as_posix())
     if since is not None and compare is not None:
         raise ValueError("Choose one earlier version")
@@ -369,7 +431,7 @@ def changes(before, after, base):
         left, right = old.get(key, {}), new.get(key, {})
         # Historical comparisons inspect recorded references, never the current
         # working files as substitutes for historical inputs or outputs.
-        fields = sorted(k for k in (left.keys() | right.keys()) - {"files", "checks"}
+        fields = sorted(k for k in (left.keys() | right.keys()) - {"files", "checks", "product_checks"}
                         if left.get(k) != right.get(k))
         if not fields:
             continue
@@ -384,7 +446,7 @@ def changes(before, after, base):
                             before={k: v for k, v in left.items() if k in keys},
                             after={k: v for k, v in right.items() if k in keys}))
     study = {k: dict(before=before.get(k), after=after.get(k))
-             for k in ("question", "deliverable", "model_difference", "contributions", "answer")
+             for k in ("question", "deliverable", "model_difference", "contributions", "acceptance", "answer")
              if before.get(k) != after.get(k)}
 
     def definitions(report):

@@ -34,6 +34,9 @@ def main(argv: list[str] | None = None) -> int:
         if argv[0] == "resume":
             from .resume import main as command
             return command(argv[1:])
+        if argv[0] == "acceptance":
+            from .acceptance import main as command
+            return command(argv[1:])
         if argv[0] == "state":
             from .state import main as command
             return command(argv[1:])
@@ -81,6 +84,7 @@ def main(argv: list[str] | None = None) -> int:
             "  evidence  Capture CSV results or print Decision basis pins.\n"
             "  trial     Record attempts, list progress and preserve files for review.\n"
             "  resume    Find recorded results, decisions and open questions across studies.\n"
+            "  acceptance  Check an independent review of an exported study.\n"
             "  state     Inspect, compare or freeze study results and model deliverables.\n"
             "  readiness Check pinned requirements for an explicitly declared use.\n"
             "  coverage  Find model registration and source-review gaps.\n"

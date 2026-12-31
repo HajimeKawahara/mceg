@@ -1,0 +1,16 @@
+format: mceg-premise-v1
+scope_sha256: ee63a73850248969bcaac350ebc6bfec94ca2049fe0172cf14b8c0c653ed30e0
+atom:
+  predicate: Distinct
+  args:
+  - quadratic
+  - constant
+reason: Function values at x = 0 are 0 and 17/50.
+method:
+  id: compare
+  revision: '1'
+evidence: distinct
+claim: distinct_claim@1
+subject: comparison
+context: fixed
+assessment: distinct_review

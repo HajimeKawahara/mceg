@@ -86,6 +86,14 @@ def _model_lines(item, label):
 def _delta(diff):
     yield f"Changes from {diff['base']}"
     for field, change in diff["study"].items():
+        if field == "derivations":
+            old, new = change["before"] or {}, change["after"] or {}
+            for key in sorted(old.keys() | new.keys()):
+                if old.get(key) != new.get(key):
+                    previous = old.get(key, {}).get("status", "absent")
+                    current = new.get(key, {}).get("status", "absent")
+                    yield f"  Changed derivation {key}  {previous} -> {current}"
+            continue
         if field == "models":
             for side in ("before", "after"):
                 for model in change[side]:
@@ -162,6 +170,10 @@ def _review(g, shown):
             yield f"      {f['source']}  {f['message']}"
 
 
+def _atom(atom):
+    return f"{atom['predicate']}({', '.join(atom['args'])})"
+
+
 def _lines(report):
     yield f"Study {report['id']}  {report['question']}"
     yield f"Deliverable  {report['deliverable']}"
@@ -183,6 +195,11 @@ def _lines(report):
         yield f"  {g['id']}@{g['revision']}  {role}  {g['disposition']}  {support}"
         yield f"    Scope  {g['scope']}"
         yield f"    Completion  {g['completion']}"
+        for check in g.get("inference_checks", []):
+            role = "required" if check["required"] else "optional"
+            yield f"    Derivation {check['derivation']}  {role}  {check['status']}"
+            if check.get("required_replay"):
+                yield f"      Independent replay required at acceptance: {check['required_replay']}"
         for product in g.get("product_checks", []):
             yield f"    Adopted  {product['path']}  {', '.join(product['adopted'])}"
             yield "    Regeneration inputs (audit separately)  " + ", ".join(product["regeneration"]["requires"])
@@ -196,6 +213,33 @@ def _lines(report):
             yield from _review(item, shown)
         if g["support"] is not None:
             yield from _review(g, shown)
+    for key, node in report.get("derivations", {}).items():
+        rule = node["rule"]
+        yield f"Inference {key}  {node['status']}  via {rule['id']}@{rule['revision']}  proof not replayed"
+        yield f"  Scope {node['scope']['source']}  {node['scope']['sha256']}"
+        yield f"  Domain {node['conditions']['domain']}"
+        yield f"  Equality {node['conditions']['equality']}"
+        yield f"  Protocol {node['conditions']['protocol']}"
+        for name, info in node["premises"].items():
+            source = info.get("source", {})
+            yield f"  {name}  {info['status']}  {_atom(info['expected'])}  {source.get('kind', '')}"
+            if "review" in info:
+                yield f"    {source['contract']}  {source['assessment']}  {info['review']['support']}"
+            if "derivation" in source:
+                pin = source["derivation"]
+                yield f"    From {pin['id']}@{pin['revision']}"
+            if "binding" in source:
+                yield f"    {source['binding']['source']}"
+            if info.get("actual") and info["expected"] != info["actual"]:
+                yield f"    Received {_atom(info['actual'])}"
+            for field in ("reason", "reason_for_adoption"):
+                if field in info:
+                    yield f"    {info[field]}"
+        yield f"  Declared conclusion  {_atom(node['conclusion'])}"
+        if node["conclusion"] != node["expected"]:
+            yield f"  Expected conclusion  {_atom(node['expected'])}"
+        for digest in node["assumptions"]:
+            yield f"  Depends on assumption {digest}"
     for item in report["invalid"]:
         yield f"INVALID  {item['goal']}  {item['error']}"
     if diff := report.get("changes"):

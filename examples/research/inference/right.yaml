@@ -1,0 +1,16 @@
+format: mceg-premise-v1
+scope_sha256: ee63a73850248969bcaac350ebc6bfec94ca2049fe0172cf14b8c0c653ed30e0
+atom:
+  predicate: Member
+  args:
+  - constant
+  - allowed_profiles
+reason: The analytic total 17/50 has zero error.
+method:
+  id: compare
+  revision: '1'
+evidence: right
+claim: right_claim@1
+subject: comparison
+context: fixed
+assessment: right_review

@@ -1,0 +1,20 @@
+format: mceg-inference-scope-v1
+id: profiles
+revision: '1'
+vocabulary_sha256: 3ab4883c10f7ce0b78aec70b3c9813e6be3256b6918dc8c10909ca6fa80ffef9
+domain: Dimensionless functions on [0,1] in the candidate family x² and constant 17/50.
+equality: Pointwise equality of functions.
+protocol: Absolute error at most 1/50 relative to the observed integral 17/50. Compare analytic totals.
+inputs:
+- source: compare.py
+  sha256: 41dde471b57990ae124ac56ab768fb87118ee332b0cb342769fe9c6c89bda654
+objects:
+  quadratic:
+    sort: Element
+    definition: x maps to x².
+  constant:
+    sort: Element
+    definition: x maps to 17/50.
+  allowed_profiles:
+    sort: AdmissibleSet
+    definition: Candidates meeting the integral tolerance.

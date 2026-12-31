@@ -91,6 +91,7 @@ def export_release(report, root, reference, destination):
         if dest.exists() or dest.is_symlink():
             raise ValueError(f"Destination already exists: {dest}")
         stage.rename(dest)
-    return dict(**entry, destination=str(dest), status="PASS", reader="mceg >= 0.5.0",
+    return dict(**entry, destination=str(dest), status="PASS",
+                reader="mceg >= 0.6.0" if "derivations" in report else "mceg >= 0.5.0",
                 command=join(["mceg", "state", entry["study"], "--root", ".", "--verify", name]),
                 gaps=release_record(copy)["gaps"])

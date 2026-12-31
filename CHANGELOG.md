@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.6.0 - 2026-12-31
+
+### Deliver the reasoning with the evidence
+
+- Carry typed rules, exact substitutions, adopted premises and a separately
+  authored conclusion in an independently checkable Study. Missing premises
+  stay visible. Review status, Decisions and scientific answers stay authored.
+- Try `mceg state examples/research/inference/study.yaml` from the checkout.
+  Two profiles pass one test. The underlying shape remains unknown.
+- Freeze, export and recheck the full selected chain offline. Existing
+  Contracts, digest profiles, Graph JSON and studies without derivations
+  keep their formats.
+- [MCEG Rules 0.0.1](https://github.com/HajimeKawahara/mceg-rules/releases/tag/v0.0.1)
+  supplies the first rule and optional Lean checks. If the project promises
+  a formal replay, require its independent acceptance receipt at delivery.
+  Core never executes proof code or assigns scientific support.
+
+Example prompt for a research driver
+
+> Record each fit under one pinned criterion. Check whether two distinct
+> witnesses imply non-uniqueness. Preserve every assumption and the
+> unresolved scientific questions. Export the Study for independent review.
+
 ## 0.5.0 - 2026-12-31
 
 ### Deliver a result another researcher can check

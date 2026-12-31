@@ -25,6 +25,8 @@ source_roots:
 - src/mceg/portable.py
 - src/mceg/acceptance.py
 - src/mceg/resume.py
+- src/mceg/inference.py
+- src/mceg/study_inference.py
 contract_roots:
 - mceg/contracts
 files:
@@ -101,7 +103,7 @@ files:
   src/mceg/study.py:
     role: model
     note: The snapshot rule combines recorded obligations before optional driver checks.
-    sha256: 3319d1b41fd5c93af59b13bf1ce7fc82ea27f54c5ea97837384b1e9ba94e7297
+    sha256: 9134c13e1c3cf9f0b2906631e748b78c60903cb99115629798fb79061966366f
   src/mceg/deliverables.py:
     role: support
     note: Collect model gaps from the selected reviews.
@@ -113,7 +115,7 @@ files:
   src/mceg/state.py:
     role: support
     note: Report gaps, reject incomplete freezes and dispatch a verified export.
-    sha256: c7b7a5fb084d1cf6055b187a3d81682954be85ecee890f929f842fb71184bbe1
+    sha256: bd5a488bb2391b7854115c3d806962784ecd17e50242b0a5aed352a269b05130
   src/mceg/study_products.py:
     role: support
     note: Connect adopted run settings and outputs to the selected evidence.
@@ -121,15 +123,23 @@ files:
   src/mceg/portable.py:
     role: support
     note: Export and reopen the declared files in a fresh directory.
-    sha256: 68c9e880e3ea819b91ba27d2f891f45f0b015aeee8e50fd04678a1665591f8f1
+    sha256: 8a72c2c2f3aa02c298b8160b19287ecac515a4193778556ed1c50ede307a3969
   src/mceg/acceptance.py:
     role: support
     note: Check the separate review against the exported release.
-    sha256: 5052791bcc9d111b308e04620d539e2515a3aa628b40ab484ce1560008153f06
+    sha256: f2cad2ffcf2bdb12531aaa10f28ce18f173b7e92678f8604b1904dbc67a9e8fd
   src/mceg/resume.py:
     role: support
     note: Locate a Study, its contributions and the selected contracts.
     sha256: 095023634ea425f1925f5af1daf0f4ab1118f1a21823154f3542c47e6b091e9b
+  src/mceg/inference.py:
+    role: support
+    note: Validate typed substitutions for the completion test.
+    sha256: 4da60641152af4a02c898ea4665241e0b72c80a66bf6a1871d68f7801defbe47
+  src/mceg/study_inference.py:
+    role: support
+    note: Resolve scoped premises and expose outstanding derivations.
+    sha256: debc0f9127e4cde36f0fc40389f7eb546698e344dd071c6ee6527323c6706d18
 models:
 - id: mceg.read_document
   description: YAML/JSON document loading with duplicate-key rejection; software behavior, not a physical model.

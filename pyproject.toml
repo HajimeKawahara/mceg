@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mceg"
-version = "0.5.0"
+version = "0.6.0"
 description = "Build and share scientific studies with model contracts and evidence graphs"
 authors = [{name = "Hajime Kawahara"}]
 readme = "README.md"

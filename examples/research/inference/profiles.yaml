@@ -1,0 +1,200 @@
+schema_version: '0.6'
+model:
+  id: profiles
+  name: Two profiles
+  description: Dimensionless functions on [0,1] in the candidate family x² and constant 17/50.
+  implementation: &id001
+    repository: local:example
+    revision: '1'
+    entry_points:
+    - compare.py
+subjects:
+- id: comparison
+  implementation: *id001
+  selected_files:
+    compare.py: 41dde471b57990ae124ac56ab768fb87118ee332b0cb342769fe9c6c89bda654
+contexts:
+- id: fixed
+  scope: Absolute error at most 1/50 relative to the observed integral 17/50. Compare analytic totals.
+domains:
+- kind: numerical_evaluation
+  status: documented
+  description: Dimensionless functions on [0,1] in the candidate family x² and constant 17/50.
+  conditions:
+  - Absolute error at most 1/50 relative to the observed integral 17/50. Compare analytic totals.
+  evidence:
+  - left
+  - right
+  - distinct
+assumptions:
+- statement: Absolute error at most 1/50 relative to the observed integral 17/50. Compare analytic totals.
+  evidence:
+  - left
+  - right
+limitations:
+- statement: The integral test admits both candidate functions.
+  evidence:
+  - shape
+claims:
+- id: left_claim
+  revision: '1'
+  kind: numerical_verification
+  scope: Dimensionless functions on [0,1] in the candidate family x² and constant 17/50.
+  statement: quadratic meets the declared criterion.
+- id: right_claim
+  revision: '1'
+  kind: numerical_verification
+  scope: Dimensionless functions on [0,1] in the candidate family x² and constant 17/50.
+  statement: constant meets the declared criterion.
+- id: distinct_claim
+  revision: '1'
+  kind: numerical_verification
+  scope: Dimensionless functions on [0,1] in the candidate family x² and constant 17/50.
+  statement: quadratic and constant are different profiles.
+- id: shape_claim
+  revision: '1'
+  kind: physical_validation
+  scope: Dimensionless functions on [0,1] in the candidate family x² and constant 17/50.
+  statement: The underlying profile is quadratic.
+evidence:
+- id: left
+  kind: numerical_test
+  subject: comparison
+  context: fixed
+  scope: Dimensionless functions on [0,1] in the candidate family x² and constant 17/50.
+  summary: The analytic total 1/3 has error 1/150, within 1/50.
+  sources:
+  - compare.py
+  - left.yaml
+  artifacts:
+  - source: compare.py
+    sha256: 41dde471b57990ae124ac56ab768fb87118ee332b0cb342769fe9c6c89bda654
+  - source: left.yaml
+    sha256: f67c696392f224a4c05f7bf2582373ba761c99f31d6cd4a6a6a3793ee927a0c1
+  provenance:
+    role: primary
+    location: compare.py
+    inspection: inspected
+    note: The analytic total 1/3 has error 1/150, within 1/50.
+  result: passed
+- id: right
+  kind: numerical_test
+  subject: comparison
+  context: fixed
+  scope: Dimensionless functions on [0,1] in the candidate family x² and constant 17/50.
+  summary: The analytic total 17/50 has zero error.
+  sources:
+  - compare.py
+  - right.yaml
+  artifacts:
+  - source: compare.py
+    sha256: 41dde471b57990ae124ac56ab768fb87118ee332b0cb342769fe9c6c89bda654
+  - source: right.yaml
+    sha256: 4632bae9bc36727e53044f2fca64ad192465d7bf855450a0f2e66de3ca73b5f8
+  provenance:
+    role: primary
+    location: compare.py
+    inspection: inspected
+    note: The analytic total 17/50 has zero error.
+  result: passed
+- id: distinct
+  kind: numerical_test
+  subject: comparison
+  context: fixed
+  scope: Dimensionless functions on [0,1] in the candidate family x² and constant 17/50.
+  summary: Function values at x = 0 are 0 and 17/50.
+  sources:
+  - compare.py
+  - distinct.yaml
+  artifacts:
+  - source: compare.py
+    sha256: 41dde471b57990ae124ac56ab768fb87118ee332b0cb342769fe9c6c89bda654
+  - source: distinct.yaml
+    sha256: 01ea3157ea07e812e1e85b92f8ccf16289d8fbc873c886a1deabe1ec87a39144
+  provenance:
+    role: primary
+    location: compare.py
+    inspection: inspected
+    note: Function values at x = 0 are 0 and 17/50.
+  result: passed
+- id: shape
+  kind: observation
+  subject: comparison
+  context: fixed
+  scope: Dimensionless functions on [0,1] in the candidate family x² and constant 17/50.
+  summary: The integral test admits both candidate functions.
+  sources:
+  - compare.py
+  artifacts:
+  - source: compare.py
+    sha256: 41dde471b57990ae124ac56ab768fb87118ee332b0cb342769fe9c6c89bda654
+  provenance:
+    role: primary
+    location: compare.py
+    inspection: inspected
+    note: The integral test admits both candidate functions.
+assessments:
+- id: left_review
+  kind: evidence_support
+  origin: reviewed
+  subject: comparison
+  context: fixed
+  claim: left_claim
+  claim_revision: '1'
+  method:
+    id: compare
+    revision: '1'
+    description: Absolute error at most 1/50 relative to the observed integral 17/50. Compare analytic totals.
+  evidence:
+  - left
+  status: supported
+  reasons:
+  - The analytic total 1/3 has error 1/150, within 1/50.
+- id: right_review
+  kind: evidence_support
+  origin: reviewed
+  subject: comparison
+  context: fixed
+  claim: right_claim
+  claim_revision: '1'
+  method:
+    id: compare
+    revision: '1'
+    description: Absolute error at most 1/50 relative to the observed integral 17/50. Compare analytic totals.
+  evidence:
+  - right
+  status: supported
+  reasons:
+  - The analytic total 17/50 has zero error.
+- id: distinct_review
+  kind: evidence_support
+  origin: reviewed
+  subject: comparison
+  context: fixed
+  claim: distinct_claim
+  claim_revision: '1'
+  method:
+    id: compare
+    revision: '1'
+    description: Absolute error at most 1/50 relative to the observed integral 17/50. Compare analytic totals.
+  evidence:
+  - distinct
+  status: supported
+  reasons:
+  - Function values at x = 0 are 0 and 17/50.
+- id: shape_review
+  kind: evidence_support
+  origin: reviewed
+  subject: comparison
+  context: fixed
+  claim: shape_claim
+  claim_revision: '1'
+  method:
+    id: compare
+    revision: '1'
+    description: Absolute error at most 1/50 relative to the observed integral 17/50. Compare analytic totals.
+  evidence:
+  - shape
+  status: unknown
+  reasons:
+  - The integral test admits both candidate functions.

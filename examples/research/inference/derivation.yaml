@@ -1,0 +1,58 @@
+format: mceg-derivation-v1
+id: profile_nonuniqueness
+revision: '1'
+rule:
+  id: logic.nonuniqueness_from_two_witnesses
+  revision: '1'
+  source: rule.json
+  sha256: bb6da707099d395154db8d2ad80e77e7cc4a8cb4db894dc11e4e481fddc578bc
+vocabulary:
+  source: vocabulary.json
+  sha256: 3ab4883c10f7ce0b78aec70b3c9813e6be3256b6918dc8c10909ca6fa80ffef9
+scope:
+  id: profiles
+  revision: '1'
+  source: scope.yaml
+  sha256: ee63a73850248969bcaac350ebc6bfec94ca2049fe0172cf14b8c0c653ed30e0
+arguments:
+  a: quadratic
+  b: constant
+  s: allowed_profiles
+premises:
+  left:
+    kind: review
+    contract: profiles.yaml
+    assessment: left_review
+    digest_profile: mceg-json-v1
+    evidence: left
+    binding:
+      source: left.yaml
+      sha256: f67c696392f224a4c05f7bf2582373ba761c99f31d6cd4a6a6a3793ee927a0c1
+    contract_sha256: 77ebe843ec81676134c93829c657083dca1c2ae7afcd6b5760229e79afde248d
+    assessment_sha256: e51ad1d9b04e88f3d54c843175a1e32fde8730d10f51c49508adbe1f7ef61a8e
+  right:
+    kind: review
+    contract: profiles.yaml
+    assessment: right_review
+    digest_profile: mceg-json-v1
+    evidence: right
+    binding:
+      source: right.yaml
+      sha256: 4632bae9bc36727e53044f2fca64ad192465d7bf855450a0f2e66de3ca73b5f8
+    contract_sha256: 77ebe843ec81676134c93829c657083dca1c2ae7afcd6b5760229e79afde248d
+    assessment_sha256: 9de8b71e41edec011e675d21154148ee858c5745c7c97a0374255fe138ee7ebf
+  distinct:
+    kind: review
+    contract: profiles.yaml
+    assessment: distinct_review
+    digest_profile: mceg-json-v1
+    evidence: distinct
+    binding:
+      source: distinct.yaml
+      sha256: 01ea3157ea07e812e1e85b92f8ccf16289d8fbc873c886a1deabe1ec87a39144
+    contract_sha256: 77ebe843ec81676134c93829c657083dca1c2ae7afcd6b5760229e79afde248d
+    assessment_sha256: eeb7982db7260ff126229a565c3954e3bfee14bd06ce96f6d446ff6656b0e15a
+conclusion:
+  predicate: Nontrivial
+  args:
+  - allowed_profiles

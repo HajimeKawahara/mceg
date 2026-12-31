@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.5.0 - 2026-12-31
+
+### Deliver a result another researcher can check
+
+- Use `mceg state STUDY --verify RELEASE --export NEW_DIRECTORY` to copy
+  the frozen selection and verify it again from an isolated directory.
+  `mceg resume NEW_DIRECTORY` finds its Study, decisions and contributions.
+- Pin approved assignment attachments and link adopted results to selected
+  evidence, exact model definitions and run settings. Keep expensive
+  regeneration inputs separate from the delivered files.
+- Declare independent checks in the Study. The project driver arranges a
+  fresh reviewer at submission. Use
+  `mceg acceptance CANDIDATE --report REPORT --require-pass` to verify
+  the report, outputs and project receipts offline. A well-documented
+  negative result can pass. A missing required review blocks delivery.
+- Existing Studies and releases remain readable. No remote reviewer
+  starts on installation or freeze. The reader cannot authenticate
+  isolation or establish scientific truth.
+
+Example research prompt
+
+```text
+Deliver a frozen MCEG study with its evidence and limitations. Before
+fitting, declare independent tests of the interpretation and decisive
+calculation. At submission verify and export the study. Have the driver
+start a fresh reviewer with approved inputs only. Keep every attempt
+and require a passing report for this release digest. If the reviewer
+cannot run, retain the candidate and record the blocker.
+```
+
+See the [procedure](https://github.com/HajimeKawahara/mceg/blob/v0.5.0/skills/accept-research-result/SKILL.md),
+[worked example](https://github.com/HajimeKawahara/mceg/blob/v0.5.0/docs/en/acceptance.md)
+and [independent synthetic review](https://github.com/HajimeKawahara/mceg/blob/v0.5.0/mceg/evidence/portable_review/report.json).
+
 ## 0.4.0 - 2026-12-30
 
 ### Deliver a scientific model with its evidence

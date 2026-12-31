@@ -67,7 +67,7 @@ goals:
     progress:
       - contract: mceg/contracts/mceg.study_completion.yaml
         claim: effort@1
-        subject: implementation
+        subject: variant_040
         context: local_check
         assessment: effort_open
         reason: A local variant exercise measures input size and inspection time only.

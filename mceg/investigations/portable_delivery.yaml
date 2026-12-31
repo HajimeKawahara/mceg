@@ -1,0 +1,131 @@
+schema_version: "0.6"
+model:
+  id: mceg.portable_delivery
+  name: Verification of a research delivery
+  description: Check selected files before comparing an independent report with a frozen release.
+  implementation: &source
+    repository: https://github.com/HajimeKawahara/mceg
+    revision: c2112a58e977858eb4a490032e26282b29b03e39
+    entry_points: [src/mceg/portable.py, src/mceg/acceptance.py]
+subjects:
+  - id: reader
+    implementation: *source
+    selected_files:
+      examples/adoption/calibration.py: babd88ec0d4e4e1657867e02da6520ce1a22c1c6a6fecd1baa481ca2d1b43c6d
+      examples/adoption/contract.yaml: 42bf75f3218e75bdedb52b31f1c5d32d3a2fd1c84a8dc6c4b05eaff72cc4b74e
+      examples/adoption/observation.csv: 38815edf19ee4e1cc33adb8fcfa9b63ff06068c57666e813814e3419b358e2e0
+      examples/research/acceptance/driver.py: d0e7e5428d2e0c1dc24cd92242043a5ab000ca69a90053a9ae66e256d341667c
+      examples/research/acceptance/grade.py: 2cd8030852faaf1299222f981d28e1e1752eaf3ee53d62fdaea5f547771bebac
+      examples/research/study/profile.yaml: 78e8f6cd607fc312ef636241e7d52431691aa63d593532869aa25117a1e2952d
+      examples/research/study/samples.csv: 0a2496568fe870bad39066605a7307948988fda96f46584f2e1c0de36419d570
+      examples/research/study/study.yaml: 9bd3b87c1e2899d1c4ffb0c286121bc6c63e3e5cb279997b9e1bbfadd9d73ddf
+      pyproject.toml: fb7a0d3269ccfbd32a2df16f1a1c3a81157b833dd51d85cf69b8ddd6153319db
+      src/mceg/__main__.py: 553dee521ee7cb59a7f9e10bea38a531b50cc104cd9852d3c1da91e646725630
+      src/mceg/acceptance.py: 5052791bcc9d111b308e04620d539e2515a3aa628b40ab484ce1560008153f06
+      src/mceg/audit.py: 05372121f20094eb50be551d3e7c6740ec77cdd63111cde1a47b7505b7ad31ab
+      src/mceg/deliverables.py: 2500e0c001e9024b1cd1c31bfb61bbc9c3e74d4e68a25fc4fbe4e1401ee77bfd
+      src/mceg/integrity.py: fe34a908789e9a7bc66bd82be2d15482513aa1e141dc9ecbc17133e979c39d4f
+      src/mceg/portable.py: 68c9e880e3ea819b91ba27d2f891f45f0b015aeee8e50fd04678a1665591f8f1
+      src/mceg/resume.py: 095023634ea425f1925f5af1daf0f4ab1118f1a21823154f3542c47e6b091e9b
+      src/mceg/state.py: c7b7a5fb084d1cf6055b187a3d81682954be85ecee890f929f842fb71184bbe1
+      src/mceg/study.py: 3319d1b41fd5c93af59b13bf1ce7fc82ea27f54c5ea97837384b1e9ba94e7297
+      src/mceg/study_products.py: e3f1276d85b1491dad0c832f106774e801af14962a32bf0a54e87df70a3f4051
+      src/mceg/trial_product.py: 49539ea4275802f04548957d789e146e3d7f4c27a2654d486588e4cfe27f6840
+      src/mceg/validator.py: bec90f90ed14ed8dd2b42ce2a2b15d5e1f5aca6bac48769fac25ad67c8668b0a
+      src/mceg/verification.py: fe52972411a03f41bc69b8d0990d165ef459b5dcfe7a42f4f370f6450263fa56
+      tests/test_model_deliverables.py: 650478a7024756a2fec4459330bc43c9469e3c04a36547b2795f085b01adce30
+      tests/test_portable.py: a5bf7972d1ad3ca038eec494aa83a7dc7a892be88b6754694a90a93dba9e4ca2
+      tests/test_trial_adoption.py: aa019038304045ffc017a9ee33fc20dff621985744bf4785c6d82017d8e4e038
+contexts:
+  - id: synthetic
+    scope: A finite regression suite and one review of a synthetic integration exercise.
+assumptions:
+  - statement: The delivery record identifies the expected release and the runner reports its isolation honestly.
+    evidence: [exercise]
+limitations:
+  - statement: The review evaluated a small public example. It did not rerun a scientific analysis.
+    evidence: [exercise]
+domains:
+  - kind: numerical_evaluation
+    status: documented
+    description: Software regression and independent quadrature.
+    conditions: [One public example and the reported synthetic cases.]
+    evidence: [exercise]
+claims:
+  - id: handoff
+    revision: "1"
+    kind: numerical_verification
+    scope: These tests and one independent synthetic review.
+    statement: The transfer and report tests pass and a fresh reader recovers the two integrals and identifies the ambiguity.
+evidence:
+  - id: exercise
+    kind: numerical_test
+    result: passed
+    subject: reader
+    context: synthetic
+    scope: The recorded Python suite and one separate ephemeral Codex CLI session.
+    summary: >-
+      All 14 cases passed. In a separate review the reader returned 0.375 and
+      0.34375 with absolute errors 1/24 and 1/96. Both shapes fit the total.
+      All four values met the grader tolerance of 1e-9.
+    sources:
+      - mceg/evidence/portable_delivery_20261231.json
+      - mceg/evidence/portable_review/grade.json
+      - mceg/evidence/portable_review/report.json
+      - mceg/evidence/portable_review/values.json
+    artifacts:
+      - source: mceg/evidence/portable_delivery_20261231.json
+        sha256: 596066ace136583d613ccdc8e3e6bcb29f3d5de301cd96f75ad5f071311da082
+      - source: mceg/evidence/portable_review/grade.json
+        sha256: 832313dc5b6c900a017a0de4cc9a1ae7a43005421e3ed3c1482ca7b1982599b6
+      - source: mceg/evidence/portable_review/report.json
+        sha256: 0e76236b3831140382ed8ae9bb3659ce75b7576226157967950c0ada695c2d73
+      - source: mceg/evidence/portable_review/values.json
+        sha256: 45811d8d04a9edf83418c87ffabd5e8615adfbe45916a1dea03387f63c1d883f
+    provenance:
+      role: primary
+      location: mceg/evidence/portable_review/report.json
+      inspection: inspected
+      note: >-
+        The driver test uses a double. For the separate review the runner sent
+        the exported files as text to a fresh session with tools disabled and
+        checked for tool events. The published run identifier is a digest.
+        The project checked the response against the pinned grader.
+assessments:
+  - id: checked
+    kind: evidence_support
+    claim: handoff
+    claim_revision: "1"
+    subject: reader
+    context: synthetic
+    origin: reviewed
+    status: supported
+    method:
+      id: compare
+      revision: "1"
+      description: Inspect the test receipt, verify the graded values and check the interpretation against the supplied sample.
+    evidence: [exercise]
+    reasons:
+      - The reviewer distinguished discretization error from the inability of one total to resolve the shape.
+      - The checks reject changed files and incomplete reports in the finite cases.
+decisions:
+  - id: review_boundary
+    revision: "1"
+    question: Who should initiate independent review?
+    scope: Autonomous studies whose assignment requires acceptance.
+    subject: reader
+    context: synthetic
+    options:
+      - id: reader
+        description: Invoke a remote model whenever a Study is frozen.
+        rejection_reason: A library cannot assume access rights, budget or the ability to isolate a session.
+      - id: instructions
+        description: Leave the work to a written reminder alone.
+        rejection_reason: A reminder cannot establish whether the test ran.
+      - id: driver
+        description: Let the driver invoke a fresh reviewer at submission and verify the report offline.
+    selected: driver
+    basis: [{kind: assessment, id: checked, sha256: 545f1dae30ae776a62143f4cb45ea37971004bfc5f72454b58a41c72b23dd4e6}]
+    reasons: [The procedure worked for the recorded example and keeps authorization with the project.]
+    limitations: [Consistency checks depend on truthful runner metadata.]
+    reconsider_when: [Revisit if projects cannot enforce isolation or supply trusted delivery records.]

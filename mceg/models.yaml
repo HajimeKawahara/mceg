@@ -21,6 +21,10 @@ source_roots:
 - src/mceg/deliverables.py
 - src/mceg/build.py
 - src/mceg/state.py
+- src/mceg/study_products.py
+- src/mceg/portable.py
+- src/mceg/acceptance.py
+- src/mceg/resume.py
 contract_roots:
 - mceg/contracts
 files:
@@ -97,7 +101,7 @@ files:
   src/mceg/study.py:
     role: model
     note: The snapshot rule combines recorded obligations before optional driver checks.
-    sha256: 0c3ece06f7f6ba8f0449b09d9174b57e2fe774163274d2090ddccf4da4ff797b
+    sha256: 3319d1b41fd5c93af59b13bf1ce7fc82ea27f54c5ea97837384b1e9ba94e7297
   src/mceg/deliverables.py:
     role: support
     note: Collect model gaps from the selected reviews.
@@ -108,8 +112,24 @@ files:
     sha256: 662f3d82be8094089fe64fafcaac78c8992f7d364a9c137f8446e567f096b10a
   src/mceg/state.py:
     role: support
-    note: Report gaps and refuse to freeze incomplete studies.
-    sha256: e5e92b10d68d4c2a7b7b72dbd40ba36a252feeb9b89926302a249b6da8674fe9
+    note: Report gaps, reject incomplete freezes and dispatch a verified export.
+    sha256: c7b7a5fb084d1cf6055b187a3d81682954be85ecee890f929f842fb71184bbe1
+  src/mceg/study_products.py:
+    role: support
+    note: Connect adopted run settings and outputs to the selected evidence.
+    sha256: e3f1276d85b1491dad0c832f106774e801af14962a32bf0a54e87df70a3f4051
+  src/mceg/portable.py:
+    role: support
+    note: Export and reopen the declared files in a fresh directory.
+    sha256: 68c9e880e3ea819b91ba27d2f891f45f0b015aeee8e50fd04678a1665591f8f1
+  src/mceg/acceptance.py:
+    role: support
+    note: Check the separate review against the exported release.
+    sha256: 5052791bcc9d111b308e04620d539e2515a3aa628b40ab484ce1560008153f06
+  src/mceg/resume.py:
+    role: support
+    note: Locate a Study, its contributions and the selected contracts.
+    sha256: 095023634ea425f1925f5af1daf0f4ab1118f1a21823154f3542c47e6b091e9b
 models:
 - id: mceg.read_document
   description: YAML/JSON document loading with duplicate-key rejection; software behavior, not a physical model.

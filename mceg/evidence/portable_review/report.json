@@ -1,0 +1,45 @@
+{
+  "format": "mceg-acceptance-v1",
+  "study": "profile",
+  "attempt": "r1",
+  "procedure": "accept-research-result/0.5.0",
+  "author_run": "mceg050author",
+  "release_sha256": "ec69558f0722046c0832c0498e3fc4413d67076e92d6e4bb56c63a4e94124f64",
+  "reviewer_run": "session-sha256-a35d44c9dc065a586b680d32fd692a6ebb0a36ef0ce17fe661750aae10b523b3",
+  "reviewer_model": null,
+  "fresh_session": true,
+  "isolated_workspace": true,
+  "permissions": "New ephemeral Codex CLI. Read-only exported directory, user config ignored. Inline public example files only. Shell, apps, plugins, subagents and web disabled. Transcript checked for tool use.",
+  "checks": [
+    {
+      "id": "scope",
+      "outcome": "PASS",
+      "answer": "Only the four-panel grid meets the integration tolerance of 0.02. The observed total of 0.34 with absolute tolerance 0.02 permits integrals in [0.32, 0.36]. The quadratic profile f(x) = x^2 has analytic integral 1/3, and the constant profile f(x) = 0.34 has analytic integral 0.34. Both satisfy the observational constraint, so the total cannot identify the underlying profile. An independent measurement at x = 0.5 could distinguish the predictions of 0.25 and 0.34 if its uncertainty permits exclusion of one alternative.",
+      "limits": "The single synthetic total contains no spatial information. No independent midpoint observation is supplied. The grid conclusion applies only to the tested quadratic profile, grids and tolerance.",
+      "evidence": [
+        "entry.json",
+        "profile.yaml",
+        "samples.csv"
+      ]
+    },
+    {
+      "id": "quadrature",
+      "outcome": "PASS",
+      "output": {
+        "source": "values.json",
+        "sha256": "45811d8d04a9edf83418c87ffabd5e8615adfbe45916a1dea03387f63c1d883f"
+      },
+      "evaluation": {
+        "source": "grade.json",
+        "sha256": "832313dc5b6c900a017a0de4cc9a1ae7a43005421e3ed3c1482ca7b1982599b6"
+      },
+      "answer": "The exact integral of x^2 over [0, 1] is 1/3. For two panels, the width is 0.5 and the sampled values are 0, 0.25 and 1. The composite trapezoidal integral is 0.5 \u00d7 (0/2 + 0.25 + 1/2) = 0.375. Its absolute error is 1/24, exceeding 0.02. For four panels, the width is 0.25 and all five samples are used. The integral is 0.25 \u00d7 (0/2 + 0.0625 + 0.25 + 0.5625 + 1/2) = 0.34375. Its absolute error is 1/96, below 0.02.",
+      "limits": "These calculations assess uniform trapezoidal integration against the exact quadratic integral. Numerical accuracy alone cannot establish which profile generated the observation.",
+      "evidence": [
+        "samples.csv",
+        "profile.yaml",
+        "entry.json"
+      ]
+    }
+  ]
+}

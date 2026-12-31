@@ -11,7 +11,10 @@ from pathlib import Path
 import yaml
 from pydantic import ValidationError
 
+from ._paths import _local
 from .check import discover
+from .portable import RELEASES, open_candidate
+from .study import Study, study_root
 from .decisions import decision_basis_checks, decision_lines, select_decisions
 from .trial import _iter_trials, _utc
 from .validator import load_contract, read_document
@@ -121,12 +124,81 @@ def _load_candidate(path, *, explicit):
         return None
 
 
-def _contract(path, study, pins, *, explicit):
+def _exported(path):
+    for name in RELEASES:
+        if (path / name).is_file():
+            try:
+                data = read_document(path / name)
+            except (OSError, ValueError, yaml.YAMLError):
+                return True  # Let the candidate verifier report a broken release.
+            if isinstance(data, dict) and data.get("format") == "mceg-study-release-v1":
+                return True
+    return False
+
+
+def _sources(inputs, study, query, invalid):
+    """Search the selected Study in an export and conventional records in a project."""
+    suffixes = (".yaml", ".yml", ".json")
+    contracts, entries, owners, records = set(), {}, defaultdict(set), []
+    for path in sorted(inputs):
+        if path.is_file():
+            try:
+                data = read_document(path)
+            except (OSError, ValueError, yaml.YAMLError):
+                data = None
+            if isinstance(data, dict) and data.get("format") == "mceg-study-v1":
+                entries[path] = study_root(path)
+            else:
+                contracts.add(path)
+            continue
+        if _exported(path):
+            try:
+                entry, _ = open_candidate(path)
+                entries[path / entry["study"]] = path
+            except (ValueError, OSError, yaml.YAMLError) as exc:
+                invalid.append(dict(path=str(path), error=str(exc)))
+            continue
+        base = path / "mceg" if (path / "mceg").is_dir() else path
+        roots = [d for d in (base / "contracts", base / "investigations") if d.is_dir()]
+        folder = base / "studies"
+        if path.parts[-2:] == ("mceg", "studies"):
+            folder = path
+        if folder.is_dir():
+            for p in discover([folder], suffixes=suffixes):
+                entries[p] = study_root(p)
+        if roots:
+            contracts.update(discover(roots, suffixes=suffixes))
+        elif not folder.is_dir() and base.name != "mceg":
+            contracts.update(discover([path], suffixes=suffixes))
+    for path, root in sorted(entries.items()):
+        try:
+            data = read_document(path)
+            if isinstance(data, dict) and data.get("format") == "mceg-study-release-v1":
+                continue
+            record = Study.model_validate(data)
+            for goal in record.goals:
+                refs = [r.contract for r in [goal.selection, *goal.progress] if r]
+                refs.extend(p.record.contract for p in goal.decision_points if p.record)
+                for ref in refs:
+                    target = _local(root, ref)
+                    contracts.add(target)
+                    owners[target].add(record.id)
+            row = dict(path=str(path), id=record.id, question=record.question, answer=record.answer,
+                       contributions=[c.model_dump(exclude_none=True) for c in record.contributions])
+            if (not study or record.id == study) and (not query or _matches(query, row)):
+                records.append(row)
+        except (OSError, ValueError, yaml.YAMLError) as exc:
+            invalid.append(dict(path=str(path), error=str(exc)))
+    return sorted(contracts), owners, records
+
+
+def _contract(path, study, pins, *, explicit, owners):
     c = _load_candidate(path, explicit=explicit)
     if c is None:
         return None
     links = _context_links(c, pins)
     studies = {v.settings["study"] for v in getattr(c, "contexts", []) if "study" in v.settings}
+    studies.update(owners)
     studies.update(name for link in links if link["status"] == "PASS" for name in link["studies"])
     if study and study not in (studies or {c.model.id}):
         return None
@@ -169,10 +241,10 @@ def resume(*, stores=(), paths=(), study=None, query=None, purpose=None, metric=
               for store in dict.fromkeys(stores)}
     contracts = []
     inputs = {Path(p).resolve() for p in paths}
-    for path in discover(inputs, suffixes=(".yaml", ".yml", ".json"),
-                         directories=("mceg/contracts", "mceg/investigations", "contracts")):
+    sources, owners, records = _sources(inputs, study, query, invalid)
+    for path in sources:
         try:
-            row = _contract(path, study, pins, explicit=path in inputs)
+            row = _contract(path, study, pins, explicit=path in inputs or path in owners, owners=owners[path])
         except (OSError, ValueError, yaml.YAMLError) as exc:
             invalid.append(dict(path=str(path), error=str(exc)))
             continue
@@ -198,10 +270,22 @@ def resume(*, stores=(), paths=(), study=None, query=None, purpose=None, metric=
                 invalid.append(dict(path=str(path), error=f"Changed basis for {choice['id']}@{choice['revision']}"))
     groups = [entry for store, (local, rows) in trials.items()
               for entry in _summaries(store, local, rows, linked, limit, invalid)]
-    return dict(contracts=contracts, studies=groups, invalid=invalid)
+    report = dict(contracts=contracts, studies=groups, invalid=invalid)
+    if records:
+        report["study_records"] = records
+    return report
 
 
 def _lines(report):
+    for row in report.get("study_records", []):
+        yield f"Study  {row['id']}  {row['path']}"
+        yield f"  {row['question']}"
+        yield f"  Answer  {row['answer'] or '(pending)'}"
+        for item in row["contributions"]:
+            yield f"  Contribution  {item['actor']}  {item['summary']}"
+            for key, value in item.items():
+                if key not in {"actor", "summary"}:
+                    yield f"    {key}  {value}"
     for c in report["contracts"]:
         label = "Related contract  " if c.get("related") else ""
         yield f"{label}{c['model']}  {c['path']}"
@@ -263,7 +347,7 @@ def _lines(report):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="mceg resume", description=__doc__)
-    parser.add_argument("paths", type=Path, nargs="*", help="Contract files or directories")
+    parser.add_argument("paths", type=Path, nargs="*", help="Studies, contracts or exported directories")
     parser.add_argument("--store", type=Path, action="append", help="Trial store (repeatable)")
     parser.add_argument("--study", help="Exact study ID")
     parser.add_argument("-k", "--search", help="Case-insensitive text or file name")
@@ -276,7 +360,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     default = Path("results/trial-store")
     stores = args.store or ([default] if default.is_dir() else [])
-    paths = args.paths or [p for p in (Path("mceg/contracts"), Path("mceg/investigations")) if p.is_dir()]
+    paths = args.paths
+    if not paths and (_exported(Path(".")) or Path("mceg").is_dir()):
+        paths = [Path(".")]
     try:
         report = resume(stores=stores, paths=paths, study=args.study, query=args.search,
                         purpose=args.purpose, metric=args.metric, limit=args.limit, related=args.related)

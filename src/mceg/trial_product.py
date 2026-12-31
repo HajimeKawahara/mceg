@@ -97,7 +97,7 @@ def _group(product, keys, fields):
     return records.pop(), sources
 
 
-def check_product(pin, root, integrity, locations):
+def check_product(pin, root, integrity, locations, *, only=None):
     """Validate the pair and dependency set before trusting a product's two groups."""
     product = _pinned(root, pin.path, pin.sha256, ProductManifest)
     if pin.anchor not in product.adopted:
@@ -119,6 +119,6 @@ def check_product(pin, root, integrity, locations):
     if not any(row["evidence"] == pin.evidence and row["source"] == source
                and row["expected_sha256"] == end.outputs[source] for row in integrity["artifact_hashes"]):
         raise ValueError("Anchor path and digest must match the selected Evidence")
-    report = _audit_product(root / pin.path, product, root, locations)
+    report = _audit_product(root / pin.path, product, root, locations, only=only)
     return dict(path=pin.path, trial_id=start.trial_id, source=source,
                 groups=report["groups"], files=report["files"])

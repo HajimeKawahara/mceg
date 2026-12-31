@@ -1,0 +1,44 @@
+{
+  "format": "mceg-study-release-v1",
+  "study": "portable_delivery",
+  "files": {
+    "mceg/studies/portable_delivery.yaml": "3728c95eab613bd5855eae21e09fd429c20bf0f3d1657f2df349521d3dbd1122",
+    "mceg/investigations/portable_delivery.yaml": "b60e6342d87eff0e729327343c71ddedaa6d434ae832c177c8d45d52dc666363",
+    "examples/adoption/calibration.py": "babd88ec0d4e4e1657867e02da6520ce1a22c1c6a6fecd1baa481ca2d1b43c6d",
+    "examples/adoption/contract.yaml": "42bf75f3218e75bdedb52b31f1c5d32d3a2fd1c84a8dc6c4b05eaff72cc4b74e",
+    "examples/adoption/observation.csv": "38815edf19ee4e1cc33adb8fcfa9b63ff06068c57666e813814e3419b358e2e0",
+    "examples/research/acceptance/driver.py": "d0e7e5428d2e0c1dc24cd92242043a5ab000ca69a90053a9ae66e256d341667c",
+    "examples/research/acceptance/grade.py": "2cd8030852faaf1299222f981d28e1e1752eaf3ee53d62fdaea5f547771bebac",
+    "examples/research/study/profile.yaml": "78e8f6cd607fc312ef636241e7d52431691aa63d593532869aa25117a1e2952d",
+    "examples/research/study/samples.csv": "0a2496568fe870bad39066605a7307948988fda96f46584f2e1c0de36419d570",
+    "examples/research/study/study.yaml": "9bd3b87c1e2899d1c4ffb0c286121bc6c63e3e5cb279997b9e1bbfadd9d73ddf",
+    "pyproject.toml": "fb7a0d3269ccfbd32a2df16f1a1c3a81157b833dd51d85cf69b8ddd6153319db",
+    "src/mceg/__main__.py": "553dee521ee7cb59a7f9e10bea38a531b50cc104cd9852d3c1da91e646725630",
+    "src/mceg/acceptance.py": "5052791bcc9d111b308e04620d539e2515a3aa628b40ab484ce1560008153f06",
+    "src/mceg/audit.py": "05372121f20094eb50be551d3e7c6740ec77cdd63111cde1a47b7505b7ad31ab",
+    "src/mceg/deliverables.py": "2500e0c001e9024b1cd1c31bfb61bbc9c3e74d4e68a25fc4fbe4e1401ee77bfd",
+    "src/mceg/integrity.py": "fe34a908789e9a7bc66bd82be2d15482513aa1e141dc9ecbc17133e979c39d4f",
+    "src/mceg/portable.py": "68c9e880e3ea819b91ba27d2f891f45f0b015aeee8e50fd04678a1665591f8f1",
+    "src/mceg/resume.py": "095023634ea425f1925f5af1daf0f4ab1118f1a21823154f3542c47e6b091e9b",
+    "src/mceg/state.py": "c7b7a5fb084d1cf6055b187a3d81682954be85ecee890f929f842fb71184bbe1",
+    "src/mceg/study.py": "3319d1b41fd5c93af59b13bf1ce7fc82ea27f54c5ea97837384b1e9ba94e7297",
+    "src/mceg/study_products.py": "e3f1276d85b1491dad0c832f106774e801af14962a32bf0a54e87df70a3f4051",
+    "src/mceg/trial_product.py": "49539ea4275802f04548957d789e146e3d7f4c27a2654d486588e4cfe27f6840",
+    "src/mceg/validator.py": "bec90f90ed14ed8dd2b42ce2a2b15d5e1f5aca6bac48769fac25ad67c8668b0a",
+    "src/mceg/verification.py": "fe52972411a03f41bc69b8d0990d165ef459b5dcfe7a42f4f370f6450263fa56",
+    "tests/test_model_deliverables.py": "650478a7024756a2fec4459330bc43c9469e3c04a36547b2795f085b01adce30",
+    "tests/test_portable.py": "a5bf7972d1ad3ca038eec494aa83a7dc7a892be88b6754694a90a93dba9e4ca2",
+    "tests/test_trial_adoption.py": "aa019038304045ffc017a9ee33fc20dff621985744bf4785c6d82017d8e4e038",
+    "mceg/evidence/portable_delivery_20261231.json": "596066ace136583d613ccdc8e3e6bcb29f3d5de301cd96f75ad5f071311da082",
+    "mceg/evidence/portable_review/grade.json": "832313dc5b6c900a017a0de4cc9a1ae7a43005421e3ed3c1482ca7b1982599b6",
+    "mceg/evidence/portable_review/report.json": "0e76236b3831140382ed8ae9bb3659ce75b7576226157967950c0ada695c2d73",
+    "mceg/evidence/portable_review/values.json": "45811d8d04a9edf83418c87ffabd5e8615adfbe45916a1dea03387f63c1d883f"
+  },
+  "assessments": {
+    "delivery": {
+      "sha256": "545f1dae30ae776a62143f4cb45ea37971004bfc5f72454b58a41c72b23dd4e6",
+      "digest_profile": "mceg-json-v1"
+    }
+  },
+  "gaps": []
+}

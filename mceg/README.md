@@ -191,13 +191,13 @@ even when a release is also installed.
 
 ```bash
 export PYTHONPATH=src
-python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_development_060_20261231 --root .
-python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_development_060_20261231 --root .
-python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_development_060_20261231 --root .
-python -m mceg audit mceg/evidence/read_document_development_060_20261231.json --map /selected_files --root .
-python -m mceg audit mceg/evidence/mathematical_model_development_060_20261231.json --map /selected_files --root .
-python -m mceg audit mceg/evidence/symbolic_development_060_20261231.json --map /selected_files --root .
-python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_development_060_20261231 --investigation --root .
+python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_term_order_20270101 --root .
+python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_term_order_20270101 --root .
+python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_term_order_20270101 --root .
+python -m mceg audit mceg/evidence/read_document_term_order_20270101.json --map /selected_files --root .
+python -m mceg audit mceg/evidence/mathematical_model_term_order_20270101.json --map /selected_files --root .
+python -m mceg audit mceg/evidence/symbolic_term_order_20270101.json --map /selected_files --root .
+python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_term_order_20270101 --investigation --root .
 python -m mceg model mceg/contracts/mceg.mathematical_model.yaml --model declared_model_identity --format mermaid
 python -m mceg adoption mceg/adoptions/mathematical_model.yaml --root .
 python -m mceg check mceg/contracts/mceg.study_completion.yaml --assessment inspection --root .
@@ -210,6 +210,15 @@ reviewed Assessment. Run it separately while [tracking](tracking.yaml) reports
 all four maintainer reviews as pending. Exploration returns `PENDING` (exit 0)
 and publication returns `FAIL` (exit 1). The graph describes software operations,
 so the adoption checks records and files without requesting SymPy identities.
+
+## SymPy term ordering on 2027-01-01
+
+The [symbolic checks](evidence/symbolic_term_order_20270101.json) passed 54
+cases, including a factored expression with a negative coefficient and a
+product with noncommuting factors. The [reader](evidence/read_document_term_order_20270101.json)
+and [model](evidence/mathematical_model_term_order_20270101.json) selections
+also pin the codec and passed 7 and 116 cases. All four maintainer reviews
+remain pending.
 
 ## Development checks for 0.6.0
 

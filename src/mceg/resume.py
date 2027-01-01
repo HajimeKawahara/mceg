@@ -14,7 +14,8 @@ from pydantic import ValidationError
 from ._paths import _local
 from .check import discover
 from .portable import RELEASES, open_candidate
-from .study import Study, study_root
+from .state import _atom, inference_lines
+from .study import Study, study_root, study_state
 from .decisions import decision_basis_checks, decision_lines, select_decisions
 from .trial import _iter_trials, _utc
 from .validator import load_contract, read_document
@@ -136,7 +137,36 @@ def _exported(path):
     return False
 
 
-def _sources(inputs, study, query, invalid):
+def _derivations(state, query, root, related_contracts):
+    """Expand only checked upstream links within this Study."""
+    nodes = state.get("derivations", {})
+    selected = {}
+    for key, node in nodes.items():
+        rule = node["rule"]
+        labels = [key, f"{rule['id']}@{rule['revision']}", _atom(node["conclusion"]),
+                  *node["premises"], *node["conditions"]["objects"]]
+        labels.extend(_atom(p["expected"]) for p in node["premises"].values())
+        if not query or _matches(query, labels) or _matches(query, node):
+            selected[key] = node
+    if query and related_contracts is not None:
+        pending = list(selected.values())
+        while pending:
+            for info in pending.pop()["premises"].values():
+                if info["status"] == "invalid" or "actual" not in info:
+                    continue
+                source = info["source"]
+                if source["kind"] == "review":
+                    related_contracts.add(_local(root, source["contract"]))
+                if source["kind"] == "prior":
+                    ref = source["derivation"]
+                    key = f"{ref['id']}@{ref['revision']}"
+                    if key not in selected:
+                        selected[key] = dict(nodes[key], related=True)
+                        pending.append(nodes[key])
+    return selected
+
+
+def _sources(inputs, study, query, invalid, related_contracts):
     """Search the selected Study in an export and conventional records in a project."""
     suffixes = (".yaml", ".yml", ".json")
     contracts, entries, owners, records = set(), {}, defaultdict(set), []
@@ -185,7 +215,15 @@ def _sources(inputs, study, query, invalid):
                     owners[target].add(record.id)
             row = dict(path=str(path), id=record.id, question=record.question, answer=record.answer,
                        contributions=[c.model_dump(exclude_none=True) for c in record.contributions])
-            if (not study or record.id == study) and (not query or _matches(query, row)):
+            if study and record.id != study:
+                continue
+            matched = not query or _matches(query, row)
+            if any(g.derivations for g in record.goals):
+                state = study_state(path, root=root)
+                invalid.extend(dict(path=str(path), **issue) for issue in state["invalid"])
+                if nodes := _derivations(state, query, root, related_contracts):
+                    row["derivations"] = nodes
+            if matched or "derivations" in row:
                 records.append(row)
         except (OSError, ValueError, yaml.YAMLError) as exc:
             invalid.append(dict(path=str(path), error=str(exc)))
@@ -241,7 +279,8 @@ def resume(*, stores=(), paths=(), study=None, query=None, purpose=None, metric=
               for store in dict.fromkeys(stores)}
     contracts = []
     inputs = {Path(p).resolve() for p in paths}
-    sources, owners, records = _sources(inputs, study, query, invalid)
+    related_contracts = set()
+    sources, owners, records = _sources(inputs, study, query, invalid, related_contracts if related else None)
     for path in sources:
         try:
             row = _contract(path, study, pins, explicit=path in inputs or path in owners, owners=owners[path])
@@ -252,7 +291,7 @@ def resume(*, stores=(), paths=(), study=None, query=None, purpose=None, metric=
             continue
         direct = not query or _matches(query, row)
         verified = {link["trial_id"] for link in row["trial_links"] if link["status"] == "PASS"}
-        include = direct or not hits.isdisjoint(verified)
+        include = direct or path in related_contracts or not hits.isdisjoint(verified)
         for link in row["trial_links"]:
             if link["status"] == "FAIL" and (include or link["trial_id"] in hits):
                 invalid.append(dict(path=str(path), trial_id=link["trial_id"],
@@ -286,6 +325,11 @@ def _lines(report):
             for key, value in item.items():
                 if key not in {"actor", "summary"}:
                     yield f"    {key}  {value}"
+        for key, node in row.get("derivations", {}).items():
+            label = "Related " if node.get("related") else ""
+            yield from inference_lines(label + key, node)
+            for name, obj in node["conditions"]["objects"].items():
+                yield f"  {name}  {obj['definition']}"
     for c in report["contracts"]:
         label = "Related contract  " if c.get("related") else ""
         yield f"{label}{c['model']}  {c['path']}"
@@ -352,7 +396,7 @@ def main(argv=None):
     parser.add_argument("--study", help="Exact study ID")
     parser.add_argument("-k", "--search", help="Case-insensitive text or file name")
     parser.add_argument("--related", action="store_true",
-                        help="Include trials or contracts linked to a search hit by a verified finish pin")
+                        help="Follow verified trial links or include upstream derivations and premise contracts")
     parser.add_argument("--purpose", help="Filter trials by the provider's settings.purpose")
     parser.add_argument("--metric", help="Select one named metric and trials that recorded it")
     parser.add_argument("--limit", type=int, default=5, help="Recent and open trials per study (default 5)")

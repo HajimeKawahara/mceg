@@ -25,6 +25,7 @@ source_roots:
 - src/mceg/portable.py
 - src/mceg/acceptance.py
 - src/mceg/resume.py
+- src/mceg/evidence.py
 - src/mceg/inference.py
 - src/mceg/study_inference.py
 contract_roots:
@@ -115,7 +116,7 @@ files:
   src/mceg/state.py:
     role: support
     note: Report gaps, reject incomplete freezes and dispatch a verified export.
-    sha256: bd5a488bb2391b7854115c3d806962784ecd17e50242b0a5aed352a269b05130
+    sha256: a73380e4f48e8fac943c5c9b6a54813103158e48a4e6f1c17b5ff2753b1882c4
   src/mceg/study_products.py:
     role: support
     note: Connect adopted run settings and outputs to the selected evidence.
@@ -130,8 +131,12 @@ files:
     sha256: f2cad2ffcf2bdb12531aaa10f28ce18f173b7e92678f8604b1904dbc67a9e8fd
   src/mceg/resume.py:
     role: support
-    note: Locate a Study, its contributions and the selected contracts.
-    sha256: 095023634ea425f1925f5af1daf0f4ab1118f1a21823154f3542c47e6b091e9b
+    note: Locate Studies, contributions, checked inferences and their source contracts.
+    sha256: c5742dbe3d5c4fd8950bb405937e0bb097ea8615b9f63791691812a6c7809b65
+  src/mceg/evidence.py:
+    role: support
+    note: Record a declared decimal comparison or retrieve one premise.
+    sha256: d30b6cf295b30b289e3b8cd42ad1d3542b0517bfd97d714949a6028c9627ad7e
   src/mceg/inference.py:
     role: support
     note: Validate typed substitutions for the completion test.

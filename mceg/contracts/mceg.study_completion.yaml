@@ -5,7 +5,7 @@ model:
   description: Whether the recorded obligations permit a complete snapshot.
   implementation: &source
     repository: https://github.com/HajimeKawahara/mceg
-    revision: 806ef5a329aee187e90453745535060ee58118f7
+    revision: cde616ea953ee76f7fd49504c9a6f2345ae65428
     entry_points: [src/mceg/study.py:study_complete]
 subjects:
   - id: implementation
@@ -36,15 +36,17 @@ subjects:
       src/mceg/deliverables.py: 2500e0c001e9024b1cd1c31bfb61bbc9c3e74d4e68a25fc4fbe4e1401ee77bfd
       src/mceg/dependencies.py: 9e58e3b0d96d58d87eadd08c148f1cb95f6e41b10c325f03c5e1cf496e219b06
       src/mceg/equation_checks.py: c7f4cc3b1a57963dc06e0dfe003909dd37b112ff8ce7fd40cfa597cba162ba55
+      src/mceg/evidence.py: d30b6cf295b30b289e3b8cd42ad1d3542b0517bfd97d714949a6028c9627ad7e
       src/mceg/fingerprints.py: cae544c64fc180a6fb54c85d2e118f4c9d594cbf98997725213931c7b04139b5
       src/mceg/inference.py: 4da60641152af4a02c898ea4665241e0b72c80a66bf6a1871d68f7801defbe47
       src/mceg/integrity.py: fe34a908789e9a7bc66bd82be2d15482513aa1e141dc9ecbc17133e979c39d4f
       src/mceg/portable.py: 8a72c2c2f3aa02c298b8160b19287ecac515a4193778556ed1c50ede307a3969
+      src/mceg/resume.py: c5742dbe3d5c4fd8950bb405937e0bb097ea8615b9f63791691812a6c7809b65
       src/mceg/schema_v02.py: feee277bb29d07a46672a6ed5450d23a6d9632479c42da89d10fbe538f9bf5de
       src/mceg/schema_v03.py: ac34a92be92661046f1bafbbddc1682a706e6d229babc7291342a3b0da2f6154
       src/mceg/schema_v05.py: 7e774d6daec44d11bfbc777fad0d53bd8815b02126825807ce16920e8a4a8f9e
       src/mceg/schema_v06.py: 1ed49264923e4bf478275f3970cdc1580ed0220f8f423b6f78fe621a7c3f9804
-      src/mceg/state.py: bd5a488bb2391b7854115c3d806962784ecd17e50242b0a5aed352a269b05130
+      src/mceg/state.py: a73380e4f48e8fac943c5c9b6a54813103158e48a4e6f1c17b5ff2753b1882c4
       src/mceg/study.py: 9134c13e1c3cf9f0b2906631e748b78c60903cb99115629798fb79061966366f
       src/mceg/study_history.py: ad3c91b212582ac7c887fc3a5ad0cafcf5ff98d980152a9c944a5d880de33e5f
       src/mceg/study_inference.py: debc0f9127e4cde36f0fc40389f7eb546698e344dd071c6ee6527323c6706d18
@@ -52,8 +54,9 @@ subjects:
       src/mceg/trial_product.py: 49539ea4275802f04548957d789e146e3d7f4c27a2654d486588e4cfe27f6840
       src/mceg/validator.py: bec90f90ed14ed8dd2b42ce2a2b15d5e1f5aca6bac48769fac25ad67c8668b0a
       src/mceg/verification.py: fe52972411a03f41bc69b8d0990d165ef459b5dcfe7a42f4f370f6450263fa56
-      tests/test_inference.py: 321951bc4de8fa88027fd37b87facd79493b333c057eb7386c4776cca1afcbcb
+      tests/test_inference.py: b9fd9027beb59b3d58f74e0b01a72ab61cd7f18c40b148893c34bb3c1bd92ceb
       tests/test_model_deliverables.py: 650478a7024756a2fec4459330bc43c9469e3c04a36547b2795f085b01adce30
+      tests/test_study_evidence.py: 2d194272e87340bead56db199eefa5ceec67d254114a6277aef7b67491119762
   - id: variant_040
     implementation:
       repository: https://github.com/HajimeKawahara/mceg
@@ -154,15 +157,15 @@ evidence:
     result: passed
     subject: implementation
     context: regression
-    summary: All 52 cases passed, including a test of all 64 Boolean states.
+    summary: All 74 cases passed, including all 64 Boolean states and checks of compact output, premise reuse and numeric comparisons.
     scope: Synthetic input records, pinned example files and local Git history.
-    sources: [tests/test_model_deliverables.py, tests/test_inference.py, mceg/evidence/study_completion_060_20261231.json]
+    sources: [tests/test_model_deliverables.py, tests/test_inference.py, tests/test_study_evidence.py, mceg/evidence/study_completion_recall_20270101.json]
     artifacts:
-      - source: mceg/evidence/study_completion_060_20261231.json
-        sha256: f98124584dd1cf1fe309deb76ca034c56164e6df387a28403406670583c47a86
+      - source: mceg/evidence/study_completion_recall_20270101.json
+        sha256: 63156992422c57f5006fa409227e18537e46e60926e61455168859af478eb7a2
     provenance:
       role: primary
-      location: mceg/evidence/study_completion_060_20261231.json
+      location: mceg/evidence/study_completion_recall_20270101.json
       inspection: inspected
       note: The selected file hashes matched the recorded commit before the run and were stable during it.
     reviews:
@@ -233,7 +236,7 @@ decisions:
     selected: declared
     subject: implementation
     context: regression
-    basis: [{kind: assessment, id: inspection, sha256: 45536c2fcf5f35eaffa94c7c435738e8be899bc46418e86c5b2a13cb37e63dbc}]
+    basis: [{kind: assessment, id: inspection, sha256: 81999a3f7b3fee12b12c8af741fcc6a7ccbd7ee9ec6d1f53b20f68a41f3768f3}]
     reasons:
       - The tests exercise both a working record with gaps and a final record with a reviewed model.
       - Optional reasoning stays available to a reader. A required missing premise blocks the snapshot.

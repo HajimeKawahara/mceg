@@ -130,6 +130,14 @@ def test_two_review_bindings_can_share_the_same_evidence(case):
     assert state["derivations"][KEY]["status"] == "conditional"
 
 
+def test_compact_reports_missing_progress_pins(case, capsys):
+    data = read_document("profiles.yaml")
+    data["subjects"][0].pop("selected_files")
+    refresh(case, data)
+    assert main(["state", str(ENTRY), "--compact"]) == 0
+    assert "UNKNOWN  shape/left_review  selected_files" in capsys.readouterr().out
+
+
 def test_completion_and_open_science(case):
     for flags in product([False, True], repeat=6):
         assert study_complete(*flags) == (flags == (True, False, False, False, False, False))

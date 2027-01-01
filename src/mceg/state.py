@@ -223,8 +223,14 @@ def compact_state(report):
         summary["models"] = [keep(m, "id", "revision", "goal", "sha256", "status", "required_relations",
                                   "gaps") for m in report["models"]]
     questions = {}
+    summary["review_gaps"] = []
     for goal in report["goals"]:
         for review in [goal, *goal.get("progress", [])]:
+            for check in review.get("checks", []):
+                if check["status"] != "PASS":
+                    summary["review_gaps"].append(dict(
+                        goal=goal["id"], assessment=review["selection"]["assessment"],
+                        **keep(check, "name", "status", "message")))
             for task in review.get("follow_ups", []):
                 if "resolution" not in task:
                     path = review["selection"]["contract"]
@@ -286,6 +292,8 @@ def _lines(report):
         yield from inference_lines(key, node)
     for task in report.get("open_questions", []):
         yield f"Open question {task['contract']}  {task['id']}  {task['action']}  {task['completion']}"
+    for gap in report.get("review_gaps", []):
+        yield f"{gap['status']}  {gap['goal']}/{gap['assessment']}  {gap['name']}  {gap['message']}"
     for item in report["invalid"]:
         yield f"INVALID  {item['goal']}  {item['error']}"
     if diff := report.get("changes"):

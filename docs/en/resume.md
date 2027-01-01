@@ -85,7 +85,7 @@ you also see why the project kept the baseline. Searching for
   report includes assumptions, decision scopes and descriptions of every
   option. An unselected option is labeled `Alternative` unless the author
   supplied a rejection reason. Matching file paths include the recorded digest.
-- `--related` follows one link from each direct search hit. The trial ID,
+- For trial searches, `--related` follows one link from each direct search hit. The trial ID,
   finish hash and any declared study must agree. A shared study name alone
   cannot establish a link. Additional results are labeled `Related contract`
   or `Related trial` and carry `"related": true` in JSON.
@@ -98,6 +98,30 @@ you also see why the project kept the baseline. Searching for
   Malformed records, conflicting pins and changed decision bases cause
   exit 1. A contradicted claim or failed attempt remains a search result.
   Review superseded choices and recorded limitations before reuse.
+
+## Recover a conditional result
+
+Search a Study, a project with `mceg/studies/`, or an exported candidate.
+For example, run these from the source checkout.
+
+```sh
+study=examples/research/inference/study.yaml
+mceg resume "$study" -k Nontrivial
+mceg resume "$study" -k profile_nonuniqueness@1 --related --json
+```
+
+`study_records[].derivations` contains matching applications selected by
+the Study, including reachable earlier steps. Search by ID, rule, predicate,
+scope definition, premise or conclusion. With `--related`, a matching
+application also brings back its upstream steps and the Contracts behind
+its checked review references. Related records have `"related": true`.
+Follow the exact assessment on each premise. Other reviews in a returned
+Contract may address different questions.
+
+The example returns a conditional conclusion about the allowed set.
+The true shape still has unknown support. The reader checks the pins
+and the rule application. It does not replay the proof. Missing premises
+remain unresolved and integrity failures appear under `invalid`.
 
 ## Make future comparisons possible
 

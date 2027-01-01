@@ -45,6 +45,29 @@ No state assigns scientific support. A missing inequality leaves
 An unknown or contradicted review supplies neither a positive atom nor its
 negation. A formal match leaves the validity of an unchecked general rule open.
 
+## Inspect one premise
+
+```sh
+study=examples/research/inference/study.yaml
+mceg state "$study" --compact --json
+mceg evidence premise "$study" profile_nonuniqueness@1 distinct
+```
+
+`--compact` runs the same checks before shortening the display. It keeps
+goal outcomes, open questions, conclusion and scope pins, premise names,
+unresolved or invalid premises and any failures. Use the full state for
+formal replay, detailed model bindings and review history. Compact output
+has no effect on the frozen selection or its verification.
+
+The second command retrieves the requested atom and its source. For an
+application that omits `distinct`, it prints a **draft** review binding
+with the expected proposition and scope digest. Supply the missing review
+identity, method, evidence and adoption reason. The null fields prevent
+the draft from passing validation. The command writes no project files.
+If several reviews use one table, pin the shared file once in an Evidence
+record with the applicable binding artifacts. Reference that Evidence by
+ID from the reviews. Keep a separate binding for each reviewed proposition.
+
 ## Author an application
 
 Use project-relative paths under `mceg/inference/`, outside automatic Contract

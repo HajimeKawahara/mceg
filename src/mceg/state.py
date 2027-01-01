@@ -74,7 +74,7 @@ def _model_lines(item, label):
         yield f"    Required relations  {', '.join(item['required_relations'])}"
     if "scope" in item:
         yield f"    {item['quantities']} quantities  {item['scope']}"
-    for name, ref in item["relations"].items():
+    for name, ref in item.get("relations", {}).items():
         bindings = ", ".join(ref["bindings"].values()) or "(no pinned binding)"
         yield f"    {name}  {ref['equation']}  {ref['sha256'][:12]}  {bindings}"
         formula = ref["formula"]
@@ -174,6 +174,73 @@ def _atom(atom):
     return f"{atom['predicate']}({', '.join(atom['args'])})"
 
 
+def inference_lines(key, node):
+    rule = node["rule"]
+    yield f"Inference {key}  {node['status']}  via {rule['id']}@{rule['revision']}  proof not replayed"
+    yield f"  Scope {node['scope']['source']}  {node['scope']['sha256']}"
+    if "conditions" in node:
+        yield f"  Domain {node['conditions']['domain']}"
+        yield f"  Equality {node['conditions']['equality']}"
+        yield f"  Protocol {node['conditions']['protocol']}"
+    if "premise_names" in node:
+        yield f"  Premises  {', '.join(node['premise_names'])}"
+    for name, info in node["premises"].items():
+        source = info.get("source", {})
+        yield f"  {name}  {info['status']}  {_atom(info['expected'])}  {source.get('kind', '')}"
+        if "review" in info:
+            yield f"    {source['contract']}  {source['assessment']}  {info['review']['support']}"
+        if "derivation" in source:
+            pin = source["derivation"]
+            yield f"    From {pin['id']}@{pin['revision']}"
+        if "binding" in source:
+            yield f"    {source['binding']['source']}"
+        if info.get("actual") and info["expected"] != info["actual"]:
+            yield f"    Received {_atom(info['actual'])}"
+        for field in ("reason", "reason_for_adoption"):
+            if field in info:
+                yield f"    {info[field]}"
+    yield f"  Declared conclusion  {_atom(node['conclusion'])}"
+    if node["conclusion"] != node["expected"]:
+        yield f"  Expected conclusion  {_atom(node['expected'])}"
+    for digest in node["assumptions"]:
+        yield f"  Depends on assumption {digest}"
+
+
+def compact_state(report):
+    """Project an already checked state. Keep each problem and omit repeated evidence."""
+    def keep(row, *fields):
+        return {key: row[key] for key in fields if key in row}
+
+    summary = dict(report, view="compact", checked_files=len(report["files"]))
+    del summary["files"]
+    summary.pop("contributions", None)
+    summary["goals"] = [
+        dict(keep(g, "id", "revision", "required", "scope", "completion", "answer", "disposition",
+                  "support", "selection", "inference_checks", "decision_points", "reconsider_when"),
+             progress_count=len(g.get("progress", []))) for g in report["goals"]
+    ]
+    if "models" in report:
+        summary["models"] = [keep(m, "id", "revision", "goal", "sha256", "status", "required_relations",
+                                  "gaps") for m in report["models"]]
+    questions = {}
+    for goal in report["goals"]:
+        for review in [goal, *goal.get("progress", [])]:
+            for task in review.get("follow_ups", []):
+                if "resolution" not in task:
+                    path = review["selection"]["contract"]
+                    questions[path, task["id"]] = dict(contract=path, **task)
+    summary["open_questions"] = list(questions.values())
+    if "derivations" in report:
+        summary["derivations"] = {}
+        for key, node in report["derivations"].items():
+            brief = keep(node, "status", "error", "rule", "scope", "conclusion", "expected",
+                         "proof_status", "assumptions", "source", "sha256")
+            brief["premise_names"] = list(node["premises"])
+            brief["premises"] = {k: v for k, v in node["premises"].items() if v["status"] != "conditional"}
+            summary["derivations"][key] = brief
+    return summary
+
+
 def _lines(report):
     yield f"Study {report['id']}  {report['question']}"
     yield f"Deliverable  {report['deliverable']}"
@@ -211,35 +278,14 @@ def _lines(report):
         for item in g.get("progress", []):
             yield f"    Progress  {item['selection']['assessment']}  {item['support']}"
             yield from _review(item, shown)
-        if g["support"] is not None:
+        if "progress_count" in g:
+            yield f"    Progress reviews  {g['progress_count']}"
+        elif g["support"] is not None:
             yield from _review(g, shown)
     for key, node in report.get("derivations", {}).items():
-        rule = node["rule"]
-        yield f"Inference {key}  {node['status']}  via {rule['id']}@{rule['revision']}  proof not replayed"
-        yield f"  Scope {node['scope']['source']}  {node['scope']['sha256']}"
-        yield f"  Domain {node['conditions']['domain']}"
-        yield f"  Equality {node['conditions']['equality']}"
-        yield f"  Protocol {node['conditions']['protocol']}"
-        for name, info in node["premises"].items():
-            source = info.get("source", {})
-            yield f"  {name}  {info['status']}  {_atom(info['expected'])}  {source.get('kind', '')}"
-            if "review" in info:
-                yield f"    {source['contract']}  {source['assessment']}  {info['review']['support']}"
-            if "derivation" in source:
-                pin = source["derivation"]
-                yield f"    From {pin['id']}@{pin['revision']}"
-            if "binding" in source:
-                yield f"    {source['binding']['source']}"
-            if info.get("actual") and info["expected"] != info["actual"]:
-                yield f"    Received {_atom(info['actual'])}"
-            for field in ("reason", "reason_for_adoption"):
-                if field in info:
-                    yield f"    {info[field]}"
-        yield f"  Declared conclusion  {_atom(node['conclusion'])}"
-        if node["conclusion"] != node["expected"]:
-            yield f"  Expected conclusion  {_atom(node['expected'])}"
-        for digest in node["assumptions"]:
-            yield f"  Depends on assumption {digest}"
+        yield from inference_lines(key, node)
+    for task in report.get("open_questions", []):
+        yield f"Open question {task['contract']}  {task['id']}  {task['action']}  {task['completion']}"
     for item in report["invalid"]:
         yield f"INVALID  {item['goal']}  {item['error']}"
     if diff := report.get("changes"):
@@ -248,8 +294,9 @@ def _lines(report):
         yield f"Open required goals  {', '.join(report['required_open'])}"
     if report.get("required_decisions_pending"):
         yield f"Pending required decisions  {', '.join(report['required_decisions_pending'])}"
-    yield f"Checked files  {len(report['files'])}"
-    for path in sorted(report["files"]):
+    files = report.get("files", {})
+    yield f"Checked files  {report.get('checked_files', len(files))}"
+    for path in sorted(files):
         yield f"  {path}"
     yield "Study complete" if report["complete"] else "Study incomplete"
     if export := report.get("export"):
@@ -282,6 +329,8 @@ def main(argv=None):
     release.add_argument("--verify", type=Path, metavar="RELEASE", help="Compare with a saved release record")
     parser.add_argument("--export", type=Path, metavar="NEW_DIR",
                         help="With --verify, copy the frozen selection and recheck the new directory")
+    parser.add_argument("--compact", action="store_true",
+                        help="Show goals, conclusions and outstanding checks after full validation")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     if args.export and not args.verify:
@@ -307,5 +356,7 @@ def main(argv=None):
                 report["export"] = export_release(report, study_root(args.study, args.root), args.verify, args.export)
     except (ValueError, OSError, RuntimeError, yaml.YAMLError) as exc:
         parser.error(str(exc))
+    if args.compact:
+        report = compact_state(report)
     print(json.dumps(report, ensure_ascii=False, indent=2) if args.json else "\n".join(_lines(report)))
     return int(bool(report["invalid"]) or report.get("release", {}).get("status") == "FAIL")

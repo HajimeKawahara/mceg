@@ -34,6 +34,12 @@ contributions:
       remains evidence for its original synthetic study only. Formal replay has
       a separate test in the revised study of completion.
     source: mceg/evidence/portable_delivery_060_20261231.json
+  - actor: joint
+    kind: regression
+    summary: >-
+      The researcher requested recovery of prior inferences. The agent tested
+      searches and verified exports. No new independent review was performed.
+    source: mceg/evidence/portable_delivery_recall_20270101.json
 goals:
   - id: delivery
     revision: "2"

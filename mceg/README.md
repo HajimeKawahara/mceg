@@ -110,7 +110,7 @@ The [delivery study](studies/portable_delivery.yaml) records the human
 question about responsibility, the joint design, implementation changes
 and an independent review of a small public example. Its
 [decision](investigations/portable_delivery.yaml) puts the submission
-check in the driver. The [14 regression cases](evidence/portable_delivery_060_20261231.json)
+check in the driver. The [27 transfer and search cases](evidence/portable_delivery_recall_20270101.json)
 include a simulation. In 0.5.0 a separate fresh Codex session received the public
 example as text and returned both estimates, errors and a scoped answer.
 The published session ID is a digest. No reviewer model name was reported.
@@ -134,7 +134,7 @@ and conditions that would change it.
 The [contract](contracts/mceg.study_completion.yaml) describes the
 Boolean condition in `study_complete`. A snapshot requires an answer
 and empty lists of open required goals, pending required decisions,
-invalid records, model gaps and unresolved required derivations. The [test receipt](evidence/study_completion_060_20261231.json)
+invalid records, model gaps and unresolved required derivations. The [test receipt](evidence/study_completion_recall_20270101.json)
 covers all 64 combinations and the selected release paths. The optional
 goal about agent efficiency remains open. The [local check](evidence/study_authoring_20261230.md)
 measures authoring size and inspection latency.
@@ -210,6 +210,20 @@ reviewed Assessment. Run it separately while [tracking](tracking.yaml) reports
 all four maintainer reviews as pending. Exploration returns `PENDING` (exit 0)
 and publication returns `FAIL` (exit 1). The graph describes software operations,
 so the adoption checks records and files without requesting SymPy identities.
+
+## Study retrieval on 2027-01-01
+
+A search for a selected inference returned no matches while the full Study
+listed the conclusion. The project also needed a failed cutoff to remain
+visible when a review supported the claim that the cutoff was missed.
+The reader now follows checked premises and records a threshold result in
+the selected CSV snapshot. The project still supplies each judgment.
+
+At `cde616e` the [74 completion, inference and evidence cases](evidence/study_completion_recall_20270101.json)
+and [27 transfer and search cases](evidence/portable_delivery_recall_20270101.json)
+passed. A compact view produced the same frozen selection. The four
+maintainer reviews remain open. The [0.6.0 snapshot](https://github.com/HajimeKawahara/mceg/tree/v0.6.0/mceg)
+retains both earlier studies and their original assessment and release pins.
 
 ## SymPy term ordering on 2027-01-01
 

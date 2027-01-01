@@ -122,6 +122,28 @@ def test_srepr_commutative_order_does_not_reject_ordinary_quotients():
     assert sp.srepr(to_sympy(source)) == sp.srepr(equation)
 
 
+def test_negative_coefficient_round_trips_without_expansion():
+    q1, q2, u2 = sp.symbols("q1 q2 u2")
+    term = 1 - 2*q2
+    equation = sp.Eq(u2, sp.sqrt(q1)*term)
+    assert sp.expand(to_sympy(from_sympy(term)) - term) == 0
+    source = from_sympy(equation)
+    restored = to_sympy(source)
+    assert from_sympy(restored) == source
+    assert sp.srepr(restored) == source.expression
+    assert restored.lhs == u2
+    assert restored.rhs.is_Mul
+    assert sp.expand(restored.rhs - equation.rhs) == 0
+
+
+def test_reordered_sum_preserves_noncommuting_factors():
+    x = sp.Symbol("x")
+    a, b = sp.symbols("a b", commutative=False)
+    expression = (1 - 2*x)*b*a
+    restored = to_sympy(from_sympy(expression))
+    assert restored.args_cnc()[1] == [b, a]
+
+
 @pytest.mark.parametrize("expression", [
     "__import__('os').system('false')",
     "Symbol.__class__",

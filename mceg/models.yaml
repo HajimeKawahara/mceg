@@ -86,7 +86,7 @@ files:
     role: model
     note: Selected source-priority, expression codec and rendering behavior; whole-file pins do not imply complete
       function coverage.
-    sha256: c43c3c72367894bd19d17f134cac3aaaa631c15c5f61b2174425c39ae60cb6f4
+    sha256: dc7bd36ac386de4ae55ad8aacbd8d65fc135a4f1dd4e5436a995827d14559da0
   src/mceg/equations.py:
     role: model
     note: Selected source-priority, expression codec and rendering behavior; whole-file pins do not imply complete

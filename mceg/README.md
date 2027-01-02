@@ -160,21 +160,6 @@ connected. Equation Bindings point to `model_graph`, `mathematical_model_records
 and `mathematical_model_digest`. Finite regression results support the separate
 software Claim; merely declaring this graph does not validate its implementation.
 
-## Inspect a slice of the slice model
-
-The [retention model](contracts/mceg.slice.yaml) describes the keys kept by
-a successful plan. Its [finite checks](evidence/slice_86107637e0.json) include a
-comparison requiring a second model, which blocks single-model output.
-The checks cover the declared [operation](../docs/en/structure.md) on selected
-fixtures. A maintainer review of the boundary is still pending.
-
-```bash
-export PYTHONPATH=src
-python -m mceg slice mceg/contracts/mceg.slice.yaml --model slice_retention --revision 1 --assessment review_86107637e0 --json
-python -m mceg check mceg/contracts/mceg.slice.yaml --assessment review_86107637e0 --root .
-python -m mceg audit mceg/evidence/slice_86107637e0.json --map /selected_files --root .
-```
-
 ## Open the model tree
 
 The [composition](composition.yaml) connects the three features through the
@@ -198,6 +183,21 @@ In [MCEG Viewer](../viewer/README.md), choose **Open graph JSON** and open
 `build/mceg/mceg-model-tree.json`. The build map lets the Viewer open the
 [model tree](../docs/en/mathematical_models.md#inspect-mcegs-own-model-tree)
 directly. Choose **Save as HTML** to keep an interactive offline copy.
+
+## Inspect a slice of the slice model
+
+The [retention model](contracts/mceg.slice.yaml) describes the keys kept by
+a successful plan. Its [finite checks](evidence/slice_86107637e0.json) include a
+comparison requiring a second model, which blocks single-model output.
+The checks cover the declared [operation](../docs/en/structure.md) on selected
+fixtures. A maintainer review of the boundary is still pending.
+
+```bash
+export PYTHONPATH=src
+python -m mceg slice mceg/contracts/mceg.slice.yaml --model slice_retention --revision 1 --assessment review_86107637e0 --json
+python -m mceg check mceg/contracts/mceg.slice.yaml --assessment review_86107637e0 --root .
+python -m mceg audit mceg/evidence/slice_86107637e0.json --map /selected_files --root .
+```
 
 ## Inspect the records
 

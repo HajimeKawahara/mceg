@@ -89,6 +89,7 @@ For a fixed finite set of keys and relation {math}`R`, orient dependencies from 
 to requirement. Define
 
 ```{math}
+R[Z]=\{y\mid\exists x\in Z,\ xRy\},\qquad
 C_R(S)=\bigcap\{Z\mid S\subseteq Z,\ R[Z]\subseteq Z\}.
 ```
 

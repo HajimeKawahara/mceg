@@ -148,8 +148,8 @@ files:
     sha256: debc0f9127e4cde36f0fc40389f7eb546698e344dd071c6ee6527323c6706d18
   src/mceg/slice.py:
     role: model
-    note: Check model selection, explicit review roots and the local projection boundary.
-    sha256: b59b9b64e68dca68f9b65858e5ba931d39324190f1c1dfa9776af691bc1e1985
+    note: Checked direct candidates, retained dependencies and explicit omissions in the selected fixtures.
+    sha256: 4ccd392cd64db6f3136edf5e2330e061a66aeb3fe5d39f095926b88226d9232e
 models:
 - id: mceg.read_document
   description: YAML/JSON document loading with duplicate-key rejection; software behavior, not a physical model.

@@ -187,16 +187,16 @@ directly. Choose **Save as HTML** to keep an interactive offline copy.
 ## Inspect a slice of the slice model
 
 The [retention model](contracts/mceg.slice.yaml) describes the keys kept by
-a successful plan. Its [finite checks](evidence/slice_86107637e0.json) include a
+a successful plan. Its [finite checks](evidence/slice_e7cbc26b29.json) include a
 comparison requiring a second model, which blocks single-model output.
 The checks cover the declared [operation](../docs/en/structure.md) on selected
 fixtures. A maintainer review of the boundary is still pending.
 
 ```bash
 export PYTHONPATH=src
-python -m mceg slice mceg/contracts/mceg.slice.yaml --model slice_retention --revision 1 --assessment review_86107637e0 --json
-python -m mceg check mceg/contracts/mceg.slice.yaml --assessment review_86107637e0 --root .
-python -m mceg audit mceg/evidence/slice_86107637e0.json --map /selected_files --root .
+python -m mceg slice mceg/contracts/mceg.slice.yaml --model slice_retention --revision 1 --assessment review_e7cbc26b29 --json
+python -m mceg check mceg/contracts/mceg.slice.yaml --assessment review_e7cbc26b29 --root .
+python -m mceg audit mceg/evidence/slice_e7cbc26b29.json --map /selected_files --root .
 ```
 
 ## Inspect the records

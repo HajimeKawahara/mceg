@@ -57,6 +57,18 @@ def _review_links(kind, record):
         yield "equation", record.equation.id, record.equation.revision
 
 
+def _closure(roots, links):
+    """Least set containing the roots and closed under the chosen links."""
+    pending = list(roots)
+    reached = set()
+    while pending:
+        key = pending.pop()
+        if key not in reached:
+            reached.add(key)
+            pending.extend(links(key))
+    return reached
+
+
 def _snapshot(contract, root, *, definitions_only):
     collections = DEFINITIONS if definitions_only else REVIEW_COLLECTIONS
     records = {
@@ -64,27 +76,27 @@ def _snapshot(contract, root, *, definitions_only):
         for kind, collection in collections.items()
         for item in getattr(contract, collection, ())
     }
-    pending = [root]
-    selected = {}
-    while pending:
-        key = pending.pop()
-        if key in selected:
-            continue
+
+    def links(key):
         kind, identifier, revision = key
         record = records.get(key)
         if record is None:
             if definitions_only and key == root:
                 raise ValueError(f"Unknown mathematical model revision: {identifier}@{revision}")
             raise ValueError(f"Unknown decision basis dependency: {key}")
+        yield from _definition_links(kind, record)
+        if not definitions_only:
+            yield from _review_links(kind, record)
+
+    selected = []
+    for key in sorted(_closure([root], links)):
+        kind, identifier, revision = key
         entry = {"kind": kind, "id": identifier}
         if revision is not None:
             entry["revision"] = revision
-        entry["record"] = record.model_dump(mode="json" if definitions_only else "python")
-        selected[key] = entry
-        pending.extend(_definition_links(kind, record))
-        if not definitions_only:
-            pending.extend(_review_links(kind, record))
-    return [selected[key] for key in sorted(selected)]
+        entry["record"] = records[key].model_dump(mode="json" if definitions_only else "python")
+        selected.append(entry)
+    return selected
 
 
 def model_records(contract, model_id: str, revision: str) -> list[dict]:

@@ -30,6 +30,9 @@ additional models. For a selection it records each review digest and dependency
 keys, retained and omitted records, checks and blockers. Lists follow source
 order except for the existing sorted definition and review snapshots.
 A key includes a kind, ID and revision (null for unversioned records).
+Omitted assessments carry their recorded support status or membership
+classification. The plain display flags missing definition pins and omitted
+Decisions that cite a selected assessment.
 
 The [preservation laws](structure.md) distinguish the model definition, the basis of
 each selected assessment and the records required for a complete Contract. For

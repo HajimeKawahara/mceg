@@ -103,7 +103,16 @@ def test_stale_pins_block_output_without_changing_status(field):
     assert contract.assessments[0].status == "supported"
 
 
-def test_tasks_on_registration_and_resolution_evidence_reach_a_fixed_point():
+def test_tasks_on_registration_and_resolution_evidence_reach_a_fixed_point(monkeypatch):
+    from mceg import slice as slicing
+
+    calls = []
+
+    def record_expansion(contract, kind, identifier):
+        calls.append((kind, identifier))
+        return review_records(contract, kind, identifier)
+
+    monkeypatch.setattr(slicing, "review_records", record_expansion)
     d = mathematical_data()
     for name in ("domain", "result", "upstream", "unrelated"):
         d["evidence"].append(dict(deepcopy(d["evidence"][0]), id=name))
@@ -117,11 +126,27 @@ def test_tasks_on_registration_and_resolution_evidence_reach_a_fixed_point():
     assert [f.id for f in out.follow_ups] == ["upstream", "domain"]
     assert [e.id for e in out.evidence] == ["derivation", "domain", "result", "upstream"]
     assert out.follow_up_resolutions[0].follow_up == "domain"
+    assert ("evidence", "upstream") not in calls
+    assert _prepare(out, *WIND, [REVIEW])[1] == out
     d["migration"] = dict(from_schema="0.1", source_sha256="0"*64, content_sha256="1"*64,
                           evidence_ids=["unrelated"])
     contract = ContractV05.model_validate(d)
     assert not plan_slice(contract, *WIND)["blockers"]
     assert plan_slice(contract, *WIND, [REVIEW])["blockers"][0]["code"] == "migration"
+
+
+def test_omitted_membership_reports_classification_separately():
+    d = mathematical_data()
+    d["conditions"] = [dict(kind="samples", id="trial", revision="1", scope="One sample",
+                            samples=[dict(id="point", scope="Flag", settings={"enabled": True})],
+                            evidence=["derivation"])]
+    d["assessments"].append(dict(id="outside", kind="sample_membership", condition="trial",
+                                 condition_revision="1", subject="implementation", context="review",
+                                 classification="not_sampled", method=d["assessments"][0]["method"],
+                                 evidence=["derivation"], reasons=["Flag absent"]))
+    plan = plan_slice(ContractV05.model_validate(d), *WIND, [REVIEW])
+    omitted = next(r for r in plan["omitted"] if r["id"] == "outside")
+    assert omitted["classification"] == "not_sampled" and "status" not in omitted
 
 
 def test_hidden_decisions_are_disclosed():

@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 
 import yaml
 
-from .dependencies import REVIEW_COLLECTIONS, VERSIONED, _closure, model_records, review_records
+from .dependencies import REVIEW_COLLECTIONS, VERSIONED, _closure, _review_links, model_records, review_records
 from .equation_checks import equation_checks
 from .fingerprints import DEFAULT_PROFILE, DIGEST_PROFILES, basis_digest, canonical_digest, validate_profile
 from .mathematical import model_graph, select_model
@@ -51,6 +51,11 @@ def _retention(contract, roots):
     for f in contract.follow_ups:
         tasks[f.target_kind, f.target, f.revision].append(("follow_up", f.id, None))
     resolutions = {r.follow_up: r for r in contract.follow_up_resolutions}
+    evidence = {e.id: e for e in contract.evidence}
+
+    def sources(key):
+        if key[0] == "evidence":
+            yield from _review_links("evidence", evidence[key[1]])
 
     def links(key):
         yield from tasks.get(key, ())
@@ -60,15 +65,15 @@ def _retention(contract, roots):
         if kind == "resolution":
             for eid in resolutions[identifier].evidence:
                 yield "evidence", eid, None
-        if kind == "evidence" and key not in roots:
-            yield from map(_key, review_records(contract, "evidence", identifier))
+        if key not in roots:
+            yield from sources(key)
 
-    for item in (*contract.assumptions, *contract.domains, *contract.limitations):
-        for eid in item.evidence:
-            key = "evidence", eid, None
-            if key not in roots:
-                for entry in review_records(contract, "evidence", eid):
-                    roots.setdefault(_key(entry), "registration")
+    # Walk each provenance link once instead of taking a snapshot of every suffix.
+    registration = (("evidence", eid, None)
+                    for item in (*contract.assumptions, *contract.domains, *contract.limitations)
+                    for eid in item.evidence)
+    for key in _closure(registration, sources):
+        roots.setdefault(key, "registration")
     return _closure(roots, links)
 
 
@@ -92,10 +97,13 @@ def _project(contract, roots, plan):
                 extra = {}
                 if kind == "decision":
                     reason = "decision"
-                    extra["selected_assessments"] = [p["id"] for p in item["basis"]
-                        if p["kind"] == "assessment" and ("assessment", p["id"], None) in roots]
-                if kind == "assessment" and item["kind"] == "evidence_support":
-                    extra["status"] = item["status"]
+                    extra["selected_assessments"] = [
+                        p["id"] for p in item["basis"]
+                        if p["kind"] == "assessment" and ("assessment", p["id"], None) in roots
+                    ]
+                if kind == "assessment":
+                    outcome = "status" if item["kind"] == "evidence_support" else "classification"
+                    extra[outcome] = item[outcome]
                 plan["omitted"].append(dict(_ref(key), reason=reason, **extra))
         data[field] = rows
     if not plan["blockers"]:
@@ -237,15 +245,24 @@ def _export(source, dest, contract, candidate, plan):
     plan["output"] = output
 
 
+class _Once(argparse.Action):
+    """Avoid silently replacing a selection or destination with the last flag."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest) is not None:
+            raise argparse.ArgumentError(self, "specify only once")
+        setattr(namespace, self.dest, values)
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="mceg slice", description=__doc__)
+    parser = argparse.ArgumentParser(prog="mceg slice", description=__doc__, allow_abbrev=False)
     parser.add_argument("contract", type=Path)
-    parser.add_argument("--model", required=True)
-    parser.add_argument("--revision", required=True)
+    parser.add_argument("--model", required=True, action=_Once)
+    parser.add_argument("--revision", required=True, action=_Once)
     parser.add_argument("--assessment", action="append", default=[], help="Explicit review ID, repeatable")
-    parser.add_argument("--digest-profile", choices=DIGEST_PROFILES, default=DEFAULT_PROFILE)
+    parser.add_argument("--digest-profile", choices=DIGEST_PROFILES, action=_Once)
     parser.add_argument("--json", action="store_true")
-    parser.add_argument("--export", type=Path, help="Write a Contract and manifest to a new directory")
+    parser.add_argument("--export", type=Path, action=_Once, help="Write a Contract and manifest to a new directory")
     args = parser.parse_args(argv)
     if args.export and not args.assessment:
         parser.error("--export requires at least one --assessment")
@@ -255,7 +272,7 @@ def main(argv=None):
         text = source.getvalue().decode("utf-8")
         contract = _validate_contract(_parse_document(text, args.contract.suffix))
         plan, candidate = _prepare(contract, args.model, args.revision, args.assessment,
-                                   digest_profile=args.digest_profile)
+                                   digest_profile=args.digest_profile or DEFAULT_PROFILE)
         plan["source"]["sha256"] = digest
     except (OSError, ValueError, yaml.YAMLError) as exc:
         print(f"ERROR {exc}", file=sys.stderr)
@@ -272,6 +289,12 @@ def main(argv=None):
         for row in plan["candidates"]:
             selected = "*" if row["id"] in args.assessment else "-"
             print(selected, row["id"], row["status"], row["subject"], row["context"])
+        for check in plan["checks"]:
+            if check["status"] == "UNKNOWN":
+                print("UNVERIFIED", check["assessment"], *check["details"])
+        for row in plan["omitted"]:
+            if row.get("selected_assessments"):
+                print("OMITTED Decision", row["id"], row["revision"], "for", *row["selected_assessments"])
         for blocker in plan["blockers"]:
             print("BLOCKED", json.dumps(blocker))
         if "output" in plan:

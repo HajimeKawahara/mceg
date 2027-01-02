@@ -84,6 +84,25 @@ def test_export_requires_explicit_selection_and_current_pins(tmp_path, export_ar
     assert not dest.exists()
 
 
+@pytest.mark.parametrize("extra", [["--model", "other"], ["--revision", "0"], ["--exp"]])
+def test_ambiguous_export_never_writes(tmp_path, export_args, extra):
+    dest = tmp_path / "blocked"
+    if extra != ["--exp"]:
+        extra = [*extra, "--export"]
+    with pytest.raises(SystemExit) as error:
+        main([*export_args, *extra, str(dest)])
+    assert error.value.code == 2 and not dest.exists()
+
+
+def test_plain_output_distinguishes_missing_review_pins(export_args, capsys):
+    source = Path(export_args[1])
+    data = read_document(source)
+    data["assessments"][0]["mathematical_model_pins"] = []
+    source.write_text(json.dumps(data))
+    assert main(export_args) == 0
+    assert "no reviewed model hash recorded" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("fault", ["exists", "dangling", "race", "source", "reload", "manifest", "extra"])
 def test_slice_export_is_all_or_nothing(export_args, tmp_path, monkeypatch, fault):
     source, dest = Path(export_args[1]), tmp_path / "snapshot"

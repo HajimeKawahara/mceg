@@ -40,6 +40,11 @@ contributions:
       The researcher requested recovery of prior inferences. The agent tested
       searches and verified exports. No new independent review was performed.
     source: mceg/evidence/portable_delivery_recall_20270101.json
+  - actor: ai
+    kind: regression
+    summary: Reran the 0.7.0 transfer and search cases. Independent review remains limited to the earlier synthetic
+      example.
+    source: mceg/evidence/portable_delivery_070_20270102.json
 goals:
   - id: delivery
     revision: "2"
@@ -57,14 +62,14 @@ goals:
         when: Deciding who initiates acceptance and how delivery is verified.
         record:
           contract: mceg/investigations/portable_delivery.yaml
-          revision: "2"
+          revision: "3"
           timing: retrospective
     selection:
       contract: mceg/investigations/portable_delivery.yaml
       claim: handoff@2
-      subject: reader
-      context: synthetic
-      assessment: checked
+      subject: reader_070_20270102
+      context: synthetic_070_20270102
+      assessment: checked_070_20270102
       reason: The tests include both rejected deliveries and an earlier independent calculation.
   - id: generality
     revision: "1"

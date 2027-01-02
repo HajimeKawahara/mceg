@@ -65,6 +65,10 @@ contributions:
       separated numerical outcomes from support and tested that a shorter display
       preserves all completion checks. The completion equation is unchanged.
     source: mceg/evidence/study_completion_recall_20270101.json
+  - actor: ai
+    kind: regression
+    summary: Reran the 0.7.0 completion, inference and evidence cases. The six-input predicate is unchanged.
+    source: mceg/evidence/study_completion_070_20270102.json
 goals:
   - id: enforcement
     revision: "2"
@@ -77,14 +81,14 @@ goals:
         when: Choosing which studies require a model and when to enforce it.
         record:
           contract: mceg/contracts/mceg.study_completion.yaml
-          revision: "2"
+          revision: "3"
           timing: retrospective
     selection:
       contract: mceg/contracts/mceg.study_completion.yaml
       claim: finite_cases@2
-      subject: implementation
-      context: regression
-      assessment: inspection
+      subject: implementation_070_20270102
+      context: regression_070_20270102
+      assessment: inspection_070_20270102
       reason: The finite tests exercise the predicate, study selection, comparison and variant paths.
     disposition: answered
     answer: >-

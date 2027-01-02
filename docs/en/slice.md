@@ -1,4 +1,4 @@
-# Plan a single-model Contract
+# Plan or export a single-model Contract
 
 Choose one exact mathematical model revision from a schema 0.5 or 0.6 Contract.
 Start with its definition and the available reviews.
@@ -50,6 +50,27 @@ questions and Study completion can change.
 A successful query exits with 0. A blocked selection exits with 1. Invalid
 inputs, duplicate IDs and unrelated selections exit with 2. No provider code
 runs. File references retain their original base and remain unaudited.
+
+## Export and check a selection
+
+```bash
+mceg slice "$C" --model declared_model_identity --revision 1 \
+  --assessment mathematical_model_review --export selected
+mceg selected/contract.json
+```
+
+Choose an unused directory under an existing parent. Export requires at
+least one assessment. The CLI stages the original schema's `contract.json`
+and a `manifest.json` containing the plan plus the output name and SHA-256.
+It reloads the Contract, compares the definition, graph and each review,
+and rechecks the input bytes before publishing the directory. The command
+refuses to replace an existing destination. A publication error, including a
+filesystem that cannot rename directories atomically without replacement,
+returns 1 with an `export_failed` blocker.
+
+Keep the manifest to see the source and exclusions. The copy carries file
+references only. Use [Study export](acceptance.md) to deliver frozen files
+and verify them under a new root.
 
 ## Python
 

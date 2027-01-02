@@ -28,3 +28,8 @@ models:
     reason: The scope of the completion predicate awaits maintainer review.
     next_review: Check required model and inference gaps, then review how independent replay gates delivery.
     sections: *software
+  mceg.slice:
+    state: incomplete
+    reason: The retention policy and model binding await maintainer review.
+    next_review: Check the closure, selection boundaries and exclusions against the tests.
+    sections: *software

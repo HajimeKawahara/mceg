@@ -151,6 +151,7 @@ PYTHONPATH=src python -m mceg state mceg/studies/study_completion.yaml --require
 | [Mathematical models](contracts/mceg.mathematical_model.yaml) | Quantity references, incidence export, definition snapshots and stale Decision, Use and adoption pins, including quantities discussed outside the model. | Physical completeness, a unique solution, algebraic equivalence, or general MCEG correctness. |
 | [Symbolic equations](contracts/mceg.symbolic_equations.yaml) | SymPy source priority, supported round trips, tested input rejection, missing-backend errors, derived displays, legacy digests and review staleness. | Complete SymPy support, exhaustive parser security, algebraic/code equivalence or physical validity. |
 | [Study completion](contracts/mceg.study_completion.yaml) | The snapshot predicate, selected model obligations and variants. | Exhaustive scientific coverage or improved research productivity. |
+| [Model slicing](contracts/mceg.slice.yaml) | Closure, selected review snapshots and blocked comparisons. | Universal correctness, file integrity or unchanged Study state. |
 
 The mathematical self-model records software quantities: a validated record
 catalog, the selected model ID/revision, its incidence graph, its definition
@@ -158,6 +159,21 @@ closure, and the closure digest. Its relations describe how these objects are
 connected. Equation Bindings point to `model_graph`, `mathematical_model_records`
 and `mathematical_model_digest`. Finite regression results support the separate
 software Claim; merely declaring this graph does not validate its implementation.
+
+## Inspect a slice of the slice model
+
+The [retention model](contracts/mceg.slice.yaml) describes the keys kept by
+a successful plan. Its [finite checks](evidence/slice_86107637e0.json) include a
+comparison requiring a second model, which blocks single-model output.
+The checks cover the declared [operation](../docs/en/structure.md) on selected
+fixtures. A maintainer review of the boundary is still pending.
+
+```bash
+export PYTHONPATH=src
+python -m mceg slice mceg/contracts/mceg.slice.yaml --model slice_retention --revision 1 --assessment review_86107637e0 --json
+python -m mceg check mceg/contracts/mceg.slice.yaml --assessment review_86107637e0 --root .
+python -m mceg audit mceg/evidence/slice_86107637e0.json --map /selected_files --root .
+```
 
 ## Open the model tree
 
@@ -207,7 +223,7 @@ python -m mceg coverage .
 
 The [adoption](adoptions/mathematical_model.yaml) pins the graph model and its
 reviewed Assessment. Run it separately while [tracking](tracking.yaml) reports
-all four maintainer reviews as pending. Exploration returns `PENDING` (exit 0)
+all five maintainer reviews as pending. Exploration returns `PENDING` (exit 0)
 and publication returns `FAIL` (exit 1). The graph describes software operations,
 so the adoption checks records and files without requesting SymPy identities.
 

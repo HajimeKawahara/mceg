@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.7.0 - 2027-01-02
+
+### Carry one model and its selected reviews
+
+- Use `mceg slice CONTRACT --model ID --revision REV --json` to inspect
+  the model definition and all assessments of Claims that name it directly.
+  Repeat `--assessment ID` to check a selection. A comparison reports the
+  additional model revisions it needs.
+- Add `--export NEW_DIR` to write a single-model Contract and a manifest
+  of retained and omitted records. MCEG rechecks the model, incidence graph,
+  review bases and pins. Decisions, external file audits and Study completion
+  are outside the preservation guarantee.
+- Define the [structural operations and preservation laws](https://github.com/HajimeKawahara/mceg/blob/v0.7.0/docs/en/structure.md)
+  and exercise them on MCEG's own records. Contract schemas, digests and
+  existing graph and release formats stay unchanged.
+- Improve retrieval of checked derivations, report threshold results in
+  selected CSV evidence, and keep incomplete checks visible in compact Study
+  output. Accept additional SymPy expressions with stable term ordering.
+
 ## 0.6.0 - 2026-12-31
 
 ### Deliver the reasoning with the evidence

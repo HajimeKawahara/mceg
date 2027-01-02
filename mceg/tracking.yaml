@@ -1,5 +1,5 @@
 format: mceg-tracking-v1
-milestone: Maintainer review of the 2027-01-01 term ordering and study completion checks
+milestone: Maintainer review of the 0.7.0 software boundaries and regression evidence
 adoption_roots: [mceg/adoptions]
 models:
   mceg.read_document:

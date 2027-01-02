@@ -8,14 +8,14 @@ judgment, including an unknown.
 
 ## Try it
 
-In the [worked example](https://github.com/HajimeKawahara/mceg/tree/v0.6.0/examples/research/inference),
+In the [worked example](https://github.com/HajimeKawahara/mceg/tree/v0.7.0/examples/research/inference),
 the observed integral is 17/50. The absolute tolerance is 1/50. The integral
 of x² on [0,1] is 1/3, within 1/150 of the observation. The constant 17/50
 matches exactly. The functions differ at zero. Three reviewed claims adopt
 those three facts. The earlier [quadrature study](studies.md#inspect-a-worked-study)
 concerns grid errors and cannot supply those reviews.
 
-From the root of the 0.6.0 checkout with MCEG installed, run the following.
+From the root of the 0.7.0 checkout with MCEG installed, run the following.
 Only the explicit first command runs example mathematics.
 
 ```sh

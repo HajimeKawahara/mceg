@@ -94,7 +94,7 @@ def main(argv: list[str] | None = None) -> int:
             "  docs      Generate RST sources for a repository's Sphinx docs.\n"
             "  equations Export equation definitions as a TeX fragment.\n"
             "  model     Export a mathematical model as JSON, Mermaid or TeX.\n"
-            "  slice     Plan a single-model Contract with selected assessments.\n"
+            "  slice     Plan or export a single-model Contract with selected assessments.\n"
             "  build     Compose pinned mathematical models or replace selected equations.\n"
             "  graph     Export recorded relationships as Graph JSON.\n"
             "  explain   Inspect evidence, gaps and recorded follow-ups.\n"

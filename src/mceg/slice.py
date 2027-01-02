@@ -2,10 +2,13 @@
 
 import argparse
 from collections import defaultdict
+from hashlib import sha256
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 
 import yaml
 
@@ -13,8 +16,8 @@ from .dependencies import REVIEW_COLLECTIONS, VERSIONED, _closure, model_records
 from .equation_checks import equation_checks
 from .fingerprints import DEFAULT_PROFILE, DIGEST_PROFILES, basis_digest, canonical_digest, validate_profile
 from .mathematical import model_graph, select_model
-from .trial_store import _stream, encode
-from .validator import _parse_document, _validate_contract
+from .trial_store import _stream, directory, encode
+from .validator import _parse_document, _validate_contract, load_contract
 
 
 def _key(entry):
@@ -183,6 +186,57 @@ def plan_slice(contract, model_id, revision, assessment_ids=(), *, digest_profil
     return _prepare(contract, model_id, revision, assessment_ids, digest_profile=digest_profile)[0]
 
 
+def _publish(stage, dest):
+    """Publish a directory atomically, even if another writer creates dest."""
+    if os.name == "nt":
+        stage.rename(dest)  # Windows already rejects an existing destination.
+        return
+    # POSIX rename can overwrite an empty directory after an existence check.
+    try:
+        import ctypes
+    except ImportError as exc:
+        raise OSError("Atomic directory publication requires ctypes on POSIX") from exc
+
+    libc = ctypes.CDLL(None, use_errno=True)
+    src, dst = os.fsencode(stage), os.fsencode(dest)
+    if sys.platform == "linux" and hasattr(libc, "renameat2"):
+        result = libc.renameat2(-100, src, -100, dst, 1)  # AT_FDCWD, RENAME_NOREPLACE
+    elif sys.platform == "darwin" and hasattr(libc, "renamex_np"):
+        result = libc.renamex_np(src, dst, 4)  # RENAME_EXCL
+    else:
+        raise OSError("Atomic directory publication without replacement is unavailable")
+    if result:
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error), dest)
+
+
+def _export(source, dest, contract, candidate, plan):
+    """Validate the staged pair before making either file visible."""
+    if dest.name in {"", ".", ".."} or "\0" in str(dest) or dest.exists() or dest.is_symlink():
+        raise ValueError(f"Choose a new destination: {dest}")
+    parent = directory(dest.parent)
+    with TemporaryDirectory(dir=parent, prefix=".mceg-") as temp:
+        stage = Path(temp) / "slice"
+        stage.mkdir(mode=0o700)
+        path = stage / "contract.json"
+        payload = encode(candidate.model_dump())
+        output = dict(path=path.name, sha256=sha256(payload).hexdigest())
+        manifest = stage / "manifest.json"
+        record = encode(dict(plan, output=output))
+        path.write_bytes(payload)
+        manifest.write_bytes(record)
+        restored = load_contract(path)
+        _check_projection(contract, restored, plan)
+        if (set(stage.iterdir()) != {path, manifest} or encode(restored.model_dump()) != payload
+                or _stream(path) != output["sha256"]
+                or _stream(manifest) != sha256(record).hexdigest()):
+            raise ValueError("Slice changed during export")
+        if _stream(source) != plan["source"]["sha256"]:
+            raise ValueError("Source changed during export")
+        _publish(stage, parent / dest.name)
+    plan["output"] = output
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="mceg slice", description=__doc__)
     parser.add_argument("contract", type=Path)
@@ -191,18 +245,26 @@ def main(argv=None):
     parser.add_argument("--assessment", action="append", default=[], help="Explicit review ID, repeatable")
     parser.add_argument("--digest-profile", choices=DIGEST_PROFILES, default=DEFAULT_PROFILE)
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--export", type=Path, help="Write a Contract and manifest to a new directory")
     args = parser.parse_args(argv)
+    if args.export and not args.assessment:
+        parser.error("--export requires at least one --assessment")
     try:
         source = BytesIO()
         digest = _stream(args.contract, source)
-        original = source.getvalue()
-        contract = _validate_contract(_parse_document(original.decode("utf-8"), args.contract.suffix))
+        text = source.getvalue().decode("utf-8")
+        contract = _validate_contract(_parse_document(text, args.contract.suffix))
         plan, candidate = _prepare(contract, args.model, args.revision, args.assessment,
                                    digest_profile=args.digest_profile)
         plan["source"]["sha256"] = digest
     except (OSError, ValueError, yaml.YAMLError) as exc:
         print(f"ERROR {exc}", file=sys.stderr)
         return 2
+    if args.export and candidate is not None:
+        try:
+            _export(args.contract, args.export, contract, candidate, plan)
+        except (OSError, ValueError, RuntimeError, yaml.YAMLError) as exc:
+            plan["blockers"].append(dict(code="export_failed", message=str(exc)))
     if args.json:
         print(json.dumps(plan, indent=2, allow_nan=False))
     else:
@@ -212,5 +274,7 @@ def main(argv=None):
             print(selected, row["id"], row["status"], row["subject"], row["context"])
         for blocker in plan["blockers"]:
             print("BLOCKED", json.dumps(blocker))
+        if "output" in plan:
+            print("WROTE", args.export)
         print("External files unchecked. Use --json for the full plan.")
     return int(bool(plan["blockers"]))

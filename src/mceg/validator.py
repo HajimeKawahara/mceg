@@ -36,6 +36,11 @@ class _UniqueKeyLoader(yaml.SafeLoader):
 
 def read_document(path: str | Path):
     """Read YAML or JSON with the same safe duplicate-key policy."""
+    path = Path(path)
+    return _parse_document(path.read_text(encoding="utf-8"), path.suffix)
+
+
+def _parse_document(text, suffix):
     def unique_object(pairs):
         result = {}
         for key, value in pairs:
@@ -44,19 +49,21 @@ def read_document(path: str | Path):
             result[key] = value
         return result
 
-    text = Path(path).read_text(encoding="utf-8")
-    if Path(path).suffix == ".json" or text.lstrip().startswith(("{", "[")):
+    if suffix == ".json" or text.lstrip().startswith(("{", "[")):
         try:
             return json.loads(text, object_pairs_hook=unique_object)
         except json.JSONDecodeError:
-            if Path(path).suffix == ".json":
+            if suffix == ".json":
                 raise
     return yaml.load(text, Loader=_UniqueKeyLoader)
 
 
 def load_contract(path: str | Path) -> Contract | ContractV02 | ContractV03 | ContractV04 | ContractV05 | ContractV06:
     """Dispatch explicitly by version; validate structure, not scientific truth."""
-    data = read_document(path)
+    return _validate_contract(read_document(path))
+
+
+def _validate_contract(data):
     if isinstance(data, dict) and data.get("schema_version") == "0.6":
         return ContractV06.model_validate(data)
     if isinstance(data, dict) and data.get("schema_version") == "0.5":

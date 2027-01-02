@@ -27,6 +27,7 @@ en/studies
 en/inference
 en/acceptance
 en/records
+en/structure
 en/provider_onboarding
 en/coverage
 en/checks

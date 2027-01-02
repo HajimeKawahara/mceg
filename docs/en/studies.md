@@ -352,6 +352,30 @@ new result under a new path. Normal study checks need the pinned snapshot
 only. They cannot establish that the experiment or the choice of rows was
 correct.
 
+### Separate threshold outcomes from scientific support
+
+Suppose `screens.csv` has columns `candidate,stage,max_residual,limiting_line`.
+The project defines a cutoff and computes the metric in advance.
+
+```sh
+mceg evidence capture screens.csv --where stage=direct --output evidence/direct.json \
+  --criterion fit@1 candidate max_residual le 2
+```
+
+The five arguments name the versioned criterion, candidate column, metric
+column, comparison (`lt`, `le`, `ge` or `gt`) and threshold. The optional
+`mceg-csv-evaluation-v1` snapshot includes the criterion and a `passed` or
+`failed` outcome per selected row. Each evaluation stores the candidate,
+decimal value and zero-based index into `rows`, which retains the limiting
+line and other context. Comparisons use finite decimals without binary
+rounding. Missing or nonfinite values prevent capture. Repeat the command
+with `--verify` to repeat the comparison and check the full snapshot.
+
+For a measured value of 2.1 the row fails. That result can support the
+claim that the candidate missed the cutoff. A researcher supplies the
+Assessment and separately records whether to retain the candidate for
+another experiment. The comparison changes neither record.
+
 To preserve existing code and tables without rerunning an experiment, use
 a private store and list the files explicitly.
 

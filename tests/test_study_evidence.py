@@ -33,6 +33,7 @@ def test_pin_rows_and_detect_source_or_snapshot_changes(project, capsys):
     pin = json.loads(capsys.readouterr().out)
     assert pin["artifacts"] == [dict(source=str(target), sha256=sha256(target.read_bytes()).hexdigest())]
     result = json.loads(target.read_bytes())
+    assert result["format"] == "mceg-csv-v1" and "evaluations" not in result
     assert result["sha256"] == sha256(src.read_bytes()).hexdigest()
     assert result["rows"] == [dict(line="β", case="base", residual="1.800", note="a,b")]
     assert main([*args, "--verify"]) == 0
@@ -46,6 +47,37 @@ def test_pin_rows_and_detect_source_or_snapshot_changes(project, capsys):
     target.write_text("{}")
     with pytest.raises(SystemExit):
         main([*args, "--verify"])
+
+
+def test_capture_exact_threshold_outcomes_separately(project, capsys):
+    Path("fit.csv").write_text("run,case,maxz,limiting\nblue,direct,2.000,A\nred,direct,2.0000000000000001,B\n")
+    args = ["evidence", "capture", "fit.csv", "--where", "case=direct", "--output", "screen.json",
+            "--criterion", "fit@2", "run", "maxz", "le", "2"]
+    assert main(args) == 0
+    raw = Path("screen.json").read_bytes()
+    assert json.loads(capsys.readouterr().out)["artifacts"][0]["sha256"] == sha256(raw).hexdigest()
+    result = json.loads(raw)
+    assert result["format"] == "mceg-csv-evaluation-v1"
+    assert result["criterion"] == dict(id="fit", revision="2", metric="maxz", operator="le", threshold="2")
+    assert result["evaluations"] == [
+        dict(row=0, candidate="blue", value="2.000", outcome="passed"),
+        dict(row=1, candidate="red", value="2.0000000000000001", outcome="failed")]
+    assert result["rows"][1]["limiting"] == "B"
+    assert main([*args, "--verify"]) == 0
+    with pytest.raises(SystemExit):
+        main([*args[:-2], "lt", "2", "--verify"])
+    assert Path("screen.json").read_bytes() == raw
+
+
+@pytest.mark.parametrize("value,criterion", [
+    ("NaN", "fit@1 run x lt 2"), ("", "fit@1 run x le 2"), ("0", "fit@1 run x lt Inf"),
+    ("0", "fit run x le 2"), ("0", "fit@1 run y le 2"), ("0", "fit@1 run x eval 2"),
+])
+def test_invalid_criterion_writes_nothing(tmp_path, value, criterion):
+    (tmp_path / "rows.csv").write_text(f"run,x\na,{value}\n")
+    with pytest.raises(ValueError):
+        capture("rows.csv", ["run=a"], root=tmp_path, output="out", criterion=criterion.split())
+    assert not (tmp_path / "out").exists()
 
 
 @pytest.mark.parametrize("csv,terms", [

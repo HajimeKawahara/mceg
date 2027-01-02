@@ -27,6 +27,7 @@ en/studies
 en/inference
 en/acceptance
 en/records
+en/structure
 en/provider_onboarding
 en/coverage
 en/checks
@@ -42,6 +43,7 @@ en/v02
 en/analysis_records
 en/equations
 en/mathematical_models
+en/slice
 en/symbolic
 en/decisions
 en/schema

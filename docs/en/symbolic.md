@@ -99,6 +99,11 @@ single symbol with that label. Units, domains and physical assumptions remain
 authored metadata. MCEG does not infer dimensional consistency or physical
 meaning from the expression tree.
 
+Keep factors such as `sqrt(x) * (1 - 2*y)` intact. SymPy can print a
+negative coefficient as separate factors and change the order of terms
+when reading the sum back. In that case `from_sympy` checks the original
+argument tree and emits a stable ordering without expanding the product.
+
 The portable serialized expression is the definition read by MCEG in either
 workflow. Contract loading never imports or executes an authoring script.
 

@@ -1,5 +1,5 @@
 format: mceg-tracking-v1
-milestone: Maintainer review of the 2026-12-31 software regressions
+milestone: Maintainer review of the 0.7.0 software boundaries and regression evidence
 adoption_roots: [mceg/adoptions]
 models:
   mceg.read_document:
@@ -27,4 +27,9 @@ models:
     state: incomplete
     reason: The scope of the completion predicate awaits maintainer review.
     next_review: Check required model and inference gaps, then review how independent replay gates delivery.
+    sections: *software
+  mceg.slice:
+    state: incomplete
+    reason: The retention policy and model binding await maintainer review.
+    next_review: Check the closure, selection boundaries and exclusions against the tests.
     sections: *software

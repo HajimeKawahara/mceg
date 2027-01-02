@@ -110,7 +110,7 @@ The [delivery study](studies/portable_delivery.yaml) records the human
 question about responsibility, the joint design, implementation changes
 and an independent review of a small public example. Its
 [decision](investigations/portable_delivery.yaml) puts the submission
-check in the driver. The [14 regression cases](evidence/portable_delivery_060_20261231.json)
+check in the driver. The [27 transfer and search cases](evidence/portable_delivery_070_20270102.json)
 include a simulation. In 0.5.0 a separate fresh Codex session received the public
 example as text and returned both estimates, errors and a scoped answer.
 The published session ID is a digest. No reviewer model name was reported.
@@ -134,7 +134,7 @@ and conditions that would change it.
 The [contract](contracts/mceg.study_completion.yaml) describes the
 Boolean condition in `study_complete`. A snapshot requires an answer
 and empty lists of open required goals, pending required decisions,
-invalid records, model gaps and unresolved required derivations. The [test receipt](evidence/study_completion_060_20261231.json)
+invalid records, model gaps and unresolved required derivations. The [test receipt](evidence/study_completion_070_20270102.json)
 covers all 64 combinations and the selected release paths. The optional
 goal about agent efficiency remains open. The [local check](evidence/study_authoring_20261230.md)
 measures authoring size and inspection latency.
@@ -151,6 +151,7 @@ PYTHONPATH=src python -m mceg state mceg/studies/study_completion.yaml --require
 | [Mathematical models](contracts/mceg.mathematical_model.yaml) | Quantity references, incidence export, definition snapshots and stale Decision, Use and adoption pins, including quantities discussed outside the model. | Physical completeness, a unique solution, algebraic equivalence, or general MCEG correctness. |
 | [Symbolic equations](contracts/mceg.symbolic_equations.yaml) | SymPy source priority, supported round trips, tested input rejection, missing-backend errors, derived displays, legacy digests and review staleness. | Complete SymPy support, exhaustive parser security, algebraic/code equivalence or physical validity. |
 | [Study completion](contracts/mceg.study_completion.yaml) | The snapshot predicate, selected model obligations and variants. | Exhaustive scientific coverage or improved research productivity. |
+| [Model slicing](contracts/mceg.slice.yaml) | Closure, selected review snapshots and blocked comparisons. | Universal correctness, file integrity or unchanged Study state. |
 
 The mathematical self-model records software quantities: a validated record
 catalog, the selected model ID/revision, its incidence graph, its definition
@@ -183,6 +184,21 @@ In [MCEG Viewer](../viewer/README.md), choose **Open graph JSON** and open
 [model tree](../docs/en/mathematical_models.md#inspect-mcegs-own-model-tree)
 directly. Choose **Save as HTML** to keep an interactive offline copy.
 
+## Inspect a slice of the slice model
+
+The [retention model](contracts/mceg.slice.yaml) describes the keys kept by
+a successful plan. Its [finite checks](evidence/slice_964ea45833.json) include a
+comparison requiring a second model, which blocks single-model output.
+The checks cover the declared [operation](../docs/en/structure.md) on selected
+fixtures. A maintainer review of the boundary is still pending.
+
+```bash
+export PYTHONPATH=src
+python -m mceg slice mceg/contracts/mceg.slice.yaml --model slice_retention --revision 1 --assessment review_964ea45833 --json
+python -m mceg check mceg/contracts/mceg.slice.yaml --assessment review_964ea45833 --root .
+python -m mceg audit mceg/evidence/slice_964ea45833.json --map /selected_files --root .
+```
+
 ## Inspect the records
 
 From the repository root, use the development environment described in the
@@ -191,25 +207,60 @@ even when a release is also installed.
 
 ```bash
 export PYTHONPATH=src
-python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_development_060_20261231 --root .
-python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_development_060_20261231 --root .
-python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_development_060_20261231 --root .
-python -m mceg audit mceg/evidence/read_document_development_060_20261231.json --map /selected_files --root .
-python -m mceg audit mceg/evidence/mathematical_model_development_060_20261231.json --map /selected_files --root .
-python -m mceg audit mceg/evidence/symbolic_development_060_20261231.json --map /selected_files --root .
-python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_development_060_20261231 --investigation --root .
+python -m mceg check mceg/contracts/mceg.read_document.yaml --assessment regression_review_070_20270102 --root .
+python -m mceg check mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_070_20270102 --root .
+python -m mceg check mceg/contracts/mceg.symbolic_equations.yaml --assessment symbolic_source_review_070_20270102 --root .
+python -m mceg audit mceg/evidence/read_document_070_20270102.json --map /selected_files --root .
+python -m mceg audit mceg/evidence/mathematical_model_070_20270102.json --map /selected_files --root .
+python -m mceg audit mceg/evidence/symbolic_070_20270102.json --map /selected_files --root .
+python -m mceg explain mceg/contracts/mceg.mathematical_model.yaml --assessment mathematical_model_review_070_20270102 --investigation --root .
 python -m mceg model mceg/contracts/mceg.mathematical_model.yaml --model declared_model_identity --format mermaid
 python -m mceg adoption mceg/adoptions/mathematical_model.yaml --root .
-python -m mceg check mceg/contracts/mceg.study_completion.yaml --assessment inspection --root .
+python -m mceg check mceg/contracts/mceg.study_completion.yaml --assessment inspection_070_20270102 --root .
 python -m mceg coverage . --stage exploration
 python -m mceg coverage .
 ```
 
 The [adoption](adoptions/mathematical_model.yaml) pins the graph model and its
 reviewed Assessment. Run it separately while [tracking](tracking.yaml) reports
-all four maintainer reviews as pending. Exploration returns `PENDING` (exit 0)
+all five maintainer reviews as pending. Exploration returns `PENDING` (exit 0)
 and publication returns `FAIL` (exit 1). The graph describes software operations,
 so the adoption checks records and files without requesting SymPy identities.
+
+## Development checks for 0.7.0
+
+At 815cc1e the [loader](evidence/read_document_070_20270102.json),
+[mathematical model](evidence/mathematical_model_070_20270102.json) and
+[symbolic](evidence/symbolic_070_20270102.json) runs passed 7, 115 and 54 cases
+respectively. The optional TeX compilation case was skipped because pdflatex was unavailable.
+The [completion](evidence/study_completion_070_20270102.json) and
+[transfer](evidence/portable_delivery_070_20270102.json) runs passed 74 and 27 cases.
+Both updated Study selections were frozen, exported and checked again.
+Their earlier assessments and Decision records remain in the contracts.
+The independent review still covers only the original 0.5.0 example.
+
+## Study retrieval on 2027-01-01
+
+A search for a selected inference returned no matches while the full Study
+listed the conclusion. The project also needed a failed cutoff to remain
+visible when a review supported the claim that the cutoff was missed.
+The reader now follows checked premises and records a threshold result in
+the selected CSV snapshot. The project still supplies each judgment.
+
+At `cde616e` the [74 completion, inference and evidence cases](evidence/study_completion_recall_20270101.json)
+and [27 transfer and search cases](evidence/portable_delivery_recall_20270101.json)
+passed. A compact view produced the same frozen selection. The four
+maintainer reviews remain open. The [0.6.0 snapshot](https://github.com/HajimeKawahara/mceg/tree/v0.6.0/mceg)
+retains both earlier studies and their original assessment and release pins.
+
+## SymPy term ordering on 2027-01-01
+
+The [symbolic checks](evidence/symbolic_term_order_20270101.json) passed 54
+cases, including a factored expression with a negative coefficient and a
+product with noncommuting factors. The [reader](evidence/read_document_term_order_20270101.json)
+and [model](evidence/mathematical_model_term_order_20270101.json) selections
+also pin the codec and passed 7 and 116 cases. All four maintainer reviews
+remain pending.
 
 ## Development checks for 0.6.0
 

@@ -8,14 +8,14 @@ judgment, including an unknown.
 
 ## Try it
 
-In the [worked example](https://github.com/HajimeKawahara/mceg/tree/v0.6.0/examples/research/inference),
+In the [worked example](https://github.com/HajimeKawahara/mceg/tree/v0.7.0/examples/research/inference),
 the observed integral is 17/50. The absolute tolerance is 1/50. The integral
 of x² on [0,1] is 1/3, within 1/150 of the observation. The constant 17/50
 matches exactly. The functions differ at zero. Three reviewed claims adopt
 those three facts. The earlier [quadrature study](studies.md#inspect-a-worked-study)
 concerns grid errors and cannot supply those reviews.
 
-From the root of the 0.6.0 checkout with MCEG installed, run the following.
+From the root of the 0.7.0 checkout with MCEG installed, run the following.
 Only the explicit first command runs example mathematics.
 
 ```sh
@@ -44,6 +44,29 @@ No state assigns scientific support. A missing inequality leaves
 `Distinct(quadratic, constant)` open. Two different labels cannot supply it.
 An unknown or contradicted review supplies neither a positive atom nor its
 negation. A formal match leaves the validity of an unchecked general rule open.
+
+## Inspect one premise
+
+```sh
+study=examples/research/inference/study.yaml
+mceg state "$study" --compact --json
+mceg evidence premise "$study" profile_nonuniqueness@1 distinct
+```
+
+`--compact` runs the same checks before shortening the display. It keeps
+goal outcomes, open questions, conclusion and scope pins, premise names,
+unresolved or invalid premises and any failures. Use the full state for
+formal replay, detailed model bindings and review history. Compact output
+has no effect on the frozen selection or its verification.
+
+The second command retrieves the requested atom and its source. For an
+application that omits `distinct`, it prints a **draft** review binding
+with the expected proposition and scope digest. Supply the missing review
+identity, method, evidence and adoption reason. The null fields prevent
+the draft from passing validation. The command writes no project files.
+If several reviews use one table, pin the shared file once in an Evidence
+record with the applicable binding artifacts. Reference that Evidence by
+ID from the reviews. Keep a separate binding for each reviewed proposition.
 
 ## Author an application
 

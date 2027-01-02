@@ -1,6 +1,6 @@
 inventory_version: '0.1'
-scope: 'Selected software self-description: document loading, mathematical models, symbolic equations and
-  study completion. The inventory covers selected functions and tests.'
+scope: 'Selected software self-description: document loading, mathematical models, symbolic equations,
+  study completion and model slicing. The inventory covers selected functions and tests.'
 source_roots:
 - src/mceg/validator.py
 - src/mceg/schema_v05.py
@@ -25,16 +25,17 @@ source_roots:
 - src/mceg/portable.py
 - src/mceg/acceptance.py
 - src/mceg/resume.py
+- src/mceg/evidence.py
 - src/mceg/inference.py
 - src/mceg/study_inference.py
+- src/mceg/slice.py
 contract_roots:
 - mceg/contracts
 files:
   src/mceg/validator.py:
-    sha256: bec90f90ed14ed8dd2b42ce2a2b15d5e1f5aca6bac48769fac25ad67c8668b0a
+    sha256: 6fdacb5b64d5f3894c61987529de293f856182349d709d37e9981799a0c399d1
     role: model
-    note: Inspected selected document-loading and schema-dispatch paths; finite tests do not establish full
-      parser or schema correctness.
+    note: Check the shared byte parsing and schema dispatch paths used for Contract selection.
   src/mceg/schema_v05.py:
     sha256: 7e774d6daec44d11bfbc777fad0d53bd8815b02126825807ce16920e8a4a8f9e
     role: model
@@ -86,16 +87,17 @@ files:
     role: model
     note: Selected source-priority, expression codec and rendering behavior; whole-file pins do not imply complete
       function coverage.
-    sha256: c43c3c72367894bd19d17f134cac3aaaa631c15c5f61b2174425c39ae60cb6f4
+    sha256: dc7bd36ac386de4ae55ad8aacbd8d65fc135a4f1dd4e5436a995827d14559da0
   src/mceg/equations.py:
     role: model
     note: Selected source-priority, expression codec and rendering behavior; whole-file pins do not imply complete
       function coverage.
     sha256: 161d6eb055885ffc17782423c9b8af40fd9a4d1642271fd530b837f47fb81bf7
   src/mceg/dependencies.py:
-    sha256: 9e58e3b0d96d58d87eadd08c148f1cb95f6e41b10c325f03c5e1cf496e219b06
+    sha256: 2cebbbcbd6bdfa411a99cba0ba9f215576e753500c82f06075327b382f3ec988
     role: support
-    note: Follows Claim links, definitions and evidence for scoped review snapshots.
+    note: Follow definition and review references with a shared closure traversal. Checked the finite closure
+      laws.
   src/mceg/verification.py:
     sha256: fe52972411a03f41bc69b8d0990d165ef459b5dcfe7a42f4f370f6450263fa56
     role: support
@@ -115,7 +117,7 @@ files:
   src/mceg/state.py:
     role: support
     note: Report gaps, reject incomplete freezes and dispatch a verified export.
-    sha256: bd5a488bb2391b7854115c3d806962784ecd17e50242b0a5aed352a269b05130
+    sha256: a73380e4f48e8fac943c5c9b6a54813103158e48a4e6f1c17b5ff2753b1882c4
   src/mceg/study_products.py:
     role: support
     note: Connect adopted run settings and outputs to the selected evidence.
@@ -130,8 +132,12 @@ files:
     sha256: f2cad2ffcf2bdb12531aaa10f28ce18f173b7e92678f8604b1904dbc67a9e8fd
   src/mceg/resume.py:
     role: support
-    note: Locate a Study, its contributions and the selected contracts.
-    sha256: 095023634ea425f1925f5af1daf0f4ab1118f1a21823154f3542c47e6b091e9b
+    note: Locate Studies, contributions, checked inferences and their source contracts.
+    sha256: c5742dbe3d5c4fd8950bb405937e0bb097ea8615b9f63791691812a6c7809b65
+  src/mceg/evidence.py:
+    role: support
+    note: Record a declared decimal comparison or retrieve one premise.
+    sha256: d30b6cf295b30b289e3b8cd42ad1d3542b0517bfd97d714949a6028c9627ad7e
   src/mceg/inference.py:
     role: support
     note: Validate typed substitutions for the completion test.
@@ -140,6 +146,10 @@ files:
     role: support
     note: Resolve scoped premises and expose outstanding derivations.
     sha256: debc0f9127e4cde36f0fc40389f7eb546698e344dd071c6ee6527323c6706d18
+  src/mceg/slice.py:
+    role: model
+    note: Checked direct candidates, retained dependencies and explicit omissions in the selected fixtures.
+    sha256: 4ccd392cd64db6f3136edf5e2330e061a66aeb3fe5d39f095926b88226d9232e
 models:
 - id: mceg.read_document
   description: YAML/JSON document loading with duplicate-key rejection; software behavior, not a physical model.
@@ -188,4 +198,13 @@ models:
   contracts:
   - path: mceg/contracts/mceg.study_completion.yaml
     model_id: mceg.study_completion
+  review_pending: true
+- id: mceg.slice
+  description: Retention of model definitions and explicitly selected review snapshots.
+  bindings:
+  - path: src/mceg/slice.py
+    symbol: plan_slice
+  contracts:
+  - path: mceg/contracts/mceg.slice.yaml
+    model_id: mceg.slice
   review_pending: true

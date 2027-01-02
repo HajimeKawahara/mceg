@@ -13,7 +13,9 @@ import pytest
 from mceg.__main__ import main
 from mceg.acceptance import acceptance
 from mceg.dependencies import review_digest
+from mceg.inference import Binding
 from mceg.portable import open_candidate
+from mceg.resume import resume
 from mceg.study import release_record, study_complete, study_state
 from mceg.validator import load_contract, read_document
 
@@ -68,6 +70,74 @@ def test_result_is_conditional(case, capsys):
     assert read_document(APP) == case
 
 
+def test_resume_derivations_and_pinned_support(case, capsys):
+    for query in [KEY, case["rule"]["id"] + "@1", "NONTRIVIAL", "pointwise equality", "Distinct",
+                  "x maps to", "distinct_review", "Nontrivial(allowed_profiles)", "Distinct(quadratic, constant)"]:
+        result = resume(paths=[ENTRY], query=query)
+        assert result["study_records"][0]["derivations"][KEY]["status"] == "conditional"
+    assert not resume(paths=[ENTRY], query=KEY)["contracts"]
+    assert "study_records" not in resume(paths=[ENTRY], study="other", query=KEY)
+    assert main(["resume", str(ENTRY), "-k", KEY, "--related"]) == 0
+    text = capsys.readouterr().out
+    for label in ["Related contract", "left_review", "conditional", "proof not replayed",
+                  "Nontrivial(allowed_profiles)", "Pointwise equality"]:
+        assert label in text
+    case["premises"]["left"]["contract_sha256"] = "a" * 64
+    case["premises"] = dict(left=case["premises"]["left"])
+    select(case)
+    assert main(["resume", str(ENTRY), "-k", KEY, "--related", "--json"]) == 1
+    invalid = json.loads(capsys.readouterr().out)
+    assert invalid["invalid"] and not invalid["contracts"]
+    assert invalid["study_records"][0]["derivations"][KEY]["status"] == "invalid"
+
+
+def test_compact_view_and_one_premise_preserve_the_release(case, capsys):
+    full = study_state(ENTRY)
+    assert main(["state", str(ENTRY), "--compact", "--freeze", "record.json", "--json"]) == 0
+    brief = json.loads(capsys.readouterr().out)
+    assert brief["view"] == "compact" and brief["complete"]
+    assert brief["goals"][0]["support"] == "unknown"
+    assert brief["goals"][0]["progress_count"] == 3 and "progress" not in brief["goals"][0]
+    assert brief["derivations"][KEY]["conclusion"] == full["derivations"][KEY]["conclusion"]
+    assert brief["checked_files"] == len(full["files"]) and "files" not in brief
+    assert read_document("record.json") == release_record(full)
+    assert main(["evidence", "premise", str(ENTRY), KEY, "left"]) == 0
+    detail = json.loads(capsys.readouterr().out)
+    assert detail["source"] == case["premises"]["left"] and "draft" not in detail
+    assert detail["evidence"]["id"] == "left"
+    assert main(["state", str(ENTRY), "--verify", "record.json", "--export", "../copy", "--compact"]) == 0
+    result = resume(paths=["../copy"], query=KEY, related=True)
+    assert not result["invalid"] and result["contracts"][0]["related"]
+    Path("left.yaml").write_text("{}")
+    assert main(["state", str(ENTRY), "--compact", "--verify", "record.json"]) == 1
+    assert "INVALID" in capsys.readouterr().out
+
+
+def test_two_review_bindings_can_share_the_same_evidence(case):
+    contract = read_document("profiles.yaml")
+    shared = contract["evidence"][0]
+    shared["summary"] += " " + contract["evidence"].pop(1)["summary"]
+    right = case["premises"]["right"]
+    right["evidence"] = shared["id"]
+    right["binding"] = write("right.yaml", dict(read_document("right.yaml"), evidence=shared["id"]))
+    shared["sources"].append("right.yaml")
+    shared["artifacts"].append(right["binding"])
+    contract["assessments"][1]["evidence"] = [shared["id"]]
+    for key in ("domains", "assumptions"):
+        contract[key][0]["evidence"].remove("right")
+    state = refresh(case, contract)
+    assert state["complete"] and not state["invalid"]
+    assert state["derivations"][KEY]["status"] == "conditional"
+
+
+def test_compact_reports_missing_progress_pins(case, capsys):
+    data = read_document("profiles.yaml")
+    data["subjects"][0].pop("selected_files")
+    refresh(case, data)
+    assert main(["state", str(ENTRY), "--compact"]) == 0
+    assert "UNKNOWN  shape/left_review  selected_files" in capsys.readouterr().out
+
+
 def test_completion_and_open_science(case):
     for flags in product([False, True], repeat=6):
         assert study_complete(*flags) == (flags == (True, False, False, False, False, False))
@@ -91,6 +161,16 @@ def test_open_obligation_blocks_only_if_required(case, capsys):
     assert node["premises"]["distinct"]["expected"] == dict(predicate="Distinct", args=["quadratic", "constant"])
     assert main(["state", str(ENTRY)]) == 0
     assert "Distinct(quadratic, constant)" in capsys.readouterr().out
+    assert main(["state", str(ENTRY), "--compact"]) == 0
+    assert "unresolved  Distinct(quadratic, constant)" in capsys.readouterr().out
+    assert resume(paths=[ENTRY], query="Distinct")["study_records"][0]["derivations"][KEY] == node
+    assert main(["evidence", "premise", str(ENTRY), KEY, "distinct"]) == 0
+    draft = json.loads(capsys.readouterr().out)["draft"]
+    assert draft["scope_sha256"] == node["scope"]["sha256"]
+    assert draft["atom"] == node["premises"]["distinct"]["expected"]
+    with pytest.raises(ValueError):
+        Binding.model_validate(draft)
+    assert read_document(APP) == case
     assert main(["state", str(ENTRY), "--freeze", "f.json"]) == 1
     assert not Path("f.json").exists()
     assert select(case, required=False)["complete"]
@@ -245,6 +325,10 @@ def test_different_vocabulary_and_chain(case):
     assert state["complete"] and set(state["derivations"]) == {KEY, "first@1"}
     assert state["derivations"][KEY]["assumptions"] == [leaf["sha256"]]
     assert "child.json" in release_record(state)["files"]
+    direct = resume(paths=[ENTRY], query="Output")
+    assert list(direct["study_records"][0]["derivations"]) == [KEY]
+    related = resume(paths=[ENTRY], query="Output", related=True)
+    assert related["study_records"][0]["derivations"]["first@1"]["related"]
     first["premises"].clear()
     ref.update(write("child.json", first))
     assert select(second)["derivations"][KEY]["status"] == "unresolved"

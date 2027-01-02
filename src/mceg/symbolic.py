@@ -201,14 +201,21 @@ def from_sympy(expression: Any) -> SympySource:
     if any(function.func._kwargs for function in expression.atoms(AppliedUndef)):
         raise ValueError("Function assumptions cannot round trip through SymPy srepr")
     source = SympySource(expression=sp.srepr(expression))
-    # srepr sorts commutative Add/Mul arguments even when their internal .args
-    # have a different order. Compare the representation rather than .args.
-    if sp.srepr(to_sympy(source)) != source.expression:
-        raise ValueError(
-            "This expression cannot round trip through the supported SymPy format. "
-            "Unsupported function assumptions or constructor behavior may be responsible."
-        )
-    return source
+    restored = to_sympy(source)
+    printed = sp.srepr(restored)
+    if printed == source.expression:
+        return source
+    # A negative coefficient can print as separate factors (-1, 2, x).
+    # With evaluation disabled this can change how srepr orders the sum.
+    # Require the exact input tree in argument order, then a stable reprint.
+    if sp.srepr(restored, order="none") == source.expression:
+        reordered = SympySource(expression=printed)
+        if sp.srepr(to_sympy(reordered)) == printed:
+            return reordered
+    raise ValueError(
+        "This expression cannot round trip through the supported SymPy format. "
+        "Unsupported function assumptions or constructor behavior may be responsible."
+    )
 
 
 def symbolic_names(expression: Any) -> set[str]:

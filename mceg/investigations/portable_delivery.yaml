@@ -5,7 +5,7 @@ model:
   description: Check selected files before comparing an independent report with a frozen release.
   implementation: &source
     repository: https://github.com/HajimeKawahara/mceg
-    revision: 806ef5a329aee187e90453745535060ee58118f7
+    revision: cde616ea953ee76f7fd49504c9a6f2345ae65428
     entry_points: [src/mceg/portable.py, src/mceg/acceptance.py]
 subjects:
   - id: reader
@@ -16,9 +16,12 @@ subjects:
       examples/adoption/observation.csv: 38815edf19ee4e1cc33adb8fcfa9b63ff06068c57666e813814e3419b358e2e0
       examples/research/acceptance/driver.py: d0e7e5428d2e0c1dc24cd92242043a5ab000ca69a90053a9ae66e256d341667c
       examples/research/acceptance/grade.py: 2cd8030852faaf1299222f981d28e1e1752eaf3ee53d62fdaea5f547771bebac
+      examples/research/resume/record.py: fad01f27d23164634d1729b9abbab4a6d30d000e42e56a02e40aa02f23d4ebf1
+      examples/research/resume/review.yaml: 1308bf1428a009dfa8d75e0308292af1b44685fe71b155b547cc5fe3dc6b9d07
       examples/research/study/profile.yaml: 78e8f6cd607fc312ef636241e7d52431691aa63d593532869aa25117a1e2952d
       examples/research/study/samples.csv: 0a2496568fe870bad39066605a7307948988fda96f46584f2e1c0de36419d570
       examples/research/study/study.yaml: 9bd3b87c1e2899d1c4ffb0c286121bc6c63e3e5cb279997b9e1bbfadd9d73ddf
+      mceg/design.yaml: 52cb051c3a7222a3d035e6ad401c9d2270295a3260a2521b4e547a1fa91a061a
       pyproject.toml: 2c339dabaecf49390686ca20ac98eee16d8fbd3a54410e56d7028ffc6ace6db3
       src/mceg/__main__.py: 553dee521ee7cb59a7f9e10bea38a531b50cc104cd9852d3c1da91e646725630
       src/mceg/acceptance.py: f2cad2ffcf2bdb12531aaa10f28ce18f173b7e92678f8604b1904dbc67a9e8fd
@@ -28,8 +31,8 @@ subjects:
       src/mceg/inference.py: 4da60641152af4a02c898ea4665241e0b72c80a66bf6a1871d68f7801defbe47
       src/mceg/integrity.py: fe34a908789e9a7bc66bd82be2d15482513aa1e141dc9ecbc17133e979c39d4f
       src/mceg/portable.py: 8a72c2c2f3aa02c298b8160b19287ecac515a4193778556ed1c50ede307a3969
-      src/mceg/resume.py: 095023634ea425f1925f5af1daf0f4ab1118f1a21823154f3542c47e6b091e9b
-      src/mceg/state.py: bd5a488bb2391b7854115c3d806962784ecd17e50242b0a5aed352a269b05130
+      src/mceg/resume.py: c5742dbe3d5c4fd8950bb405937e0bb097ea8615b9f63791691812a6c7809b65
+      src/mceg/state.py: a73380e4f48e8fac943c5c9b6a54813103158e48a4e6f1c17b5ff2753b1882c4
       src/mceg/study.py: 9134c13e1c3cf9f0b2906631e748b78c60903cb99115629798fb79061966366f
       src/mceg/study_inference.py: debc0f9127e4cde36f0fc40389f7eb546698e344dd071c6ee6527323c6706d18
       src/mceg/study_products.py: e3f1276d85b1491dad0c832f106774e801af14962a32bf0a54e87df70a3f4051
@@ -38,10 +41,61 @@ subjects:
       src/mceg/verification.py: fe52972411a03f41bc69b8d0990d165ef459b5dcfe7a42f4f370f6450263fa56
       tests/test_model_deliverables.py: 650478a7024756a2fec4459330bc43c9469e3c04a36547b2795f085b01adce30
       tests/test_portable.py: a5bf7972d1ad3ca038eec494aa83a7dc7a892be88b6754694a90a93dba9e4ca2
+      tests/test_resume.py: 35077e8aeda1dc9d4531a909a86a6d7f07fb61c5f38e4a976224ede53819a7d9
+      tests/test_trial_adoption.py: aa019038304045ffc017a9ee33fc20dff621985744bf4785c6d82017d8e4e038
+  - id: reader_070_20270102
+    implementation:
+      repository: https://github.com/HajimeKawahara/mceg
+      revision: 815cc1e00a33483ad160a97208ed22773968fe44
+      entry_points:
+      - src/mceg/portable.py
+      - src/mceg/acceptance.py
+    selected_files:
+      examples/adoption/calibration.py: babd88ec0d4e4e1657867e02da6520ce1a22c1c6a6fecd1baa481ca2d1b43c6d
+      examples/adoption/contract.yaml: 42bf75f3218e75bdedb52b31f1c5d32d3a2fd1c84a8dc6c4b05eaff72cc4b74e
+      examples/adoption/observation.csv: 38815edf19ee4e1cc33adb8fcfa9b63ff06068c57666e813814e3419b358e2e0
+      examples/research/acceptance/driver.py: d0e7e5428d2e0c1dc24cd92242043a5ab000ca69a90053a9ae66e256d341667c
+      examples/research/acceptance/grade.py: 2cd8030852faaf1299222f981d28e1e1752eaf3ee53d62fdaea5f547771bebac
+      examples/research/resume/record.py: fad01f27d23164634d1729b9abbab4a6d30d000e42e56a02e40aa02f23d4ebf1
+      examples/research/resume/review.yaml: 1308bf1428a009dfa8d75e0308292af1b44685fe71b155b547cc5fe3dc6b9d07
+      examples/research/study/profile.yaml: 78e8f6cd607fc312ef636241e7d52431691aa63d593532869aa25117a1e2952d
+      examples/research/study/samples.csv: 0a2496568fe870bad39066605a7307948988fda96f46584f2e1c0de36419d570
+      examples/research/study/study.yaml: 9bd3b87c1e2899d1c4ffb0c286121bc6c63e3e5cb279997b9e1bbfadd9d73ddf
+      mceg/design.yaml: 52cb051c3a7222a3d035e6ad401c9d2270295a3260a2521b4e547a1fa91a061a
+      pyproject.toml: bcfbd8816e411122df9fb1984c0cf2c8992cd6975a3553d95b57f2da040ea59a
+      src/mceg/__main__.py: 063eadb43e8a6f71b10ae1a1e3c50981062a6c6cc8ad2d777e066714020a078c
+      src/mceg/acceptance.py: f2cad2ffcf2bdb12531aaa10f28ce18f173b7e92678f8604b1904dbc67a9e8fd
+      src/mceg/audit.py: 05372121f20094eb50be551d3e7c6740ec77cdd63111cde1a47b7505b7ad31ab
+      src/mceg/deliverables.py: 2500e0c001e9024b1cd1c31bfb61bbc9c3e74d4e68a25fc4fbe4e1401ee77bfd
+      src/mceg/fingerprints.py: cae544c64fc180a6fb54c85d2e118f4c9d594cbf98997725213931c7b04139b5
+      src/mceg/inference.py: 4da60641152af4a02c898ea4665241e0b72c80a66bf6a1871d68f7801defbe47
+      src/mceg/integrity.py: fe34a908789e9a7bc66bd82be2d15482513aa1e141dc9ecbc17133e979c39d4f
+      src/mceg/portable.py: 8a72c2c2f3aa02c298b8160b19287ecac515a4193778556ed1c50ede307a3969
+      src/mceg/resume.py: c5742dbe3d5c4fd8950bb405937e0bb097ea8615b9f63791691812a6c7809b65
+      src/mceg/state.py: a73380e4f48e8fac943c5c9b6a54813103158e48a4e6f1c17b5ff2753b1882c4
+      src/mceg/study.py: 9134c13e1c3cf9f0b2906631e748b78c60903cb99115629798fb79061966366f
+      src/mceg/study_inference.py: debc0f9127e4cde36f0fc40389f7eb546698e344dd071c6ee6527323c6706d18
+      src/mceg/study_products.py: e3f1276d85b1491dad0c832f106774e801af14962a32bf0a54e87df70a3f4051
+      src/mceg/trial_product.py: 49539ea4275802f04548957d789e146e3d7f4c27a2654d486588e4cfe27f6840
+      src/mceg/validator.py: 6fdacb5b64d5f3894c61987529de293f856182349d709d37e9981799a0c399d1
+      src/mceg/verification.py: fe52972411a03f41bc69b8d0990d165ef459b5dcfe7a42f4f370f6450263fa56
+      tests/test_model_deliverables.py: 650478a7024756a2fec4459330bc43c9469e3c04a36547b2795f085b01adce30
+      tests/test_portable.py: a5bf7972d1ad3ca038eec494aa83a7dc7a892be88b6754694a90a93dba9e4ca2
+      tests/test_resume.py: 35077e8aeda1dc9d4531a909a86a6d7f07fb61c5f38e4a976224ede53819a7d9
       tests/test_trial_adoption.py: aa019038304045ffc017a9ee33fc20dff621985744bf4785c6d82017d8e4e038
 contexts:
   - id: synthetic
     scope: A finite regression suite and one review of a synthetic integration exercise.
+  - id: synthetic_070_20270102
+    scope: A finite regression suite and one review of a synthetic integration exercise.
+    settings:
+      python: 3.12.7
+      pytest: 9.2.0
+      pydantic: 2.14.4
+      pydantic-core: 2.50.5
+      PyYAML: 6.0.5
+      sympy: 1.14.0
+      pytest_plugin_autoload: false
 assumptions:
   - statement: The delivery record identifies the expected release and the runner reports its isolation honestly.
     evidence: [exercise]
@@ -68,17 +122,17 @@ evidence:
     context: synthetic
     scope: The recorded Python suite and one separate ephemeral Codex CLI session.
     summary: >-
-      All 14 cases passed on the updated code. In the separate 0.5.0 review the reader returned 0.375 and
+      All 27 transfer and search tests passed. In the separate 0.5.0 review the reader returned 0.375 and
       0.34375 with absolute errors 1/24 and 1/96. Both shapes fit the total.
       All four values met the grader tolerance of 1e-9.
     sources:
-      - mceg/evidence/portable_delivery_060_20261231.json
+      - mceg/evidence/portable_delivery_recall_20270101.json
       - mceg/evidence/portable_review/grade.json
       - mceg/evidence/portable_review/report.json
       - mceg/evidence/portable_review/values.json
     artifacts:
-      - source: mceg/evidence/portable_delivery_060_20261231.json
-        sha256: 48c45c05dcf772b738931b6f61d4246bf0c77ca54b8d9c4795bf9c361c8d6b1d
+      - source: mceg/evidence/portable_delivery_recall_20270101.json
+        sha256: 405abb9c7e65789c47f1bef9ba782767a570781a404fc71a94ecf0e9e5e6c229
       - source: mceg/evidence/portable_review/grade.json
         sha256: 832313dc5b6c900a017a0de4cc9a1ae7a43005421e3ed3c1482ca7b1982599b6
       - source: mceg/evidence/portable_review/report.json
@@ -94,6 +148,37 @@ evidence:
         the exported files as text to a fresh session with tools disabled and
         checked for tool events. The published run identifier is a digest.
         The project checked the response against the pinned grader.
+  - id: exercise_070_20270102
+    kind: numerical_test
+    result: passed
+    subject: reader_070_20270102
+    context: synthetic_070_20270102
+    scope: The recorded Python suite and one separate ephemeral Codex CLI session.
+    summary: All 27 transfer and search tests passed. In the separate 0.5.0 review the reader returned 0.375
+      and 0.34375 with absolute errors 1/24 and 1/96. Both shapes fit the total. All four values met the grader
+      tolerance of 1e-9.
+    sources:
+    - mceg/evidence/portable_delivery_070_20270102.json
+    - mceg/evidence/portable_review/grade.json
+    - mceg/evidence/portable_review/report.json
+    - mceg/evidence/portable_review/values.json
+    artifacts:
+    - source: mceg/evidence/portable_delivery_070_20270102.json
+      sha256: 3fdd55e0bd66df48269737521412e1d513347dce24e66262993dc04cfcd79c03
+    - source: mceg/evidence/portable_review/grade.json
+      sha256: 832313dc5b6c900a017a0de4cc9a1ae7a43005421e3ed3c1482ca7b1982599b6
+    - source: mceg/evidence/portable_review/report.json
+      sha256: 0e76236b3831140382ed8ae9bb3659ce75b7576226157967950c0ada695c2d73
+    - source: mceg/evidence/portable_review/values.json
+      sha256: 45811d8d04a9edf83418c87ffabd5e8615adfbe45916a1dea03387f63c1d883f
+    provenance:
+      role: primary
+      location: mceg/evidence/portable_review/report.json
+      inspection: inspected
+      note: The driver test uses a double. The independent review is historical and covers the original fixture
+        only. For the separate review the runner sent the exported files as text to a fresh session with tools
+        disabled and checked for tool events. The published run identifier is a digest. The project checked the
+        response against the pinned grader.
 assessments:
   - id: checked
     kind: evidence_support
@@ -111,6 +196,24 @@ assessments:
     reasons:
       - The reviewer distinguished discretization error from the inability of one total to resolve the shape.
       - The checks reject changed files and incomplete reports in the finite cases.
+  - id: checked_070_20270102
+    kind: evidence_support
+    claim: handoff
+    claim_revision: '2'
+    subject: reader_070_20270102
+    context: synthetic_070_20270102
+    origin: reviewed
+    status: supported
+    method:
+      id: compare
+      revision: '1'
+      description: Inspect the test receipt, verify the graded values and check the interpretation against the
+        supplied sample.
+    evidence:
+    - exercise_070_20270102
+    reasons:
+    - The reviewer distinguished discretization error from the inability of one total to resolve the shape.
+    - The checks reject changed files and incomplete reports in the finite cases.
 decisions:
   - id: review_boundary
     revision: "2"
@@ -128,7 +231,36 @@ decisions:
       - id: driver
         description: Let the driver invoke a fresh reviewer at submission and verify the report offline.
     selected: driver
-    basis: [{kind: assessment, id: checked, sha256: 5777e536a097794c96bdf973cae9b2a1d28974828f67cd3295e6f2714cb270b1}]
+    basis: [{kind: assessment, id: checked, sha256: d31b79ef9b90ec4f162bcb741df2cc7c7460240dacda0491dc9bb98be6d643cd}]
     reasons: [The procedure worked for the recorded example and keeps authorization with the project.]
     limitations: [Consistency checks depend on truthful runner metadata.]
     reconsider_when: [Revisit if projects cannot enforce isolation or supply trusted delivery records.]
+  - id: review_boundary
+    revision: '3'
+    question: Who should initiate independent review?
+    scope: Autonomous studies whose assignment requires acceptance.
+    subject: reader_070_20270102
+    context: synthetic_070_20270102
+    options:
+    - id: reader
+      description: Invoke a remote model whenever a Study is frozen.
+      rejection_reason: A library cannot assume access rights, budget or the ability to isolate a session.
+    - id: instructions
+      description: Leave the work to a written reminder alone.
+      rejection_reason: A reminder cannot establish whether the test ran.
+    - id: driver
+      description: Let the driver invoke a fresh reviewer at submission and verify the report offline.
+    selected: driver
+    basis:
+    - kind: assessment
+      id: checked_070_20270102
+      sha256: 03eda0be32318002702848e1c4c58c53c1737c032adf28130317d88f799befa3
+    reasons:
+    - The procedure worked for the recorded example and keeps authorization with the project.
+    limitations:
+    - Consistency checks depend on truthful runner metadata.
+    reconsider_when:
+    - Revisit if projects cannot enforce isolation or supply trusted delivery records.
+    supersedes:
+      id: review_boundary
+      revision: '2'

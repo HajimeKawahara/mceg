@@ -43,6 +43,7 @@ en/v02
 en/analysis_records
 en/equations
 en/mathematical_models
+en/slice
 en/symbolic
 en/decisions
 en/schema

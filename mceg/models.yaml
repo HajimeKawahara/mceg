@@ -1,6 +1,6 @@
 inventory_version: '0.1'
-scope: 'Selected software self-description: document loading, mathematical models, symbolic equations and
-  study completion. The inventory covers selected functions and tests.'
+scope: 'Selected software self-description: document loading, mathematical models, symbolic equations,
+  study completion and model slicing. The inventory covers selected functions and tests.'
 source_roots:
 - src/mceg/validator.py
 - src/mceg/schema_v05.py
@@ -28,14 +28,14 @@ source_roots:
 - src/mceg/evidence.py
 - src/mceg/inference.py
 - src/mceg/study_inference.py
+- src/mceg/slice.py
 contract_roots:
 - mceg/contracts
 files:
   src/mceg/validator.py:
-    sha256: bec90f90ed14ed8dd2b42ce2a2b15d5e1f5aca6bac48769fac25ad67c8668b0a
+    sha256: 6fdacb5b64d5f3894c61987529de293f856182349d709d37e9981799a0c399d1
     role: model
-    note: Inspected selected document-loading and schema-dispatch paths; finite tests do not establish full
-      parser or schema correctness.
+    note: Check the shared byte parsing and schema dispatch paths used for Contract selection.
   src/mceg/schema_v05.py:
     sha256: 7e774d6daec44d11bfbc777fad0d53bd8815b02126825807ce16920e8a4a8f9e
     role: model
@@ -94,9 +94,10 @@ files:
       function coverage.
     sha256: 161d6eb055885ffc17782423c9b8af40fd9a4d1642271fd530b837f47fb81bf7
   src/mceg/dependencies.py:
-    sha256: 9e58e3b0d96d58d87eadd08c148f1cb95f6e41b10c325f03c5e1cf496e219b06
+    sha256: 2cebbbcbd6bdfa411a99cba0ba9f215576e753500c82f06075327b382f3ec988
     role: support
-    note: Follows Claim links, definitions and evidence for scoped review snapshots.
+    note: Follow definition and review references with a shared closure traversal. Checked the finite closure
+      laws.
   src/mceg/verification.py:
     sha256: fe52972411a03f41bc69b8d0990d165ef459b5dcfe7a42f4f370f6450263fa56
     role: support
@@ -145,6 +146,10 @@ files:
     role: support
     note: Resolve scoped premises and expose outstanding derivations.
     sha256: debc0f9127e4cde36f0fc40389f7eb546698e344dd071c6ee6527323c6706d18
+  src/mceg/slice.py:
+    role: model
+    note: Check model selection, explicit review roots and the local projection boundary.
+    sha256: b59b9b64e68dca68f9b65858e5ba931d39324190f1c1dfa9776af691bc1e1985
 models:
 - id: mceg.read_document
   description: YAML/JSON document loading with duplicate-key rejection; software behavior, not a physical model.
@@ -193,4 +198,13 @@ models:
   contracts:
   - path: mceg/contracts/mceg.study_completion.yaml
     model_id: mceg.study_completion
+  review_pending: true
+- id: mceg.slice
+  description: Retention of model definitions and explicitly selected review snapshots.
+  bindings:
+  - path: src/mceg/slice.py
+    symbol: plan_slice
+  contracts:
+  - path: mceg/contracts/mceg.slice.yaml
+    model_id: mceg.slice
   review_pending: true
